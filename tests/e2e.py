@@ -1632,7 +1632,7 @@ def check_direct_text_editing(page):
     body = card.locator('.card-body')
     body.hover()
     page.mouse.wheel(0, 90)
-    page.wait_for_timeout(160)
+    page.wait_for_function("el => el.scrollTop > 0", arg=body.element_handle())
     check('a roda revela o restante do texto longo durante a edição', body.evaluate('el => el.scrollTop') > 0)
     editor.press('Escape')
 
