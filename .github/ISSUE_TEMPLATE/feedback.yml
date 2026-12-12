@@ -1,0 +1,25 @@
+name: Feedback / Experiência de uso
+description: Share feedback about your experience / Conte como tem sido usar o app.
+title: "[Feedback] "
+labels: [feedback, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out information you want to keep private. / Issues são públicas. Omita informações que você quer manter em privado.
+  - type: input
+    id: context
+    attributes:
+      label: Feature or workflow / Recurso ou fluxo
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What worked or got in the way? / O que funcionou ou atrapalhou?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Anvil Space version and operating system / Versão do Anvil Space e sistema operacional

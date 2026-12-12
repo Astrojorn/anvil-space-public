@@ -1971,6 +1971,7 @@ kbd { background: var(--bg); border: 1px solid var(--zoom-border); border-radius
 /* Catálogo de estilos e prévia do canvas */
 .styles-heading, .styles-actions, .style-action-icon { display: flex; align-items: center; gap: 8px; }
 .styles-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.styles-actions { flex-wrap: wrap; }
 .styles-heading h4 { margin: 0; font-size: 14px; }
 .styles-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
 .styles-grid {

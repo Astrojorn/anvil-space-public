@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability privately / Relatar vulnerabilidade em privado
+    url: https://github.com/Astrojorn/anvil-space-public/security/advisories/new
+    about: Use the private security channel. / Use o canal privado de segurança.

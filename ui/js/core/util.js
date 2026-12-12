@@ -24,6 +24,15 @@ export function h(tag, props = {}, ...kids) {
   return el;
 }
 
+export function downloadFile(name, blob) {
+  const url = URL.createObjectURL(blob);
+  const link = h('a', { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 export async function writeClipboardText(text) {
   try {
     if (navigator.clipboard) {

@@ -1,0 +1,46 @@
+name: Bug report / Relatar erro
+description: Report a reproducible issue in Anvil Space / Relate um erro reproduzível.
+title: "[Bug] "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use a disposable workspace and remove personal data, access tokens and signed URLs. Report vulnerabilities privately through [Security](https://github.com/Astrojorn/anvil-space-public/security/advisories/new).
+
+        Issues são públicas. Use um workspace descartável e remova dados pessoais, tokens e URLs assinadas. Relate vulnerabilidades em privado pela área [Security](https://github.com/Astrojorn/anvil-space-public/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Anvil Space version / Versão do Anvil Space
+      description: Find it under Settings → About. / Consulte Configurações → Sobre.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment / Ambiente
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Browser / Navegador
+        - Other / Outro
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Passos para reproduzir
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed results / Resultado esperado e observado
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted screenshots or logs / Capturas ou logs sem dados pessoais

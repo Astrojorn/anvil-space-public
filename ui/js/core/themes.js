@@ -24,7 +24,10 @@ export const blockColors = [
   ['teal', t('Turquesa')], ['blue', t('Azul')], ['purple', t('Roxo')], ['pink', t('Rosa')],
 ];
 
-const colorKeys = [...surfaceColors, ...blockColors].map(([key]) => key);
+const colorKeys = [...surfaceColors, ...blockColors].map(([key]) => key).concat('topbar', 'sel-bg', 'sel-fg');
+const hexColor = /^#[0-9a-f]{6}$/i;
+const themeFormat = 'anvil-space-theme';
+export const maxThemeFileBytes = 4096;
 export const maxCustomStyles = 24;
 
 export function customStyles(raw) {
@@ -38,7 +41,7 @@ export function customStyles(raw) {
           || typeof entry.name !== 'string' || !entry.name.trim() || !['dark', 'light'].includes(entry.base)) return [];
       const palette = Object.fromEntries(colorKeys.flatMap((key) => {
         const value = entry.palette?.[key];
-        return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? [[key, value.toLowerCase()]] : [];
+        return typeof value === 'string' && hexColor.test(value) ? [[key, value.toLowerCase()]] : [];
       }));
       ids.add(entry.id);
       return [{ id: entry.id, name: entry.name.trim().slice(0, 48), base: entry.base, palette }];
@@ -46,6 +49,26 @@ export function customStyles(raw) {
   } catch {
     return [];
   }
+}
+
+export function readThemeFile(source) {
+  const data = JSON.parse(source);
+  if (data?.format !== themeFormat || data.version !== 1
+      || typeof data.name !== 'string' || !data.name.trim() || data.name.trim().length > 48
+      || !['dark', 'light'].includes(data.base)
+      || !data.palette || typeof data.palette !== 'object' || Array.isArray(data.palette)
+      || Object.keys(data).some((key) => !['format', 'version', 'name', 'base', 'palette'].includes(key))
+      || Object.entries(data.palette).some(([key, color]) =>
+        !colorKeys.includes(key) || typeof color !== 'string' || !hexColor.test(color))) {
+    throw new Error('Invalid theme file');
+  }
+  return { name: data.name.trim(), base: data.base, palette: Object.fromEntries(
+    Object.entries(data.palette).map(([key, color]) => [key, color.toLowerCase()])) };
+}
+
+export function writeThemeFile(style) {
+  return JSON.stringify({ format: themeFormat, version: 1, name: style.name,
+    base: style.base || (systemPrefersLight() ? 'light' : 'dark'), palette: style.palette || {} }, null, 2) + '\n';
 }
 
 export const styleCatalog = (settings) => [...styles, ...customStyles(settings.customThemes)];
@@ -77,12 +100,14 @@ export function applyStyle(target, style, preferLight = systemPrefersLight()) {
 
   for (const key of applied.get(target) || []) target.style.removeProperty(key);
   const vars = new Map();
-  for (const [key, value] of Object.entries(style.palette || {})) {
-    vars.set('--' + (blocks.has(key) ? 'c-' : '') + key, value);
+  for (const key of Object.keys(style.palette || {})) {
     for (const [token, color] of Object.entries(derived[key] || {})) vars.set('--' + token, color);
   }
-  if (vars.has('--bg') && target.dataset.theme === 'light') {
+  if (Object.hasOwn(style.palette || {}, 'bg') && target.dataset.theme === 'light') {
     vars.set('--topbar', 'color-mix(in srgb, var(--bg) 88%, var(--text))');
+  }
+  for (const [key, value] of Object.entries(style.palette || {})) {
+    vars.set('--' + (blocks.has(key) ? 'c-' : '') + key, value);
   }
   for (const [key, value] of vars) target.style.setProperty(key, value);
   applied.set(target, [...vars.keys()]);

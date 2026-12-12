@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from playwright.sync_api import expect
 
 
@@ -46,3 +49,29 @@ def check_appearance(page):
     expect(appearance.get_by_role('button', name='Automático')).to_have_attribute('aria-pressed', 'true')
     expect(appearance.get_by_role('button', name='Outono')).to_have_count(0)
 
+
+
+    expect(appearance.get_by_role('button', name='Forja Anvil', exact=True)).to_be_visible()
+    appearance.get_by_role('button', name='Forja Anvil', exact=True).click()
+    with page.expect_download() as saved:
+        appearance.get_by_role('button', name='Exportar tema', exact=True).click()
+    exported = saved.value
+    assert exported.suggested_filename == 'forja-anvil.anvil-theme.json'
+    payload = json.loads(Path(exported.path()).read_text(encoding='utf-8'))
+    assert (payload['format'], payload['version'], payload['base']) == ('anvil-space-theme', 1, 'dark')
+    assert payload['palette']['topbar'] == '#01143e'
+    file = appearance.get_by_label('Arquivo de tema JSON', exact=True)
+    file.set_input_files({'name':'theme.json','mimeType':'application/json','buffer':json.dumps(payload).encode()})
+    copy = appearance.get_by_role('button', name='Forja Anvil (2)', exact=True)
+    expect(copy).to_have_attribute('aria-pressed', 'true')
+    expect(html).to_have_css('--topbar', '#01143e')
+    page.reload()
+    page.locator('#app.ready').wait_for()
+    expect(html).to_have_css('--topbar', '#01143e')
+    appearance = open_settings()
+    expect(appearance.get_by_role('button', name='Forja Anvil (2)', exact=True)).to_have_attribute('aria-pressed', 'true')
+    invalid = {**payload, 'name': 'Invalid theme', 'palette': {'bg': 'red'}}
+    appearance.get_by_label('Arquivo de tema JSON', exact=True).set_input_files(
+        {'name':'invalid.json','mimeType':'application/json','buffer':json.dumps(invalid).encode()})
+    expect(page.get_by_text('Arquivo de tema JSON inválido.', exact=True)).to_be_visible()
+    expect(appearance.get_by_role('button', name='Invalid theme', exact=True)).to_have_count(0)

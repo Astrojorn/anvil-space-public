@@ -41,7 +41,7 @@ function registerCoreCommands(tela) {
   cmd('zoom-fit', t('Ajustar à tela'), ['Ctrl+1'], () => C.fitToContent());
   cmd('escape', t('Cancelar / selecionar'), ['Escape'], cancelCanvasTool);
   cmd('edit', t('Editar card'), ['Enter', 'F2'], () => { if (C.selection.size === 1) C.editCard([...C.selection][0]); });
-  cmd('reload', t('Recarregar app e plugins'), ['Ctrl+R', 'F5'], async () => {
+  cmd('reload', t('Recarregar app e mods'), ['Ctrl+R', 'F5'], async () => {
     if (ws.syncedDraft) return;
     await W.flushNavigation();
     await W.flushBoardTasks();

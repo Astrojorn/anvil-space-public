@@ -2,7 +2,7 @@
 // busca, configurações, editor de documentos e exportação.
 import { t } from './i18n.js';
 import { bus } from './core/bus.js';
-import { h, $, icon, toast, debounce, nowParts } from './core/util.js';
+import { downloadFile, h, $, icon, toast, debounce, nowParts } from './core/util.js';
 import { api, isTauri, searchLocation } from './core/api.js';
 import { renderMarkdown } from './core/markdown.js';
 import { parseBoard, serializeBoard, slugify } from './core/format.js';
@@ -730,12 +730,7 @@ export async function switchWorkspace(path) {
 // =============================================================== exportar
 
 function download(name, text) {
-  const url = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type: 'text/markdown;charset=utf-8' }));
-  const a = h('a', { href: url, download: name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  downloadFile(name, text instanceof Blob ? text : new Blob([text], { type: 'text/markdown;charset=utf-8' }));
 }
 
 const pageImageTitles = {
@@ -1144,7 +1139,7 @@ function openSettings() {
   content.append(
     h('section', {}, h('h3', {}, t('Workspace')), brand,
       row(t('Nome'), null, h('span', { class: 'muted' }, ws.settings.name)),
-      row(t('Pasta'), t('Páginas, documentos, mídias, logs e plugins ficam nesta pasta.'), h('code', { class: 'path' }, ws.root)),
+      row(t('Pasta'), t('Páginas, documentos, mídias, logs e Anvil Mods ficam nesta pasta.'), h('code', { class: 'path' }, ws.root)),
       isTauri ? row(t('Abrir no sistema'), null, h('button', { class: 'btn', onClick: () => api.reveal(ws.root) }, t('Mostrar pasta'))) : null,
       storage.panel),
     h('section', {}, h('h3', {}, t('Canvas')),
@@ -1161,8 +1156,8 @@ function openSettings() {
         toggle('showMarkdownSource', 'Mostrar fonte Markdown')),
       row('Seleção de texto em alto contraste', 'Mantém o trecho selecionado visível sobre fundos coloridos.',
         toggle('contrastTextSelection', 'Seleção de texto em alto contraste'))),
-    h('section', {}, h('h3', {}, t('Plugins')),
-      h('p', { class: 'muted small' }, 'Coloque o manifesto plugin.json em uma subpasta de ', h('code', {}, 'plugins/'), ' e recarregue (Ctrl+R).'),
+    h('section', {}, h('h3', {}, t('Anvil Mods')),
+      h('p', { class: 'muted small' }, t('Anvil Mods são plugins de terceiros. Coloque o manifesto plugin.json em uma subpasta de plugins/ e recarregue (Ctrl+R).')),
       plugins.length
         ? h('div', { class: 'plist' }, plugins.map((p) => h('div', { class: 'plugin' },
           h('div', {}, h('b', {}, p.name), p.version ? h('span', { class: 'muted' }, ` v${p.version}`) : null, p.description ? h('div', { class: 'row-d' }, p.description) : null, p.error ? h('div', { class: 'err small' }, p.error) : null),
@@ -1170,14 +1165,17 @@ function openSettings() {
             h('span', { class: `badge ${p.status}` }, {
               ok: 'ativo', disabled: 'desligado', error: 'erro', legacy: 'formato antigo · requer migração',
             }[p.status])))))
-        : h('div', { class: 'muted small' }, t('Nenhum plugin instalado.')),
+        : h('div', { class: 'muted small' }, t('Nenhum mod instalado.')),
       h('div', { class: 'modal-actions left' }, h('button', { class: 'btn', onClick: () => commands.get('reload')?.run() }, t('Recarregar agora')))),
     shortcutSettings(),
   );
   const spelling = spellingSettings();
   const backup = backupSettings(switchWorkspace);
   content.append(backup.panel, mcpSettings(), spelling.panel,
-    h('section', {}, h('h3', {}, t('Sobre')), aboutVersion, appUpdateSettings()));
+    h('section', {}, h('h3', {}, t('Sobre')), aboutVersion, appUpdateSettings(),
+      row(t('Feedback'), t('O formulário público abre no GitHub. Use dados de exemplo.'),
+        h('button', { class: 'btn', type: 'button',
+          onClick: () => api.openUrl('https://github.com/Astrojorn/anvil-space-public/issues/new/choose') }, t('Enviar feedback')))));
   mountSettingsNavigation(m, content, settingsCategory, (index, searching) => {
     if (!searching) settingsCategory = index;
     if (!spelling.panel.hidden) spelling.open();

@@ -81,7 +81,7 @@ export async function flushLogs() {
 
 // ---------------------------------------------------------------- workspace
 
-const PLUGINS_README = `# Plugins do Anvil Space
+const LEGACY_MODS_GUIDE = `# Plugins do Anvil Space
 
 Cada plugin é uma pasta aqui dentro:
 
@@ -95,6 +95,40 @@ plugins/
 Para instalar ou atualizar: copie/edite a pasta e **recarregue o app (Ctrl+R / F5)**.
 Veja \`plugins-example/\` no repositório e a seção "Plugins" do SPEC.md.
 `;
+
+const MODS_GUIDE = `# Anvil Mods
+
+## English
+
+Anvil Mods are third-party plugins. Copy the mod folder with its \`plugin.json\` manifest to
+\`plugins/<id>/\` in this workspace, then press Ctrl+R or F5. Look for the mod in
+**Settings → Anvil Mods** and its card in the canvas **More** menu.
+
+Use \`template: "clock"\` for a clock or \`template: "label"\` with a \`text\` field for a label.
+Set \`enabled\` to \`false\` and reload to disable a mod. Legacy \`plugin.js\` scripts stay inactive.
+
+## Português do Brasil
+
+Anvil Mods são plugins de terceiros. Copie a pasta do mod com o manifesto \`plugin.json\`
+para \`plugins/<id>/\` neste workspace e use Ctrl+R ou F5. Confira **Configurações → Anvil Mods**
+e encontre o bloco no menu **Mais** do canvas.
+
+Use \`template: "clock"\` para relógios ou \`template: "label"\` com o campo \`text\` para etiquetas.
+Para desativar, use \`enabled: false\` e recarregue. Scripts \`plugin.js\` antigos permanecem inativos.
+`;
+
+async function updateModsGuide() {
+  const path = 'plugins/LEIA-ME.md';
+  const stat = await api.stat(path);
+  if (!stat) {
+    await api.writeText(path, MODS_GUIDE);
+  } else if (!stat.is_dir && stat.size <= 2048) {
+    const previous = await api.readText(path);
+    if (previous.replace(/\r\n/g, '\n').trimEnd() === LEGACY_MODS_GUIDE.trimEnd()) {
+      await api.writeText(path, MODS_GUIDE, previous);
+    }
+  }
+}
 
 export async function initWorkspace(rootPath) {
   const info = await api.wsOpen(rootPath);
@@ -110,11 +144,12 @@ export async function initWorkspace(rootPath) {
     ws.settings = { ...DEFAULTS, ...(isTauri && info.name ? { name: info.name } : {}) };
     if (!await api.stat('board.md')) await seedWelcome();
     await api.mkdir('logs');
-    if (!await api.stat('plugins/LEIA-ME.md')) await api.writeText('plugins/LEIA-ME.md', PLUGINS_README);
     await api.writeText('workspace.md', serializeWorkspace(ws.settings));
   } else {
     ws.settings = { ...DEFAULTS, ...parseWorkspace(await api.readText('workspace.md')) };
   }
+  try { await updateModsGuide(); }
+  catch (error) { log('warn', 'guia de Anvil Mods: ' + (error.message || error)); }
   log('info', `workspace aberto: ${ws.root}`);
 }
 
@@ -132,7 +167,7 @@ async function seedWelcome() {
         '',
         '- **Dois cliques** no vazio criam uma nota',
         '- Barra à esquerda (ou **N T B I D F C P A**) cria cards',
-        '- **Ctrl+K** busca · **Ctrl+Z** desfaz · **Ctrl+R** recarrega plugins',
+        '- **Ctrl+K** busca · **Ctrl+Z** desfaz · **Ctrl+R** recarrega Anvil Mods',
         '- Arraste o fundo com o **botão direito** para mover o canvas · **Ctrl+roda** dá zoom',
         '',
         '- [ ] Experimente marcar esta tarefa',

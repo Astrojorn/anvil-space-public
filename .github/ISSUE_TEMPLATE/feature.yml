@@ -1,0 +1,25 @@
+name: Feature request / Pedir recurso
+description: Suggest a new capability or improvement / Sugira um recurso ou melhoria.
+title: "[Feature] "
+labels: [enhancement, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Describe the behavior with sample data. / Issues são públicas. Descreva o comportamento com dados de exemplo.
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to do? / O que você está tentando fazer?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior / Comportamento sugerido
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example or workaround / Exemplo ou solução atual

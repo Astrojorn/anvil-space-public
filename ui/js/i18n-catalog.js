@@ -8,6 +8,9 @@ Buscar configuração…|Search settings…|Buscar ajustes…|Rechercher un para
 Categorias das configurações|Settings categories|Categorías de configuración|Catégories de paramètres|设置分类|Категории настроек
 Nenhuma configuração encontrada.|No settings found.|No se encontraron ajustes.|Aucun paramètre trouvé.|未找到设置。|Настройки не найдены.
 Sobre|About|Acerca de|À propos|关于|О приложении
+Feedback|Feedback|Comentarios|Retours|反馈|Обратная связь
+Enviar feedback|Send feedback|Enviar comentarios|Envoyer un retour|发送反馈|Отправить отзыв
+O formulário público abre no GitHub. Use dados de exemplo.|The public form opens on GitHub. Use sample data.|El formulario público se abre en GitHub. Usa datos de ejemplo.|Le formulaire public s’ouvre sur GitHub. Utilisez des données d’exemple.|公开表单将在 GitHub 打开。请使用示例数据。|Публичная форма откроется на GitHub. Используйте тестовые данные.
 Verificar atualizações|Check for updates|Buscar actualizaciones|Rechercher des mises à jour|检查更新|Проверить обновления
 Verificando atualizações…|Checking for updates…|Buscando actualizaciones…|Recherche de mises à jour…|正在检查更新…|Проверка обновлений…
 Falha ao verificar atualizações.|Could not check for updates.|No se pudo buscar actualizaciones.|Impossible de rechercher les mises à jour.|无法检查更新。|Не удалось проверить обновления.
@@ -25,11 +28,16 @@ Renomear Space|Rename Space|Renombrar espacio|Renommer l’espace|重命名空�
 Canvas|Canvas|Lienzo|Canevas|画布|Холст
 Aparência|Appearance|Apariencia|Apparence|外观|Оформление
 Editor|Editor|Editor|Éditeur|编辑器|Редактор
-Plugins|Plugins|Complementos|Extensions|插件|Плагины
+Anvil Mods|Anvil Mods|Anvil Mods|Anvil Mods|Anvil Mods|Anvil Mods
+Anvil Mods são plugins de terceiros. Coloque o manifesto plugin.json em uma subpasta de plugins/ e recarregue (Ctrl+R).|Anvil Mods are third-party plugins. Put plugin.json in its own folder under plugins/ and reload (Ctrl+R).|Anvil Mods son complementos de terceros. Coloca plugin.json en su propia carpeta dentro de plugins/ y recarga (Ctrl+R).|Les Anvil Mods sont des extensions tierces. Placez plugin.json dans son propre dossier sous plugins/ et rechargez (Ctrl+R).|Anvil Mods 是第三方插件。将 plugin.json 放入 plugins/ 下的独立文件夹，再重新加载（Ctrl+R）。|Anvil Mods — сторонние плагины. Поместите plugin.json в отдельную папку внутри plugins/ и перезагрузите приложение (Ctrl+R).
+Importar tema|Import theme|Importar tema|Importer un thème|导入主题|Импортировать тему
+Exportar tema|Export theme|Exportar tema|Exporter un thème|导出主题|Экспортировать тему
+Arquivo de tema JSON|JSON theme file|Archivo de tema JSON|Fichier de thème JSON|JSON 主题文件|Файл темы JSON
+Arquivo de tema JSON inválido.|Invalid JSON theme file.|Archivo de tema JSON no válido.|Fichier de thème JSON non valide.|无效的 JSON 主题文件。|Недопустимый файл темы JSON.
 Atalhos|Shortcuts|Atajos|Raccourcis|快捷键|Горячие клавиши
 Nome|Name|Nombre|Nom|名称|Название
 Pasta|Folder|Carpeta|Dossier|文件夹|Папка
-Páginas, documentos, mídias, logs e plugins ficam nesta pasta.|This folder contains pages, documents, media, logs, and plugins.|Esta carpeta contiene páginas, documentos, archivos multimedia, registros y complementos.|Ce dossier contient les pages, documents, médias, journaux et extensions.|此文件夹包含页面、文档、媒体、日志和插件。|В этой папке хранятся страницы, документы, медиафайлы, журналы и плагины.
+Páginas, documentos, mídias, logs e Anvil Mods ficam nesta pasta.|This folder contains pages, documents, media, logs, and Anvil Mods.|Esta carpeta contiene páginas, documentos, archivos multimedia, registros y Anvil Mods.|Ce dossier contient les pages, documents, médias, journaux et Anvil Mods.|此文件夹包含页面、文档、媒体、日志和 Anvil Mods。|В этой папке хранятся страницы, документы, медиафайлы, журналы и Anvil Mods.
 Abrir no sistema|Open in system|Abrir en el sistema|Ouvrir dans le système|在系统中打开|Открыть в системе
 Mostrar pasta|Show folder|Mostrar carpeta|Afficher le dossier|显示文件夹|Показать папку
 Mostrar grade|Show grid|Mostrar cuadrícula|Afficher la grille|显示网格|Показать сетку
@@ -202,14 +210,14 @@ Modo navegador|Browser mode|Modo navegador|Mode navigateur|浏览器模式|Ре�
 Versão…|Version…|Versión…|Version…|版本…|Версия…
 Versão indisponível|Version unavailable|Versión no disponible|Version indisponible|版本不可用|Версия недоступна
 Versão {value}|Version {value}|Versión {value}|Version {value}|版本 {value}|Версия {value}
-Nenhum plugin instalado.|No plugins installed.|No hay complementos instalados.|Aucune extension installée.|未安装插件。|Плагины не установлены.
+Nenhum mod instalado.|No mods installed.|No hay mods instalados.|Aucun mod installé.|未安装模组。|Моды не установлены.
 Recarregar agora|Reload now|Recargar ahora|Recharger maintenant|立即重新加载|Перезагрузить сейчас
 Selecionar tudo|Select all|Seleccionar todo|Tout sélectionner|全选|Выделить всё
 Apagar seleção|Delete selection|Eliminar selección|Supprimer la sélection|删除所选内容|Удалить выделенное
 Zoom 100%|Zoom 100%|Zoom 100 %|Zoom 100 %|缩放 100%|Масштаб 100%
 Cancelar / selecionar|Cancel / select|Cancelar / seleccionar|Annuler / sélectionner|取消 / 选择|Отмена / выбор
 Editar card|Edit card|Editar tarjeta|Modifier la carte|编辑卡片|Редактировать карточку
-Recarregar app e plugins|Reload app and plugins|Recargar aplicación y complementos|Recharger l’application et les extensions|重新加载应用和插件|Перезагрузить приложение и плагины
+Recarregar app e mods|Reload app and mods|Recargar aplicación y mods|Recharger l’application et les mods|重新加载应用和模组|Перезагрузить приложение и моды
 Não foi possível iniciar o Anvil Space|Could not start Anvil Space|No se pudo iniciar Anvil Space|Impossible de démarrer Anvil Space|无法启动 Anvil Space|Не удалось запустить Anvil Space
 Tentar de novo|Try again|Volver a intentar|Réessayer|重试|Повторить
 Abrir pasta…|Open folder…|Abrir carpeta…|Ouvrir un dossier…|打开文件夹…|Открыть папку…

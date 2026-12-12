@@ -8,6 +8,8 @@ A **local-first** infinite canvas for notes, tasks, text, images, documents, fra
 
 ![Anvil Space canvas](docs/screenshot.png)
 
+[Download for Windows](https://github.com/Astrojorn/anvil-space-releases/releases/latest) · [Send feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+
 [Code signing policy](docs/code-signing.md) · [Application privacy notice](docs/privacy.md)
 
 - [Changelog](CHANGELOG.md)
@@ -69,13 +71,17 @@ python -m http.server 8000 --bind 127.0.0.1 --directory ui
 
 Open [localhost:8000](http://localhost:8000). On Linux and macOS, use `python3` if that is the executable name. Browser mode uses a virtual disk in `localStorage`.
 
-## Plugins
+## Anvil Mods
+
+Anvil Mods are third-party plugins for the canvas.
 
 ```
 <workspace>/plugins/meu-plugin/plugin.json
 ```
 
-Copy `plugins-example/exemplo-relogio/` into `plugins/` and reload. **Settings → Plugins** lists enabled, disabled, and legacy extensions. A manifest can configure a clock or a text label. Legacy `plugin.js` files stay in the workspace and require migration to a declarative format. See the [plugin specification](SPEC.md#7-plugins-reload-to-apply-changes).
+Copy `plugins-example/exemplo-relogio/` into `plugins/` and reload. **Settings → Anvil Mods** lists enabled, disabled, and legacy extensions. A manifest can configure a clock or a text label. Legacy `plugin.js` files stay in the workspace and require migration to a declarative format. See the [Anvil Mods specification](SPEC.md#7-anvil-mods-reload-to-apply-changes).
+
+Use **Settings → Appearance → Export theme** to share the active palette as JSON. **Import theme** adds and applies a separate copy.
 
 ## Tests
 
@@ -101,6 +107,8 @@ com **boards dentro de boards** (pastas). Tudo é salvo em arquivos **`.md`** le
 sem conta, sem nuvem. App desktop leve (Rust + Tauri 2). Código aberto (MIT).
 
 ![Canvas do Anvil Space](docs/screenshot.png)
+
+[Baixar para Windows](https://github.com/Astrojorn/anvil-space-releases/releases/latest) · [Enviar feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribuir](CONTRIBUTING.md)
 
 [Política de assinatura](docs/code-signing.md) · [Aviso de privacidade](docs/privacy.md)
 
@@ -163,12 +171,16 @@ python -m http.server 8000 --bind 127.0.0.1 --directory ui
 
 Abra [localhost:8000](http://localhost:8000). No Linux e no macOS, use `python3` se o executável se chamar assim. O modo navegador usa um disco virtual em `localStorage`.
 
-## Plugins
+## Anvil Mods
+
+Anvil Mods são plugins de terceiros para o canvas.
 
 ```
 <workspace>/plugins/meu-plugin/plugin.json
 ```
-Copie `plugins-example/exemplo-relogio/` para `plugins/` e recarregue. **Configurações → Plugins** mostra extensões ativas, desativadas ou legadas. O manifesto pode configurar um relógio ou uma etiqueta de texto. Arquivos `plugin.js` antigos ficam no workspace e precisam ser migrados para um modelo declarativo. Veja a [especificação de extensões](SPEC.md#7-plugins-atualizar--recarregar).
+Copie `plugins-example/exemplo-relogio/` para `plugins/` e recarregue. **Configurações → Anvil Mods** mostra extensões ativas, desativadas ou legadas. O manifesto pode configurar um relógio ou uma etiqueta de texto. Arquivos `plugin.js` antigos ficam no workspace e precisam ser migrados para um modelo declarativo. Veja a [especificação de Anvil Mods](SPEC.md#7-anvil-mods-atualizar--recarregar).
+
+Em **Configurações → Aparência**, use **Exportar tema** para compartilhar a paleta ativa em JSON. **Importar tema** adiciona e aplica uma cópia independente.
 
 ## Testes
 

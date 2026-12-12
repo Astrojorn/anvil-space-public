@@ -6,7 +6,7 @@
 
 > A lightweight, open-source, local-first infinite canvas. It uses Rust and the system WebView.
 > Boards, folders, documents, and logs are saved in readable Markdown (`.md`) files.
-> Plugins add functionality and can be enabled after approval in Settings.
+> Anvil Mods are third-party plugins that add declarative clock or label blocks.
 
 Working name: **Tela**. Specification version 0.1. File format: `tela: 1`.
 
@@ -19,7 +19,7 @@ Working name: **Tela**. Specification version 0.1. File format: `tela: 1`.
 1. A small, fast desktop app with a Rust shell (Tauri 2) and native ES modules in the frontend.
 2. Local data and offline operation. The app requires no account or server and collects no telemetry.
 3. Markdown (`.md`) files for boards, folders, documents, settings, and logs. Edit them by hand, track them in Git, or open them in an editor such as Obsidian or VS Code.
-4. Extend with card types, tools, and commands in `plugins/`. Reload and review extensions in Settings.
+4. Add declarative clock and label blocks with Anvil Mods in `plugins/`. Reload and check their status in Settings.
 5. Open-source code under the MIT license.
 6. Visual design and layout based on the reference in section 6.
 
@@ -42,7 +42,7 @@ Working name: **Tela**. Specification version 0.1. File format: `tela: 1`.
 │  core/format.js    parse/serialize do formato .md   (puro, testado)      │
 │  core/workspace.js estado, boards, histórico, autosave, logs, assets     │
 │  core/registry.js  tipos de card · ferramentas · comandos                │
-│  core/plugins.js   carrega plugins/ e expõe a API `tela`                 │
+│  core/plugins.js   carrega manifestos declarativos de Anvil Mods                 │
 │  canvas.js         viewport, seleção, arrastar, desenho, setas           │
 │  cards/builtin.js  note · text · title · todo · board · doc · image ·     │
 │                    banner · frame · link · bookmark · draw              │
@@ -56,7 +56,7 @@ Key decisions:
 |---|---|
 | Rust only for disk, sandbox and search | Maintains small binary; product logic stays in JS and updates without recompiling |
 | Front-end **without build** (ES native modules) | `Ctrl+R` already loads new code; no Node/npm to run |
-| Built-ins registered by the plugin API | Proves that API is enough; any native card can be replaced by plugin |
+| Built-ins registered by the app | The app also registers card types for supported Anvil Mod templates |
 | Declarative local extensions in JSON | The manifest configures block models implemented in the interface of the app |
 | Navigator mode (virtual disk in `localStorage`) | Development and automated tests without compiling the Rust |
 
@@ -76,7 +76,7 @@ Tela/                         ← workspace (pasta escolhida; padrão: Documento
 │  ├─ docs/ideias.md          ← documentos .md avulsos do board
 │  └─ sub-board/board.md      ← boards aninhados em qualquer profundidade
 ├─ logs/2026-11-22.md         ← um log .md por dia
-├─ plugins/<nome>/plugin.{md,js}
+├─ plugins/<id>/plugin.json
 ├─ .trash/                    ← objetos excluídos, arquivos arquivados e pastas recuperáveis
 └─ .tela/
    ├─ media/<prefixo>/<sha256>.<ext>  ← acervo durável de originais e bookmarks
@@ -458,9 +458,9 @@ When releasing a card in the guide between two cards of the same column, the Scr
 
 ---
 
-## 7. Plugins (reload to apply changes)
+## 7. Anvil Mods (reload to apply changes)
 
-Establish a `plugins/<id>/plugin.json` manifest inside the workspace and reload with Ctrl+R. The identifier of the paste uses tiny letters, numbers and hyphen, with up to 48 characters. Panel **Setnesses → Plugins** shows each extension status.
+Anvil Mods are third-party plugins. Put a `plugins/<id>/plugin.json` manifest inside the workspace and reload with Ctrl+R. The folder ID starts with a lowercase letter or number and uses up to 48 lowercase letters, digits or hyphens. **Settings → Anvil Mods** shows each mod’s status.
 
 ```json
 {
@@ -603,7 +603,7 @@ It installs the navigator dependencies according to `docs/development.md` in the
 - [x] Opens without account/network; creates `workspace.md`, `board.md`, `logs/`, `plugins/`.
 - [x] Pages, folders (boards) and logs persist as readable `.md`; reopening keeps everything.
 - [x] The colors sampled in the canvas, in the cards and bars coincide with the reference of the visual test.
-- [x] A new or edited plugin requires approval after reloading. An approved plugin that launches error has the reported failure and the cards preserved.
+- [x] Reloading validates mod manifests, reports invalid entries, and preserves existing blocks.
 - [x] Exclusion of cards with undoing and local operations with trash, atomic writing and restricted access to workspace.
 - [x] Abas restored by workspace and paste edges persisted in `board.md`.
 - [x] Task duplication and insertion by the guide open space in the sequence. Group drag requires contact between the edges.
@@ -619,7 +619,7 @@ It installs the navigator dependencies according to `docs/development.md` in the
 
 > Canvas infinito **local-first**, leve (Rust + webview do sistema), de código aberto.
 > Tudo que o usuário cria — boards, pastas, documentos e logs — é salvo em arquivos **`.md`** legíveis.
-> Novas funcionalidades entram como **plugins** e podem ser ativadas após aprovação em Configurações.
+> **Anvil Mods** são plugins de terceiros que adicionam blocos declarativos de relógio ou etiqueta.
 
 Nome de trabalho: **Tela** (canvas em português). Versão deste documento: 0.1 · formato de arquivo: `tela: 1`.
 
@@ -632,7 +632,7 @@ Nome de trabalho: **Tela** (canvas em português). Versão deste documento: 0.1 
 1. App desktop **pequeno e rápido**: shell em Rust (Tauri 2), sem Electron, sem bundler no front-end.
 2. **Dados 100% locais**, sem conta, sem servidor, sem telemetria. Funciona offline.
 3. **Tudo em `.md`**: páginas (boards), pastas, documentos, configurações e logs. Editável à mão, versionável no Git, abrível em qualquer editor (Obsidian, VS Code…).
-4. **Atualização por recarregar**: tipos de card, ferramentas e comandos novos chegam como plugins em `plugins/`; recarregue e aprove o código em Configurações.
+4. Adicione blocos declarativos de relógio ou etiqueta com Anvil Mods em `plugins/`. Recarregue e confira seu estado nas configurações.
 5. **Código aberto e livre** (MIT).
 6. Visual e organização de tela fiéis à referência (seção 6).
 
@@ -655,7 +655,7 @@ Nome de trabalho: **Tela** (canvas em português). Versão deste documento: 0.1 
 │  core/format.js    parse/serialize do formato .md   (puro, testado)      │
 │  core/workspace.js estado, boards, histórico, autosave, logs, assets     │
 │  core/registry.js  tipos de card · ferramentas · comandos                │
-│  core/plugins.js   carrega plugins/ e expõe a API `tela`                 │
+│  core/plugins.js   carrega manifestos declarativos de Anvil Mods                 │
 │  canvas.js         viewport, seleção, arrastar, desenho, setas           │
 │  cards/builtin.js  note · text · title · todo · board · doc · image ·     │
 │                    banner · frame · link · bookmark · draw              │
@@ -669,7 +669,7 @@ Decisões-chave:
 |---|---|
 | Rust só para disco, sandbox e busca | Mantém o binário pequeno; lógica de produto fica em JS e atualiza sem recompilar |
 | Front-end **sem build** (ES modules nativos) | `Ctrl+R` já carrega código novo; sem Node/npm para rodar |
-| Built-ins registrados pela API de plugins | Prova que a API basta; qualquer card nativo pode ser substituído por plugin |
+| Blocos nativos registrados pelo app | O app também registra tipos de bloco para os modelos de Anvil Mods disponíveis |
 | Extensões locais declarativas em JSON | O manifesto configura modelos de bloco implementados na interface do app |
 | Modo navegador (disco virtual em `localStorage`) | Desenvolvimento e testes automatizados sem compilar o Rust |
 
@@ -689,7 +689,7 @@ Tela/                         ← workspace (pasta escolhida; padrão: Documento
 │  ├─ docs/ideias.md          ← documentos .md avulsos do board
 │  └─ sub-board/board.md      ← boards aninhados em qualquer profundidade
 ├─ logs/2026-11-22.md         ← um log .md por dia
-├─ plugins/<nome>/plugin.{md,js}
+├─ plugins/<id>/plugin.json
 ├─ .trash/                    ← objetos excluídos, arquivos arquivados e pastas recuperáveis
 └─ .tela/
    ├─ media/<prefixo>/<sha256>.<ext>  ← acervo durável de originais e bookmarks
@@ -1039,7 +1039,7 @@ Use o menu do card, **Mover para pasta…**, o arraste para dentro de uma pasta 
 
 A Lixeira guarda snapshots em `.trash/objetos_*/entry.md` com os recursos necessários. **Restaurar** usa o board original quando disponível e a raiz quando ele já saiu do workspace. A exclusão definitiva exige confirmação e atua na entrada escolhida.
 
-A engrenagem abre **Configurações** em tela inteira, com navegação à esquerda entre Workspace, Canvas, Aparência, Editor, Plugins e Atalhos. Ao chegar ao topo ou ao fim do conteúdo, a rolagem para nessa categoria. Faça uma breve pausa e role novamente na mesma direção para passar à categoria vizinha. O menu lateral troca de categoria imediatamente. **Configurações → Workspace** mede o tamanho lógico da pasta e mostra arquivos, pastas, Spaces, mídias e lixeira. A leitura roda sob demanda em Rust, omite redirecionamentos e avisa se o total for parcial. O painel flutuante do workspace pode cobrir o breadcrumb, abaixo da barra de abas.
+A engrenagem abre **Configurações** em tela inteira, com navegação à esquerda entre Workspace, Canvas, Aparência, Editor, Anvil Mods e Atalhos. Ao chegar ao topo ou ao fim do conteúdo, a rolagem para nessa categoria. Faça uma breve pausa e role novamente na mesma direção para passar à categoria vizinha. O menu lateral troca de categoria imediatamente. **Configurações → Workspace** mede o tamanho lógico da pasta e mostra arquivos, pastas, Spaces, mídias e lixeira. A leitura roda sob demanda em Rust, omite redirecionamentos e avisa se o total for parcial. O painel flutuante do workspace pode cobrir o breadcrumb, abaixo da barra de abas.
 
 O menu **Exportar** pode salvar o Space em PNG ou WebP e copiar a mesma captura para a área de transferência. As quatro opções permitem escolher grade ou fundo transparente. A imagem mede o conteúdo do Space e recorta as extensões de banners e divisores. Ao copiar WebP no Windows, o app publica o WebP e um bitmap com transparência para colagem em outros aplicativos.
 
@@ -1071,9 +1071,9 @@ Ao soltar um card na guia entre dois cards da mesma coluna, o Tela coloca o card
 
 ---
 
-## 7. Plugins (atualizar = recarregar)
+## 7. Anvil Mods (atualizar = recarregar)
 
-Instale um manifesto em `plugins/<id>/plugin.json` dentro do workspace e recarregue com Ctrl+R. O identificador da pasta usa letras minúsculas, números e hífen, com até 48 caracteres. O painel **Configurações → Plugins** mostra o estado de cada extensão.
+Anvil Mods são plugins de terceiros. Instale um manifesto em `plugins/<id>/plugin.json` dentro do workspace e recarregue com Ctrl+R. O identificador da pasta começa com letra minúscula ou número e usa até 48 letras minúsculas, números ou hífens. **Configurações → Anvil Mods** mostra o estado de cada mod.
 
 ```json
 {
@@ -1216,7 +1216,7 @@ Instale as dependências de navegador conforme `docs/development.md` no reposit�
 - [x] Abre sem conta/rede; cria `workspace.md`, `board.md`, `logs/`, `plugins/`.
 - [x] Páginas, pastas (boards) e logs persistem como `.md` legíveis; reabrir mantém tudo.
 - [x] As cores amostradas no canvas, nos cards e nas barras coincidem com a referência do teste visual.
-- [x] Um plugin novo ou editado exige aprovação após recarregar. Um plugin aprovado que lança erro tem a falha reportada e os cards preservados.
+- [x] O recarregamento valida os manifestos dos mods, sinaliza entradas inválidas e preserva os blocos existentes.
 - [x] Exclusão de cards com desfazer e operações locais com lixeira, escrita atômica e acesso restrito ao workspace.
 - [x] Abas restauradas por workspace e bordas de pasta persistidas no `board.md`.
 - [x] Duplicação de tarefas e inserção pela guia abrem espaço na sequência. Arrastar em grupo exige contato entre as bordas.

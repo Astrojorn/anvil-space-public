@@ -1,7 +1,7 @@
 import { t } from './i18n.js';
-import { h, icon, toast } from './core/util.js';
-import { uid } from './core/format.js';
-import { applyStyle, blockColors, customStyles, maxCustomStyles, selectedStyle, styleCatalog, surfaceColors } from './core/themes.js';
+import { downloadFile, h, icon, toast } from './core/util.js';
+import { slugify, uid } from './core/format.js';
+import { applyStyle, blockColors, customStyles, maxCustomStyles, maxThemeFileBytes, readThemeFile, selectedStyle, styleCatalog, surfaceColors, writeThemeFile } from './core/themes.js';
 import { normalizeHex } from './color-picker.js';
 import { modal } from './dialogs.js';
 import * as W from './core/workspace.js';
@@ -39,6 +39,34 @@ export function appearanceStyles() {
     }
   }
 
+  async function importTheme(file) {
+    if (!file || busy) return;
+    const root = W.ws.root;
+    let theme;
+    try {
+      if (file.size > maxThemeFileBytes) throw new Error('Theme file too large');
+      theme = readThemeFile(await file.text());
+    } catch {
+      toast(t('Arquivo de tema JSON inválido.'), 'error');
+      return;
+    }
+    if (root !== W.ws.root || !section.isConnected || busy) return;
+    const entries = customStyles(W.ws.settings.customThemes);
+    if (entries.length >= maxCustomStyles) {
+      toast(t('Exclua um estilo para criar outro'), 'error');
+      return;
+    }
+    const names = new Set(styleCatalog(W.ws.settings).map(({ name }) => name.toLocaleLowerCase()));
+    const originalName = theme.name;
+    for (let number = 2; names.has(theme.name.toLocaleLowerCase()); number++) {
+      const suffix = ' (' + number + ')';
+      theme.name = originalName.slice(0, 48 - suffix.length) + suffix;
+    }
+    const id = uid('style').replace(/^style_/, 'style-');
+    entries.push({ id, ...theme });
+    if (await save({ theme: id, customThemes: JSON.stringify(entries) })) render(id);
+  }
+
   function render(focusId) {
     const active = selectedStyle(W.ws.settings);
     const custom = customStyles(W.ws.settings.customThemes);
@@ -56,8 +84,20 @@ export function appearanceStyles() {
     }, h('span', { class: 'style-action-icon', html: icon('plus', 16), 'aria-hidden': 'true' }), t('Novo estilo'));
     const edit = active.id.startsWith('style-')
       ? h('button', { class: 'btn', type: 'button', onClick: () => editStyle(active, true) }, t('Editar estilo')) : null;
+    const themeFile = h('input', { type: 'file', accept: '.json,application/json', hidden: true,
+      'aria-label': t('Arquivo de tema JSON'), onChange: () => {
+        const file = themeFile.files?.[0];
+        themeFile.value = '';
+        void importTheme(file);
+      } });
+    const importButton = h('button', { class: 'btn', type: 'button', disabled: custom.length >= maxCustomStyles,
+      onClick: () => themeFile.click() }, t('Importar tema'));
+    const exportButton = h('button', { class: 'btn', type: 'button', onClick: () => {
+      const blob = new Blob([writeThemeFile(active)], { type: 'application/json' });
+      downloadFile(slugify(active.name) + '.anvil-theme.json', blob);
+    } }, t('Exportar tema'));
     section.replaceChildren(h('div', { class: 'styles-heading' }, h('h4', {}, t('Estilos')),
-      h('div', { class: 'styles-actions' }, create, edit)),
+      h('div', { class: 'styles-actions' }, create, edit, importButton, exportButton, themeFile)),
     h('div', { class: 'styles-grid', role: 'group', 'aria-label': t('Tema') }, tiles));
     tiles.find((button) => button.dataset.styleId === focusId)?.focus({ preventScroll: true });
   }

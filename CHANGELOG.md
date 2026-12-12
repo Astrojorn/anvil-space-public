@@ -8,6 +8,11 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 ## Unreleased
 
+- **Settings → About** links to the GitHub forms for feedback, bugs and feature requests.
+
+- Appearance settings import and export themes as versioned JSON. Imported themes are applied as separate copies.
+- Third-party plugins are called Anvil Mods. Existing workspaces receive the corrected declarative mod guide when they still have the original default copy.
+
 - The active flap remains visible in narrow windows. The explicit navigation by the summary also reaches titles above the banner.
 
 - The NSIS installation for Windows x64 includes the Anvil Space and the MCP server of the same version. The installation is per user.
@@ -456,6 +461,11 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lançar uma versão, mova essas entradas para uma seção com o número e a data do lançamento.
 
 ## Em desenvolvimento
+
+- **Configurações → Sobre** abre os formulários de feedback, erros e sugestões do GitHub.
+
+- As configurações de aparência importam e exportam temas em JSON versionado. Temas importados são aplicados como cópias independentes.
+- Plugins de terceiros passam a se chamar Anvil Mods. Workspaces existentes recebem o guia declarativo corrigido quando ainda têm a cópia padrão antiga.
 
 - A aba ativa permanece visível em janelas estreitas. A navegação explícita pelo sumário também alcança títulos acima do banner.
 

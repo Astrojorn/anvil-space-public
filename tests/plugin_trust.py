@@ -40,7 +40,8 @@ def check_plugin_trust(page):
     page.mouse.click(880, 500)
     expect(page.locator('.card[data-type="extension-exemplo-relogio"] .extension-clock-time')).to_be_visible()
     page.get_by_role('button', name='Configurações', exact=True).click()
-    page.get_by_role('button', name='Plugins', exact=True).click()
+    page.get_by_role('button', name='Anvil Mods', exact=True).click()
+    expect(page.get_by_text('Anvil Mods são plugins de terceiros.', exact=False)).to_be_visible()
     expect(page.get_by_text('formato antigo · requer migração', exact=True)).to_be_visible()
     expect(page.get_by_text('Manifesto de extensão inválido.', exact=True)).to_be_visible()
 
