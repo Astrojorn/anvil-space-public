@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "Exemplo: Relógio",
+  "version": "2.0.0",
+  "description": "Adiciona um relógio ao menu de blocos.",
+  "enabled": true,
+  "template": "clock"
+}

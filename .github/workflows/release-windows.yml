@@ -1,0 +1,78 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: vars.SIGNPATH_ENABLED != 'true'
+    runs-on: windows-latest
+    environment: windows-release
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate stable tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+$') { throw 'Use a tag de uma versão estável.' }
+          git merge-base --is-ancestor HEAD "origin/$env:DEFAULT_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw 'A tag precisa apontar para código da branch padrão.' }
+          $meta = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata falhou.' }
+          if ($env:RELEASE_TAG -ne "v$(($meta.packages | Where-Object name -eq 'tela').version)") {
+            throw 'A tag e a versão do app precisam coincidir.'
+          }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test the tagged source
+        run: |
+          npm ci --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --workspace --locked
+      - name: Install the pinned Tauri CLI
+        run: cargo install tauri-cli --locked --version 2.12.6
+      - name: Build the signed Windows artifacts
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          DISTRIBUTION_REPOSITORY: ${{ vars.ANVIL_DISTRIBUTION_REPOSITORY }}
+          ANVIL_UPDATER_PUBLIC_KEY: ${{ vars.ANVIL_UPDATER_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          ANVIL_WINDOWS_SIGN_COMMAND: ${{ vars.ANVIL_WINDOWS_SIGN_COMMAND }}
+          ANVI_SPELL_CATALOG_URL: ${{ vars.ANVI_SPELL_CATALOG_URL }}
+          ANVI_SPELL_CATALOG_ED25519_PUBLIC_KEY: ${{ vars.ANVI_SPELL_CATALOG_ED25519_PUBLIC_KEY }}
+        run: |
+          if ($env:DISTRIBUTION_REPOSITORY -notmatch '^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$') {
+            throw 'Configure ANVIL_DISTRIBUTION_REPOSITORY com o repositório público dos instaladores.'
+          }
+          $releases = "https://github.com/$env:DISTRIBUTION_REPOSITORY/releases"
+          ./scripts/build-windows-release.ps1 -OutputDirectory target/production-release -Tag $env:RELEASE_TAG `
+            -UpdateEndpoint "$releases/latest/download/latest.json" -ReleaseBaseUrl "$releases/download/$env:RELEASE_TAG"
+      - name: Upload to a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $files = @(Get-ChildItem target/production-release -File | ForEach-Object FullName)
+          gh release create $env:RELEASE_TAG @files --draft --verify-tag --generate-notes --title "Anvil Space $env:RELEASE_TAG"

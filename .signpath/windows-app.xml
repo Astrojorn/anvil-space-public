@@ -1,0 +1,11 @@
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters><parameter name="version" required="true" /></parameters>
+  <zip-file>
+    <pe-file path="Anvil Space.exe" product-name="Anvil Space" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="anvil-space-mcp.exe" product-name="Anvil Space" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

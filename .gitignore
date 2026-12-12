@@ -1,0 +1,24 @@
+target/
+node_modules/
+.DS_Store
+*.tela-tmp
+src-tauri/gen/
+.venv/
+__pycache__/
+/tests/screenshots/
+
+# Local agent configuration and tooling
+/.agents/
+/.codex/
+
+# Local credentials and workspaces
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+/.tela/
+/workspace.md
+/workspaces/

@@ -1,0 +1,59 @@
+name: CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install JavaScript development dependencies
+        run: npm ci --ignore-scripts
+      - name: Check JavaScript types
+        run: npm run typecheck
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Test Rust core
+        run: cargo +stable test -p tela-core -p tela-format --locked
+      - name: Test desktop shell
+        if: runner.os == 'Windows'
+        run: cargo +stable test -p tela --lib --locked
+      - name: Test Markdown format
+        run: node tests/format.test.mjs
+      - name: Test WebAssembly codec parity
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add wasm32-unknown-unknown --toolchain stable
+          cargo +stable install --locked --version 0.2.130 --root target/wasm-tools wasm-bindgen-cli
+          node scripts/build-board-wasm.mjs
+          node --test tests/board-wasm.test.mjs
+      - name: Test canvas snapping
+        run: node --test tests/layout.test.mjs
+      - name: Install browser test packages
+        run: python -m pip install -r tests/requirements.txt
+      - name: Install Chromium on Linux
+        if: runner.os == 'Linux'
+        run: python -m playwright install --with-deps chromium
+      - name: Install Chromium on Windows
+        if: runner.os == 'Windows'
+        run: python -m playwright install chromium
+      - name: Test canvas in Chromium
+        run: python tests/e2e.py
+      - name: Compare canvas colors
+        run: python tests/visual.py

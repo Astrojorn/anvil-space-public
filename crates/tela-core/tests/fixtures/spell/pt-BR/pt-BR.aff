@@ -1,0 +1,4 @@
+SET UTF-8
+TRY abcdefghijklmnopqrstuvwxyzáãçéêíóú
+SFX S Y 1
+SFX S 0 s .

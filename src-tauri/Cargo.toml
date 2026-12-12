@@ -1,0 +1,38 @@
+[package]
+name = "tela"
+version = "0.7.0"
+autobins = false
+default-run = "anvil-space"
+edition = "2021"
+description = "Anvil Space — canvas infinito local-first, tudo salvo em arquivos .md"
+license = "MIT"
+
+[[bin]]
+name = "anvil-space"
+path = "src/main.rs"
+
+[[bin]]
+name = "anvil-space-mcp"
+path = "src/mcp_main.rs"
+
+[lib]
+name = "tela_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tela-core = { path = "../crates/tela-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-updater = "2.14.1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "system-proxy"] }
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_RestartManager", "Win32_UI_WindowsAndMessaging"] }

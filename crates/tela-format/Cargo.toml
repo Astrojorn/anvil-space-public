@@ -1,0 +1,17 @@
+[package]
+name = "tela-format"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Estrutura de board.md, sem disco, relógio ou acesso à Web"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+wasm = ["dep:serde", "dep:serde_json", "dep:wasm-bindgen"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+wasm-bindgen = { version = "=0.2.130", optional = true }

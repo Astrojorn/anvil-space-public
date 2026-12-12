@@ -1,0 +1,135 @@
+import { h, icon } from './core/util.js';
+
+const RECENT_KEY = 'tela:recent-emojis:v1';
+const CATEGORIES = [
+  ['recent', 'Recentes', ''],
+  ['Smileys & Emotion', 'Rostos e emoções', '😀'],
+  ['People & Body', 'Pessoas e corpo', '👋'],
+  ['Animals & Nature', 'Animais e natureza', '🐾'],
+  ['Food & Drink', 'Comida e bebida', '🍎'],
+  ['Travel & Places', 'Viagens e lugares', '🚆'],
+  ['Activities', 'Atividades', '⚽'],
+  ['Objects', 'Objetos', '💡'],
+  ['Symbols', 'Símbolos', '🔣'],
+  ['Flags', 'Bandeiras', '🏳️'],
+  ['Component', 'Tons de pele e cabelo', '✋🏽'],
+];
+const DEFAULT_CATEGORY = CATEGORIES[1][0];
+const plainText = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+
+let catalogRequest;
+function loadCatalog() {
+  catalogRequest ??= fetch(new URL('../data/emoji-catalog.json', import.meta.url))
+    .then((response) => {
+      if (!response.ok) throw new Error('Catálogo indisponível.');
+      return response.json();
+    })
+    .then(({ groups }) => new Map(Object.entries(groups).map(([group, entries]) => [group,
+      entries.map(([emoji, name, keywords]) => ({ emoji, name, search: plainText(`${name} ${keywords}`) })),
+    ])))
+    .catch((error) => { catalogRequest = null; throw error; });
+  return catalogRequest;
+}
+
+function recentEmojis() {
+  try {
+    const values = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(values) ? values.filter((value) => typeof value === 'string').slice(0, 24) : [];
+  } catch { return []; }
+}
+
+export function rememberEmoji(value) {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify([value, ...recentEmojis().filter((emoji) => emoji !== value)].slice(0, 24))); }
+  catch { /* atalhos recentes dependem de armazenamento local */ }
+}
+
+function isSingleEmoji(value) {
+  return /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(value)
+    && [...new Intl.Segmenter().segment(value)].length === 1;
+}
+
+function navigateGrid(event) {
+  const grid = event.currentTarget;
+  const buttons = [...grid.children];
+  const index = buttons.indexOf(event.target);
+  if (index === -1) return;
+  const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns, Home: -index, End: buttons.length - 1 - index };
+  if (!Object.hasOwn(moves, event.key)) return;
+  event.preventDefault();
+  const next = Math.min(buttons.length - 1, Math.max(0, index + moves[event.key]));
+  buttons[index].tabIndex = -1;
+  buttons[next].tabIndex = 0;
+  buttons[next].focus();
+}
+
+export function createEmojiPicker(onChoose, current) {
+  const query = h('input', { class: 'field', type: 'search', placeholder: 'Buscar ou colar um emoji', 'aria-label': 'Buscar emojis' });
+  const results = h('div', { class: 'emoji-results', 'aria-busy': 'true' });
+  const categoryBar = h('div', { class: 'emoji-categories', role: 'group', 'aria-label': 'Categorias de emojis' });
+  const view = h('div', { class: 'emoji-picker' }, query, results, categoryBar);
+  let selected = DEFAULT_CATEGORY;
+  let catalog;
+  let lookup;
+  let failed = false;
+
+  function section(title, entries) {
+    return h('section', { class: 'emoji-section' }, h('h3', {}, title),
+      entries.length ? h('div', { class: 'board-emoji-grid', onKeydown: navigateGrid }, entries.map(({ emoji, name }, i) => h('button', {
+        class: 'board-emoji-option', type: 'button', tabindex: i === 0 ? 0 : -1,
+        title: name, 'aria-label': name, 'aria-pressed': String(emoji === current), onClick: () => onChoose(emoji),
+      }, emoji))) : h('p', { class: 'muted small' }, 'Nenhum emoji usado ainda.'));
+  }
+
+  const categoryButtons = new Map(CATEGORIES.map(([key, label, emoji]) => [key, h('button', {
+    class: 'emoji-category', type: 'button', title: label, 'aria-label': label, 'aria-pressed': 'false', onClick: () => {
+      selected = key;
+      query.value = '';
+      render();
+    },
+  }, emoji || h('span', { html: icon('clock', 19), 'aria-hidden': 'true' }))]));
+  categoryBar.append(...categoryButtons.values());
+
+  function render() {
+    const input = query.value.trim();
+    for (const [key, button] of categoryButtons) button.setAttribute('aria-pressed', String(!input && key === selected));
+    results.scrollTop = 0;
+    if (!catalog) {
+      const message = failed ? 'O catálogo não abriu. Cole um emoji e pressione Enter.' : 'Carregando emojis…';
+      results.replaceChildren(h('p', { class: 'muted', role: 'status' }, message));
+      return;
+    }
+    if (input) {
+      const term = plainText(input);
+      const words = term.split(/\s+/);
+      const matches = [...lookup.values()].filter(({ emoji, search }) => emoji === input || words.every((word) => search.includes(word)));
+      const exact = matches.findIndex(({ emoji, name }) => emoji === input || plainText(name) === term);
+      if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
+      results.replaceChildren(matches.length ? section('Resultados', matches) : h('p', { class: 'muted', role: 'status' }, 'Nenhum emoji encontrado.'));
+      return;
+    }
+    const recent = recentEmojis().map((emoji) => lookup.get(emoji) || { emoji, name: emoji });
+    const group = CATEGORIES.find(([key]) => key === selected);
+    results.replaceChildren(...[
+      (selected === 'recent' || (selected === DEFAULT_CATEGORY && recent.length)) ? section('Recentes', recent) : null,
+      selected !== 'recent' ? section(group[1], catalog.get(selected) || []) : null,
+    ].filter(Boolean));
+  }
+
+  query.addEventListener('input', render);
+  query.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    const value = query.value.trim();
+    if (isSingleEmoji(value)) onChoose(value);
+    else if (value) results.querySelector('.board-emoji-option')?.click();
+  });
+  render();
+  loadCatalog().then((groups) => {
+    catalog = groups;
+    lookup = new Map([...groups.values()].flat().map((entry) => [entry.emoji, entry]));
+  }, () => { failed = true; }).finally(() => {
+    results.setAttribute('aria-busy', 'false');
+    render();
+  });
+  return { view, focus: () => query.focus() };
+}

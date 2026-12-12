@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="color-scheme" content="dark light">
+  <title>Anvil Space</title>
+  <link rel="icon" href="./data/anvil-space.png" type="image/png">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/graph.css">
+  <link rel="stylesheet" href="css/database.css">
+  <link rel="stylesheet" href="css/activity.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <nav id="board-tabs" role="tablist" aria-label="Abas de páginas"></nav>
+    </header>
+    <div id="board-path">
+      <nav class="crumbs" aria-label="Caminho"></nav>
+    </div>
+
+    <main id="viewport" role="tabpanel" data-tool="select" data-grid="1">
+      <div id="canvas-grid" aria-hidden="true"></div>
+      <div id="world">
+        <div id="world-scale">
+          <div id="banners-layer" aria-hidden="true"></div>
+          <div id="groups-layer" aria-hidden="true"></div>
+          <svg id="links-layer" width="1" height="1" style="overflow:visible">
+            <defs>
+              <marker id="arrowhead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M1.5 1.5L8.5 5L1.5 8.5" class="arrowhead"/>
+              </marker>
+            </defs>
+            <g id="arrows"></g>
+          </svg>
+          <div id="cards-layer"></div>
+          <svg id="line-editor" width="1" height="1" overflow="visible">
+            <g id="line-draft" aria-hidden="true"></g>
+            <g id="line-controls"></g>
+          </svg>
+        </div>
+      </div>
+      <div class="empty-hint">Dê dois cliques para criar uma nota<br><span>ou use a barra à esquerda</span></div>
+    </main>
+    <main id="workspace-graph" class="hidden" aria-label="Grafo do workspace"></main>
+
+    <div id="activity-dock"></div>
+    <nav id="toolbar" aria-label="Ferramentas"></nav>
+    <nav id="board-outline" class="hidden" aria-label="Sumário do board"></nav>
+    <div id="zoombar"></div>
+    <div id="overlay-root"></div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
