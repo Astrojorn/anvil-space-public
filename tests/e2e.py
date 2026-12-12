@@ -2048,19 +2048,37 @@ def check_media_during_navigation(page):
     second = Image.new('RGB', first.size, '#bc5b39')
     first.save(original, 'WEBP', save_all=True, append_images=[second], duration=120, loop=0)
     first.save(still, 'WEBP')
-    page.evaluate("""async ([animated, staticImage]) => {
-      const W = await import('/js/core/workspace.js');
-      const {api} = await import('/js/core/api.js');
-      await W.openBoard(['midia-em-movimento']);
-      const src = 'assets/animado.webp';
-      const staticSrc = 'assets/estatico.webp';
-      await api.writeB64(`midia-em-movimento/${src}`, animated);
-      await api.writeB64(`midia-em-movimento/${staticSrc}`, staticImage);
-      W.addCard({id: 'heavy-banner', type: 'banner', x: 200, y: 40, w: 520, h: 144, props: {src, bannerPosition: '.2,.7'}});
-      W.addCard({id: 'heavy-image', type: 'image', x: 200, y: 300, w: 280, h: 200, props: {src, crop: '0.1,0.2,0.8,0.9'}});
-      W.addCard({id: 'static-image', type: 'image', x: 600, y: 300, w: 280, h: 200, props: {src: staticSrc}});
-      W.commit('mídia em movimento');
-    }""", [base64.b64encode(data.getvalue()).decode() for data in (original, still)])
+    board = '''---
+tela: 1
+kind: board
+id: b_root
+title: Mídia em movimento
+---
+
+# Mídia em movimento
+
+::: card id=heavy-banner type=banner x=200 y=40 w=520 h=144 src=assets/animado.webp bannerPosition=.2,.7
+:::
+
+::: card id=heavy-image type=image x=200 y=300 w=280 h=200 src=assets/animado.webp crop=0.1,0.2,0.8,0.9
+:::
+
+::: card id=static-image type=image x=600 y=300 w=280 h=200 src=assets/estatico.webp
+:::
+'''
+    seed = {'board.md': {'t': 'file', 'c': board},
+            'assets': {'t': 'dir'},
+            'assets/animado.webp': {'t': 'file', 'b': True, 'c': base64.b64encode(original.getvalue()).decode()},
+            'assets/estatico.webp': {'t': 'file', 'b': True, 'c': base64.b64encode(still.getvalue()).decode()}}
+    page.add_init_script(f'''(() => {{
+      const key = 'tela:vfs:v1';
+      const fs = JSON.parse(localStorage.getItem(key));
+      const entries = {json.dumps(seed)};
+      for (const [path, entry] of Object.entries(entries)) fs[path] = {{ ...entry, m: Date.now() }};
+      localStorage.setItem(key, JSON.stringify(fs));
+    }})()''')
+    page.reload(wait_until='load')
+    page.locator('#app.ready').wait_for()
     page.locator('[data-id="heavy-banner"] .has-motion-preview').wait_for()
     page.locator('[data-id="heavy-image"] .has-motion-preview').wait_for()
     page.locator('[data-id="static-image"] .motion-source:not([hidden])').wait_for()
