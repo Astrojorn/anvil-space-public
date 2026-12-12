@@ -266,6 +266,14 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 - The interface tests use the same installation of Playwright on Windows and Linux. The color test uses the capture of the repository as a reference.
 - The IC flow includes Rust tests, Markdown format and browser.
 
+## 0.7.1 — 2026-12-12
+
+- Third-party plugins are now called Anvil Mods. The default workspace guide explains declarative manifests.
+- Theme palettes can be exported to JSON and imported as independent copies.
+- Settings → About links to GitHub for feedback, bug reports and feature requests.
+- The Windows updater now uses the public source repository. Existing 0.7.0 installations can migrate through the original update channel.
+- Updated Rust dependencies to address RustSec advisories and remove yanked versions.
+
 ## 0.7.0 — 2026-12-11
 
 - First stable Windows x64 release. The per-user NSIS installer includes Anvil Space and its MCP server.
@@ -719,6 +727,14 @@ As abas podem ser empilhadas pelo menu de contexto. Clique numa pilha para ver a
 - O README registra como rodar e recarregar o Tela no Windows.
 - Os testes de interface usam a mesma instalação do Playwright no Windows e no Linux. O teste de cores usa a captura do repositório como referência.
 - O fluxo de CI inclui os testes de Rust, formato Markdown e navegador.
+
+## 0.7.1 — 2026-12-12
+
+- Plugins de terceiros passam a se chamar Anvil Mods. O guia padrão explica os manifestos declarativos.
+- Paletas de temas podem ser exportadas em JSON e importadas como cópias independentes.
+- Configurações → Sobre abre o GitHub para feedback, relatos de erros e sugestões.
+- O atualizador do Windows passa a usar o repositório público de código. Instalações da v0.7.0 podem migrar pelo canal original.
+- Dependências Rust foram atualizadas para corrigir alertas do RustSec e remover versões retiradas.
 
 ## 0.7.0 — 2026-12-11
 
