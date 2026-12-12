@@ -2095,8 +2095,11 @@ def check_media_during_navigation(page):
       const off = bus.on('view:changed', () => updates++);
       for (let i = 0; i < 10; i++) vp.dispatchEvent(new WheelEvent('wheel', {bubbles: true, cancelable: true, deltaY: 5}));
       const batched = updates === 0;
+      // Check the preview during the gesture. A busy runner can fire the idle
+      // timer before painting the next frame.
+      const wheelPreview = moving();
       await new Promise(requestAnimationFrame);
-      const wheel = moving() && updates === 1;
+      const wheel = wheelPreview && updates === 1;
       off();
       await new Promise(resolve => setTimeout(resolve, 180));
       const idle = originals.every(displayed);

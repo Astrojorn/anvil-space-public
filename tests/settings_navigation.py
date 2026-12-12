@@ -92,6 +92,13 @@ def check_settings_navigation(page, version='Modo navegador', capture=None):
     search.press('Escape')
     expect(search).to_have_value('')
     expect(editor).to_have_attribute('aria-current', 'location')
+    page.evaluate("""async () => {
+        const {api} = await import('/js/core/api.js');
+        api.openUrl = url => { window.testFeedbackUrl = url; };
+    }""")
+    nav.get_by_role('button', name='Sobre', exact=True).click()
+    dialog.get_by_role('button', name='Enviar feedback', exact=True).click()
+    assert page.evaluate('window.testFeedbackUrl') == 'https://github.com/Astrojorn/anvil-space-public/issues/new/choose'
     search.press('Escape')
     expect(gear).to_be_focused()
-    print('OK: marca, versão, navegação, scroll, busca e foco.')
+    print('OK: marca, versão, navegação, scroll, busca, feedback e foco.')
