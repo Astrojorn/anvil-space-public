@@ -12,6 +12,17 @@ def check_appearance(page):
 
     html = page.locator('html')
     appearance = open_settings()
+    field_forge = appearance.get_by_role('button', name='Forja de Campo', exact=True)
+    expect(field_forge.locator('.style-preview')).to_be_visible()
+    field_forge.click()
+    expect(html).to_have_attribute('data-style', 'field-forge')
+    expect(html).to_have_css('--sel-bg', '#d3bde1')
+    expect(page.locator('#viewport')).to_have_css('background-color', 'rgb(23, 25, 22)')
+    page.reload()
+    page.locator('#app.ready').wait_for()
+    appearance = open_settings()
+    expect(appearance.get_by_role('button', name='Forja de Campo', exact=True)).to_have_attribute('aria-pressed', 'true')
+
     gruvbox = appearance.get_by_role('button', name='Gruvbox Dark', exact=True)
     expect(gruvbox.locator('.style-preview')).to_be_visible()
     gruvbox.focus()

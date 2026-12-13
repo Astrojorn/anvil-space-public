@@ -266,6 +266,10 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 - The interface tests use the same installation of Playwright on Windows and Linux. The color test uses the capture of the repository as a reference.
 - The IC flow includes Rust tests, Markdown format and browser.
 
+## 0.7.2 — 2026-12-13
+
+- Added Forja de Campo, an official dark theme with moss-green surfaces and lilac accents from the website palettes.
+
 ## 0.7.1 — 2026-12-12
 
 - Third-party plugins are now called Anvil Mods. The default workspace guide explains declarative manifests.
@@ -727,6 +731,10 @@ As abas podem ser empilhadas pelo menu de contexto. Clique numa pilha para ver a
 - O README registra como rodar e recarregar o Tela no Windows.
 - Os testes de interface usam a mesma instalação do Playwright no Windows e no Linux. O teste de cores usa a captura do repositório como referência.
 - O fluxo de CI inclui os testes de Rust, formato Markdown e navegador.
+
+## 0.7.2 — 2026-12-13
+
+- Adicionado Forja de Campo, tema escuro oficial com superfícies verde-musgo e acentos lilás das paletas do site.
 
 ## 0.7.1 — 2026-12-12
 

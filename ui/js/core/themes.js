@@ -13,6 +13,12 @@ const styles = [
     red: '#e45d4b', orange: '#e7752a', yellow: '#dfaa3c', green: '#68ad7b',
     teal: '#7fa96e', blue: '#78978d', purple: '#a28ac9', pink: '#d18c98',
   } },
+  { id: 'field-forge', name: 'Forja de Campo', base: 'dark', palette: {
+    bg: '#171916', panel: '#20231e', card: '#2c2e2a', text: '#f3f4eb', muted: '#c0c5b9', accent: '#bbd2a7',
+    red: '#df8277', orange: '#df9c6d', yellow: '#dabb78', green: '#9bb984',
+    teal: '#83b9a4', blue: '#92acc8', purple: '#c6acd9', pink: '#d29ba9',
+    topbar: '#20221e', 'sel-bg': '#d3bde1', 'sel-fg': '#201626',
+  } },
 ];
 
 export const surfaceColors = [
