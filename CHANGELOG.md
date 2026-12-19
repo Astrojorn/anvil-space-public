@@ -8,7 +8,7 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 ## Unreleased
 
-- The README illustrates the canvas, tab stacks, databases, drawing and 3D graph with examples from the website demo.
+- The [English README](README.md) and its [Brazilian Portuguese translation](README.pt-BR.md) illustrate the canvas, tab stacks, databases, drawing and 3D graph with examples from the website demo.
 
 - The README now links to the Windows download page and shows the latest version and total installer downloads.
 
@@ -478,7 +478,7 @@ As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lan
 
 ## Em desenvolvimento
 
-- O README apresenta o canvas, as abas empilhadas, as bases de dados, o desenho e o grafo 3D com exemplos da demonstração do site.
+- O [README em inglês](README.md) e a [versão em português](README.pt-BR.md) apresentam o canvas, as abas empilhadas, as bases de dados, o desenho e o grafo 3D com exemplos da demonstração do site.
 
 - O README agora traz o link para a página de download do Windows, a versão atual e o total de downloads de instaladores.
 
