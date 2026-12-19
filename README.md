@@ -27,25 +27,58 @@
   <a href="#english">English</a> · <a href="#português-do-brasil">Português do Brasil</a> · <a href="https://github.com/Astrojorn/anvil-space-public/releases">All releases</a>
 </p>
 
-![Anvil Space canvas](docs/screenshot.png)
-
 ## English
 
-A **local-first** infinite canvas for notes, tasks, text, images, documents, frames, drawings, and arrows. Nest boards inside each other to organize your work. Anvil Space saves everything in readable **`.md`** files on your machine and requires neither an account nor cloud storage. It's a lightweight Rust and Tauri 2 desktop app released under the MIT license.
+[Try the demo](https://anvilspace.app/demo/) · [Explore all features](https://anvilspace.app/recursos/)
+
+### A field atlas on an infinite canvas
+
+Plan a trip with a map, a packing list and field notes side by side. Drag cards into place, draw connections and open a nested **Space** when a subject needs a board of its own.
+
+![Field atlas with a mountain panorama, a checklist, journal entries and shortcuts to three Spaces](docs/readme/atlas-en.webp)
+
+### Keep your place with stacked tabs
+
+Group the atlas and journal in one tab. Select the number to see both Spaces, or click the stack name to return to the last one you visited. In the journal, fold a section of the outline to focus on the next outing.
+
+![The open tab stack lists Atlas and Journal above an outline and three tasks](docs/readme/journal-en.webp)
+
+### One database, three views
+
+Enter the expedition tasks in a **table**, drag them across a **Kanban** board as you finish them, or browse their cover images in a **gallery**. Each view uses the same records. Filter by status to see what still needs packing.
+
+![Kanban board with two tasks to do and the maps already gathered](docs/readme/database-en.webp)
+
+### Draw the route on a photo
+
+Trace the trail across a landscape and add a note about the next stretch. Use a frame to keep the photo, drawings and notes together when you move them around the canvas.
+
+![A white route arrow crosses a valley above a note about the mountain trail](docs/readme/routes-en.webp)
+
+### Follow connections in 3D
+
+Switch to the **workspace graph** to see how the journal, routes and tasks connect to the atlas. Rotate the view and double-click an object to find it on the canvas. The desktop graph works offline.
+
+![The 3D graph connects the atlas to the journal, routes, tasks, database and inbox](docs/readme/graph-en.webp)
+
+### Your files and your workspace
+
+Anvil Space saves notes as readable Markdown files on your computer. You can work offline without an account. Search across Spaces, customize the palette, or export your theme as JSON. You can also back up the workspace to a local folder or Cloudflare R2 and give an AI client read-only access through MCP.
+
+[Back up your workspace or connect an MCP client](docs/backup-mcp.md) · [Anvil Mods](SPEC.md#7-anvil-mods-reload-to-apply-changes) · [View the desktop app](docs/screenshot.png)
 
 [Download for Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Send feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribute](CONTRIBUTING.md)
 
-[Code signing policy](docs/code-signing.md) · [Application privacy notice](docs/privacy.md)
+<details>
+<summary><strong>Development, Anvil Mods and tests</strong></summary>
+
+Anvil Space is a desktop app built with Rust and Tauri 2.
 
 - [Changelog](CHANGELOG.md)
 - [App versioning](docs/development.md#app-versioning)
 - [Specification](SPEC.md)
 - [Backlog and roadmap](SPEC.md#10-backlog-and-roadmap)
 - [Development and testing guide](docs/development.md)
-
-## Backups and MCP
-
-See the [backup, restore, and MCP guide](docs/backup-mcp.md) to configure backup destinations, Cloudflare R2, and AI clients.
 
 ## Run on Windows
 
@@ -117,33 +150,64 @@ node tests/format.test.mjs
 
 The [development guide](docs/development.md#interface-tests) explains how to run the interface and color tests with Playwright's Chromium.
 
-## License
+</details>
 
-MIT. See [`LICENSE`](LICENSE).
+[Code signing policy](docs/code-signing.md) · [Application privacy notice](docs/privacy.md) · [MIT](LICENSE)
 
 ---
 
 ## Português do Brasil
 
-Canvas infinito **local-first**: notas, tarefas, textos, imagens, documentos, quadros, desenhos e setas,
-com **boards dentro de boards** (pastas). Tudo é salvo em arquivos **`.md`** legíveis na sua máquina —
-sem conta, sem nuvem. App desktop leve (Rust + Tauri 2). Código aberto (MIT).
+[Experimentar a demo](https://anvilspace.app/demo/) · [Ver todos os recursos](https://anvilspace.app/recursos/)
 
-![Canvas do Anvil Space](docs/screenshot.png)
+### O Atlas no canvas infinito
+
+Planeje uma expedição com o mapa, a lista de equipamentos e as anotações lado a lado. Arraste os cards, desenhe conexões e abra um **Space** dentro de outro quando um assunto precisar de um quadro próprio.
+
+![Atlas de campo com uma paisagem de montanha, tarefas, anotações e atalhos para três Spaces](docs/readme/atlas-pt.webp)
+
+### Caderno e Atlas na mesma aba
+
+Empilhe as abas do Atlas e do Caderno. Clique no número para ver os dois Spaces ou no nome da pilha para voltar ao último que você abriu. No Caderno, recolha os tópicos da primeira saída para se concentrar nos próximos passos.
+
+![Pilha aberta com Atlas e Caderno acima dos tópicos da expedição e de três tarefas](docs/readme/journal-pt.webp)
+
+### Uma base de dados, três visualizações
+
+Cadastre as tarefas da expedição na **tabela**, mova os cards no **Kanban** conforme concluir cada etapa ou percorra as capas na **galeria**. As três visualizações usam os mesmos registros. Filtre pelo status para ver o que falta preparar.
+
+![Kanban com duas tarefas a fazer e a separação dos mapas concluída](docs/readme/database-pt.webp)
+
+### Trace o percurso sobre uma foto
+
+Desenhe a trilha na paisagem e anote o que observar no próximo trecho. Use uma moldura para mover a foto, os desenhos e as anotações juntos pelo canvas.
+
+![Seta branca sobre a foto de um vale e uma anotação sobre a trilha da serra](docs/readme/routes-pt.webp)
+
+### Explore as conexões no grafo 3D
+
+Abra o **grafo do workspace** para ver como o Caderno, as rotas e as tarefas se conectam ao Atlas. Gire a visualização e dê um clique duplo em um objeto para localizá-lo no canvas. No aplicativo desktop, o grafo funciona offline.
+
+![Grafo 3D com o Atlas conectado ao Caderno, às rotas, às tarefas, à base de dados e à Entrada](docs/readme/graph-pt.webp)
+
+### Seus arquivos e seu espaço de trabalho
+
+O Anvil Space salva as notas em arquivos Markdown legíveis no seu computador. Você pode trabalhar offline e sem criar conta. Pesquise entre Spaces, personalize a paleta ou exporte seu tema em JSON. Você também pode fazer backups em uma pasta local ou no Cloudflare R2 e dar a um cliente de IA acesso somente para leitura pelo MCP.
+
+[Configurar backups ou conectar um cliente MCP](docs/backup-mcp.md) · [Conhecer os Anvil Mods](SPEC.md#7-anvil-mods-atualizar--recarregar) · [Ver o aplicativo desktop](docs/screenshot.png)
 
 [Baixar para Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Enviar feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribuir](CONTRIBUTING.md)
 
-[Política de assinatura](docs/code-signing.md) · [Aviso de privacidade](docs/privacy.md)
+<details>
+<summary><strong>Desenvolvimento, Anvil Mods e testes</strong></summary>
+
+O Anvil Space é um aplicativo desktop desenvolvido com Rust e Tauri 2.
 
 - [Atualizações do projeto](CHANGELOG.md)
 - [Como numerar versões](docs/development.md#versões-do-app)
 - [Especificação](SPEC.md)
 - [Backlog e roadmap](SPEC.md#10-backlog-e-roadmap)
 - [Guia de desenvolvimento e testes](docs/development.md)
-
-## Backup e integração MCP
-
-Veja o [guia de backup, restauração e MCP](docs/backup-mcp.md) para configurar os destinos, o R2 e os clientes de IA.
 
 ## Rodar no Windows
 
@@ -214,6 +278,6 @@ node tests/format.test.mjs
 
 O [guia de desenvolvimento](docs/development.md#testes-de-interface) mostra como rodar os testes de interface e de cores com o Chromium do Playwright.
 
-## Licença
+</details>
 
-MIT — veja [`LICENSE`](LICENSE).
+[Política de assinatura](docs/code-signing.md) · [Aviso de privacidade](docs/privacy.md) · [MIT](LICENSE)
