@@ -1,14 +1,34 @@
-# Anvil Space
+<p align="center">
+  <a href="https://anvilspace.app/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/readme/anvil-dark.png">
+      <img src="docs/readme/anvil-light.png" width="392" alt="Anvil Space">
+    </picture>
+  </a>
+</p>
 
-[English](#english) · [Português do Brasil](#português-do-brasil)
+<h3 align="center">An infinite canvas for your notes and ideas</h3>
+
+<p align="center">Connect notes, images and tasks across nested boards. Your files stay on your computer in Markdown.</p>
+
+<p align="center">
+  <a href="https://anvilspace.app/download/"><img src="docs/readme/windows.svg" width="252" alt="Download Anvil Space for Windows x64 (.exe)"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/latest"><img src="https://raw.githubusercontent.com/Astrojorn/anvil-space-public/readme-stats/badge.svg" width="244" alt="Latest version and Windows installer downloads"></a>
+</p>
+
+<p align="center">
+  <a href="#english">English</a> · <a href="#português-do-brasil">Português do Brasil</a> · <a href="https://github.com/Astrojorn/anvil-space-public/releases">All releases</a>
+</p>
+
+![Anvil Space canvas](docs/screenshot.png)
 
 ## English
 
 A **local-first** infinite canvas for notes, tasks, text, images, documents, frames, drawings, and arrows. Nest boards inside each other to organize your work. Anvil Space saves everything in readable **`.md`** files on your machine and requires neither an account nor cloud storage. It's a lightweight Rust and Tauri 2 desktop app released under the MIT license.
 
-![Anvil Space canvas](docs/screenshot.png)
-
-[Download for Windows](https://github.com/Astrojorn/anvil-space-releases/releases/latest) · [Send feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+[Download for Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Send feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribute](CONTRIBUTING.md)
 
 [Code signing policy](docs/code-signing.md) · [Application privacy notice](docs/privacy.md)
 
@@ -100,15 +120,13 @@ MIT. See [`LICENSE`](LICENSE).
 
 ## Português do Brasil
 
-# Anvil Space
-
 Canvas infinito **local-first**: notas, tarefas, textos, imagens, documentos, quadros, desenhos e setas,
 com **boards dentro de boards** (pastas). Tudo é salvo em arquivos **`.md`** legíveis na sua máquina —
 sem conta, sem nuvem. App desktop leve (Rust + Tauri 2). Código aberto (MIT).
 
 ![Canvas do Anvil Space](docs/screenshot.png)
 
-[Baixar para Windows](https://github.com/Astrojorn/anvil-space-releases/releases/latest) · [Enviar feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribuir](CONTRIBUTING.md)
+[Baixar para Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Enviar feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribuir](CONTRIBUTING.md)
 
 [Política de assinatura](docs/code-signing.md) · [Aviso de privacidade](docs/privacy.md)
 

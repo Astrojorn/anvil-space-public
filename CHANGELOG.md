@@ -8,6 +8,8 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 ## Unreleased
 
+- The README now links to the Windows download page and shows the latest version and total installer downloads.
+
 - **Settings → About** links to the GitHub forms for feedback, bugs and feature requests.
 
 - Appearance settings import and export themes as versioned JSON. Imported themes are applied as separate copies.
@@ -473,6 +475,8 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lançar uma versão, mova essas entradas para uma seção com o número e a data do lançamento.
 
 ## Em desenvolvimento
+
+- O README agora traz o link para a página de download do Windows, a versão atual e o total de downloads de instaladores.
 
 - **Configurações → Sobre** abre os formulários de feedback, erros e sugestões do GitHub.
 

@@ -1,0 +1,35 @@
+name: Refresh README downloads
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: readme-downloads
+
+jobs:
+  refresh:
+    if: github.repository == 'Astrojorn/anvil-space-public'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Update the release badge on the readme-stats branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          latest=$(gh api repos/{owner}/{repo}/releases/latest --jq .tag_name)
+          gh api --paginate --slurp 'repos/{owner}/{repo}/releases?per_page=100' |
+            node scripts/readme-downloads.mjs "$latest" > badge.svg
+          path="repos/$GITHUB_REPOSITORY/contents/badge.svg"
+          previous=$(gh api "$path?ref=readme-stats" --jq .sha)
+          if [[ "$(git hash-object badge.svg)" != "$previous" ]]; then
+            gh api --method PUT "$path" -f branch=readme-stats -f sha="$previous" \
+              -f message="Refresh installer download count" -f content="$(base64 -w0 badge.svg)"
+          fi
