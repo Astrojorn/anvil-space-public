@@ -1,11 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="252" height="66" viewBox="0 0 252 66">
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="62" viewBox="0 0 252 62">
   <title>Download for Windows x64</title>
-  <rect x=".5" y=".5" width="251" height="65" rx="15" fill="#24211e" stroke="#846d5c"/>
-  <path fill="#ffa383" d="M19 20h12v12H19zm14 0h12v12H33zM19 34h12v12H19zm14 0h12v12H33z"/>
-  <g font-family="Arial, sans-serif">
-    <text x="61" y="30" fill="#f6eee4" font-weight="bold" font-size="21">Windows</text>
-    <text x="62" y="48" fill="#cbbfb3" font-size="14">.exe · 64-bit</text>
+  <rect width="252" height="62" rx="9" fill="#bbd2a7"/>
+  <g fill="#192013">
+    <path d="M21 19h11v11H21zm13 0h11v11H34zM21 32h11v11H21zm13 0h11v11H34z"/>
+    <text x="60" y="28" font-family="Segoe UI, Arial, sans-serif" font-weight="bold" font-size="19">Windows</text>
+    <text x="61" y="46" font-family="Segoe UI, Arial, sans-serif" font-size="14">.exe · 64-bit</text>
   </g>
-  <circle cx="218" cy="33" r="18" fill="#ff5a24"/>
-  <path d="M218 24v15m-7-7 7 7 7-7m-14 11h14" fill="none" stroke="#1e120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M218 20v15m-7-7 7 7 7-7m-16 9v4h18v-4" fill="none" stroke="#192013" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>

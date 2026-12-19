@@ -12,7 +12,12 @@
 <p align="center">Connect notes, images and tasks across nested boards. Your files stay on your computer in Markdown.</p>
 
 <p align="center">
-  <a href="https://anvilspace.app/download/"><img src="docs/readme/windows.svg" width="252" alt="Download Anvil Space for Windows x64 (.exe)"></a>
+  <a href="https://anvilspace.app/download/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/readme/windows.svg">
+      <img src="docs/readme/windows-light.svg" width="252" alt="Download Anvil Space for Windows x64 (.exe)">
+    </picture>
+  </a>
 </p>
 <p align="center">
   <a href="https://github.com/Astrojorn/anvil-space-public/releases/latest"><img src="https://raw.githubusercontent.com/Astrojorn/anvil-space-public/readme-stats/badge.svg" width="244" alt="Latest version and Windows installer downloads"></a>
