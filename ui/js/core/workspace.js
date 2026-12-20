@@ -5,6 +5,7 @@ import { bus } from './bus.js';
 import { isSyncedPath, validSyncId } from './groups.js';
 import { nowParts, toast } from './util.js';
 import { isAnimatedImage, makeMotionFrame, mediaPath, mediaReferences } from './media.js';
+import { isThemeColor } from './palette.js';
 import { randomPageBorderColor } from './page-border.js';
 import { assertStorageReady, recoverStorage, storageTransaction } from './storage-journal.js';
 import {
@@ -250,14 +251,19 @@ export function lastUsedTab(tabs) {
 
 function persistTabs(change) {
   const stacks = boardTabGroups().filter((group) => {
+    delete group[0].dividerBefore;
     if (group.length > 1) return true;
     delete group[0].stack;
     return false;
   }).map((group) => group.map(({ path }) => path));
+  const separators = ws.tabs.filter(tab => tab.dividerBefore).map(tab => tab.path);
+  const colors = ws.tabs.filter(tab => tab.color).map(({ path, color }) => ({ path, color }));
   const pinned = ws.tabs.filter((tab) => tab.pinned).map(({ path }) => path);
   const recent = ws.tabs.filter((tab) => tab.lastOpened)
     .sort((a, b) => a.lastOpened - b.lastOpened).map(({ path }) => path);
   const snapshot = JSON.stringify({ paths: ws.tabs.map((tab) => tab.path), active: ws.path, recent,
+    ...(separators.length ? { separators } : {}),
+    ...(colors.length ? { colors } : {}),
     ...(pinned.length ? { pinned } : {}),
     ...(stacks.length ? { stacks } : {}),
   });
@@ -456,6 +462,11 @@ export async function restoreBoardTabs() {
     const tab = tabFor(path);
     if (tab) tab.lastOpened = ++tabVisit;
   }
+  for (const entry of Array.isArray(saved?.colors) ? saved.colors : []) {
+    if (!validTabPath(entry?.path) || !isThemeColor(entry.color)) continue;
+    const tab = tabFor(entry.path);
+    if (tab) tab.color = entry.color;
+  }
   for (const path of Array.isArray(saved?.pinned) ? saved.pinned.filter(validTabPath) : []) {
     const tab = tabFor(path);
     if (tab) tab.pinned = true;
@@ -466,6 +477,10 @@ export async function restoreBoardTabs() {
     if (members.length < 2) continue;
     const stack = uid('abas');
     for (const tab of members) tab.stack = stack;
+  }
+  for (const path of Array.isArray(saved?.separators) ? saved.separators.filter(validTabPath) : []) {
+    const tab = tabFor(path);
+    if (tab?.stack) tab.dividerBefore = true;
   }
   const active = validTabPath(saved?.active) ? tabFor(saved.active) : null;
   await openBoard((active || ws.tabs[0])?.path || []);
@@ -668,16 +683,48 @@ export function reorderTabGroup(path, targetPath, after) {
   });
 }
 
-export function reorderStackTab(path, targetPath, after) {
+export function toggleStackDivider(path) {
+  return queueNavigation(() => {
+    const tab = tabFor(path);
+    if (!tab?.stack || ws.tabs.find(item => item.stack === tab.stack) === tab) return;
+    if (tab.dividerBefore) delete tab.dividerBefore;
+    else tab.dividerBefore = true;
+    return persistTabs({ stack: tab.stack, openStack: true });
+  });
+}
+
+export function reorderStackTab(path, targetPath, after, movingDivider = false, ontoDivider = false) {
   return queueNavigation(() => {
     const source = tabFor(path), target = tabFor(targetPath);
-    if (!source?.stack || source === target || source.stack !== target?.stack) return;
-    const members = ws.tabs.filter((tab) => tab.stack === source.stack && tab !== source);
-    members.splice(members.indexOf(target) + Number(after), 0, source);
+    if (!source?.stack || source.stack !== target?.stack || (source === target && movingDivider === ontoDivider)) return;
+    // Treat gaps as rows during a drag, never as tabs in the stored session.
+    const rows = ws.tabs.filter(tab => tab.stack === source.stack)
+      .flatMap(tab => tab.dividerBefore ? [{ divider: tab }, tab] : [tab]);
+    const from = movingDivider ? rows.find(row => row.divider === source) : source;
+    const to = ontoDivider ? rows.find(row => row.divider === target) : target;
+    if (!from || !to) return;
+    rows.splice(rows.indexOf(from), 1);
+    const at = rows.indexOf(to) + Number(after);
+    if (movingDivider && (!at || at === rows.length || rows[at].divider || rows[at - 1].divider)) return;
+    rows.splice(at, 0, from);
+    const members = [];
+    for (const [i, row] of rows.entries()) {
+      if (row.divider) continue;
+      if (members.length && rows[i - 1].divider) row.dividerBefore = true;
+      else delete row.dividerBefore;
+      members.push(row);
+    }
     let index = 0;
     ws.tabs = ws.tabs.map((tab) => tab.stack === source.stack ? members[index++] : tab);
     return persistTabs({ stack: source.stack });
   });
+}
+
+function detachDivider(tab) {
+  if (!tab.dividerBefore) return;
+  const next = ws.tabs.slice(ws.tabs.indexOf(tab) + 1).find(item => item.stack === tab.stack);
+  if (next) next.dividerBefore = true;
+  delete tab.dividerBefore;
 }
 
 export function unstackBoardTab(path, all = false) {
@@ -685,8 +732,21 @@ export function unstackBoardTab(path, all = false) {
     const stack = tabFor(path)?.stack;
     if (!stack) return;
     for (const tab of ws.tabs) {
-      if (tab.stack === stack && (all || boardDir(tab.path) === boardDir(path))) delete tab.stack;
+      if (tab.stack === stack && (all || boardDir(tab.path) === boardDir(path))) {
+        detachDivider(tab);
+        delete tab.stack;
+      }
     }
+    return persistTabs();
+  });
+}
+
+export function setBoardTabColor(path, color) {
+  return queueNavigation(() => {
+    const tab = tabFor(path);
+    if (!tab || !isThemeColor(color) || (tab.color || '') === color) return;
+    if (color) tab.color = color;
+    else delete tab.color;
     return persistTabs();
   });
 }
@@ -701,6 +761,7 @@ export function toggleBoardTabPinned(path) {
 }
 
 function removeTab(tab) {
+  detachDivider(tab);
   ws.tabs.splice(ws.tabs.indexOf(tab), 1);
   boardHistories.delete(boardDir(tab.path));
 }

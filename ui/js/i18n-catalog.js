@@ -65,6 +65,14 @@ Cards|Cards|Tarjetas|Cartes|卡片|Карточки
 Texto secundário|Secondary text|Texto secundario|Texte secondaire|次要文字|Второстепенный текст
 Destaque|Accent|Acento|Accentuation|强调色|Акцент
 Cores dos blocos|Block colors|Colores de bloques|Couleurs des blocs|块颜色|Цвета блоков
+Inserir separador acima|Insert divider above|Insertar separador arriba|Insérer un séparateur au-dessus|在上方插入分隔线|Вставить разделитель выше
+Inserir separador abaixo|Insert divider below|Insertar separador abajo|Insérer un séparateur en dessous|在下方插入分隔线|Вставить разделитель ниже
+Remover separador acima|Remove divider above|Eliminar separador superior|Supprimer le séparateur au-dessus|移除上方分隔线|Убрать разделитель выше
+Remover separador abaixo|Remove divider below|Eliminar separador inferior|Supprimer le séparateur en dessous|移除下方分隔线|Убрать разделитель ниже
+Arraste para mover ou clique para remover o separador|Drag to move or click to remove the divider|Arrastra para mover o haz clic para eliminar el separador|Glissez pour déplacer ou cliquez pour supprimer le séparateur|拖动以移动，点击以移除分隔线|Перетащите для перемещения или нажмите для удаления разделителя
+Remover separador|Remove divider|Eliminar separador|Supprimer le séparateur|移除分隔线|Убрать разделитель
+Cor da aba|Tab color|Color de pestaña|Couleur de l’onglet|标签页颜色|Цвет вкладки
+Sem cor|No color|Sin color|Aucune couleur|无颜色|Без цвета
 Vermelho|Red|Rojo|Rouge|红色|Красный
 Laranja|Orange|Naranja|Orange|橙色|Оранжевый
 Amarelo|Yellow|Amarillo|Jaune|黄色|Жёлтый
@@ -248,6 +256,16 @@ Cor da borda|Border color|Color del borde|Couleur de la bordure|边框颜色|Ц�
 Space|Space|Espacio|Espace|空间|Пространство
 Space (B)|Space (B)|Espacio (B)|Espace (B)|空间 (B)|Пространство (B)
 Novo Space|New Space|Nuevo espacio|Nouvel espace|新建空间|Новое пространство
+Space de referência|Space reference|Referencia a un espacio|Référence à un espace|空间引用|Ссылка на пространство
+Escolher Space de referência|Choose a Space to reference|Elegir un espacio de referencia|Choisir un espace de référence|选择要引用的空间|Выбрать пространство для ссылки
+Trocar Space de referência|Change referenced Space|Cambiar el espacio de referencia|Changer l’espace de référence|更换引用的空间|Изменить ссылку на пространство
+Space indisponível|Space unavailable|Espacio no disponible|Espace indisponible|空间不可用|Пространство недоступно
+Abrir uma aba|Open a tab|Abrir una pestaña|Ouvrir un onglet|打开标签页|Открыть вкладку
+Buscar Spaces|Search Spaces|Buscar espacios|Rechercher des espaces|搜索空间|Поиск пространств
+Buscar Spaces…|Search Spaces…|Buscar espacios…|Rechercher des espaces…|搜索空间…|Поиск пространств…
+Carregando Spaces…|Loading Spaces…|Cargando espacios…|Chargement des espaces…|正在加载空间…|Загрузка пространств…
+Nenhum Space encontrado.|No Spaces found.|No se encontraron espacios.|Aucun espace trouvé.|未找到空间。|Пространства не найдены.
+Não foi possível listar os Spaces.|Could not list Spaces.|No se pudieron listar los espacios.|Impossible de lister les espaces.|无法列出空间。|Не удалось загрузить список пространств.
 Nome do Space|Space name|Nombre del espacio|Nom de l’espace|空间名称|Название пространства
 Nova página|New page|Nueva página|Nouvelle page|新建页面|Новая страница
 Nome da página|Page name|Nombre de la página|Nom de la page|页面名称|Название страницы

@@ -166,6 +166,7 @@ export function menu(anchor, items, { align = 'left', up = false, side, keyboard
         place();
         if (!it.panel.hidden) event.currentTarget.scrollIntoView({ block: 'nearest' });
       },
+      'data-tab-color': it.tabColor, title: it.tooltip,
       draggable: reorder && it.reorderKey !== undefined ? 'true' : undefined,
       'aria-haspopup': it.context ? 'menu' : undefined,
       onContextmenu: it.context && ((event) => {

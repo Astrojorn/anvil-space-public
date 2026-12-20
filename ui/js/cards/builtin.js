@@ -9,9 +9,10 @@ import { rating, tag } from './metadata.js';
 import { t } from '../i18n.js';
 import { renderTextLines, renderTextWithTables, toggleTask } from '../core/markdown.js';
 import { bus } from '../core/bus.js';
-import { ws } from '../core/workspace.js';
-import { imageTool, dockSelectionFormat, state } from '../canvas.js';
-import { boardIconGlyph, editBoardIcon, openIconPicker } from '../board-dialogs.js';
+import { toast } from '../core/util.js';
+import { boardDir, ws } from '../core/workspace.js';
+import { createCard, imageTool, dockSelectionFormat, state } from '../canvas.js';
+import { boardIconGlyph, editBoardIcon, openBoardPicker, openIconPicker } from '../board-dialogs.js';
 import { enhanceNoteEditor } from './note-editor.js';
 import { enhancePageLinks } from '../page-links.js';
 import { banner } from './banner.js';
@@ -342,13 +343,33 @@ function createReference(ctx, create, label, paint) {
   };
 }
 
+function spaceReferenceProps(space) {
+  return { target: boardDir(space.path) || '/', targetId: space.id ? String(space.id) : null, followTitle: 'true' };
+}
+
+function placeSpaceReference(at) {
+  const board = ws.board;
+  openBoardPicker({
+    anchor: document.querySelector('[data-tool="board"]'),
+    title: t('Escolher Space de referência'),
+    onSelect(space) {
+      if (ws.board === board) createCard('board', at, {
+        body: space.title, props: spaceReferenceProps(space), edit: false,
+      }).catch((error) => toast(String(error), 'error'));
+    },
+  });
+}
+
 const board = {
   type: 'board', label: t('Space'), icon: 'board', size: { w: 240, h: 96 }, minSize: { w: 120, h: 64 },
   // A pasta só nasce quando o nome é confirmado (ver ensureRef): evita "novo-board/" no disco.
   create: () => ({ body: 'Novo Space', props: {} }),
   mount(el, _c, ctx) {
-    const ownIcon = (card) => card?.props.iconEmoji ? { emoji: card.props.iconEmoji }
-      : card?.props.iconImage ? { image: card.props.iconImage } : null;
+    const ownIcon = (card) => {
+      if (!card || card.props.followTitle === 'true') return null;
+      return card.props.iconEmoji ? { emoji: card.props.iconEmoji }
+        : card.props.iconImage ? { image: card.props.iconImage } : null;
+    };
     const title = ctx.h('div', { class: 'ref-title' });
     const sub = ctx.h('div', { class: 'ref-sub' });
     const iconButton = ctx.h('button', {
@@ -359,7 +380,7 @@ const board = {
           const card = ctx.card;
           if (!card) return;
           const localIcon = ownIcon(card);
-          if (card.props.target || localIcon) {
+          if (card.props.followTitle !== 'true' && (card.props.target || localIcon)) {
             openIconPicker({
               title: 'Ícone do atalho de Space',
               target: { path: ctx.boardPath, title: card.body, icon: localIcon },
@@ -379,10 +400,37 @@ const board = {
         } catch (error) { ctx.toast(`Não foi possível abrir o ícone: ${error.message || error}`, 'error'); }
       },
     });
-    el.append(ctx.h('div', { class: 'ref' }, iconButton, ctx.h('div', { class: 'ref-main' }, title, sub)));
+    const referenceButton = ctx.h('button', {
+      class: 'ref-ico board-card-icon ref-target-button', type: 'button', 'data-no-drag': '',
+      title: t('Trocar Space de referência'), 'aria-label': t('Trocar Space de referência'),
+      onKeydown: (event) => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); },
+      onClick() {
+        const card = ctx.card;
+        openBoardPicker({
+          anchor: referenceButton, title: t('Escolher Space de referência'),
+          onSelect(space) {
+            if (!el.isConnected || ctx.card !== card) return;
+            const props = spaceReferenceProps(space);
+            if (card.props.target === props.target && (card.props.targetId || null) === props.targetId) return;
+            ctx.setBody(space.title);
+            for (const [key, value] of Object.entries(props)) ctx.setProp(key, value);
+            ctx.commit(t('Trocar Space de referência'));
+          },
+        });
+      },
+    });
+    referenceButton.append(boardIconGlyph({}, 'link'));
+    if (ctx.card.props.followTitle === 'true') {
+      const titleLine = ctx.h('div', { class: 'ref-title-line' }, title,
+        ctx.h('span', { class: 'ref-shortcut-mark', 'aria-hidden': 'true' }, '↗'));
+      el.append(ctx.h('div', { class: 'ref' }, iconButton, ctx.h('div', { class: 'ref-main' }, titleLine, sub), referenceButton));
+    } else {
+      el.append(ctx.h('div', { class: 'ref' }, iconButton, ctx.h('div', { class: 'ref-main' }, title, sub)));
+    }
     let loadedPath;
     let linkKey;
-    let displayedOwnIcon;
+    let resolvedTitle;
+    let missingTarget = false;
     let glyphKey;
     let iconRevision = 0;
     function paintIcon(info = {}) {
@@ -397,44 +445,58 @@ const board = {
       paintIcon(info);
     });
     const refreshLink = bus.on('objects:changed', () => { if (ctx.card?.props.target) ctrl.paint(true); });
+    const refreshTitle = bus.on('board:background-edit', ({ path }) => {
+      if (ctx.card?.props.followTitle === 'true' && loadedPath === boardDir(path)) ctrl.paint(true);
+    });
     const ctrl = {
       editing: false,
-      destroy() { iconRevision++; unsubscribe(); refreshLink(); },
+      destroy() { iconRevision++; unsubscribe(); refreshLink(); refreshTitle(); },
       resume() { ctrl.paint(true); },
       ensureRef: createReference(ctx, (c) => ctx.workspace.createChildBoard(c.body || 'Novo Space'), 'criar board', () => ctrl.paint()),
       update() { this.paint(); },
       paint(force = false) {
         const c = ctx.card;
-        title.textContent = c.body || 'Space sem nome';
-        sub.textContent = c.props.target ? 'Atalho para Space · dois cliques para abrir'
+        const followsTitle = c.props.followTitle === 'true';
+        const key = c.props.target || c.props.ref;
+        const localIcon = ownIcon(c);
+        const revisionKey = JSON.stringify([key, c.props.targetId, localIcon]);
+        if (linkKey !== revisionKey) {
+          loadedPath = null;
+          resolvedTitle = undefined;
+          missingTarget = false;
+          paintIcon(localIcon ? { path: ctx.boardPath, icon: localIcon } : {});
+        }
+        title.textContent = (followsTitle && resolvedTitle) || c.body || 'Space sem nome';
+        sub.textContent = followsTitle ? t(missingTarget ? 'Space indisponível' : 'Space de referência')
+          : c.props.target ? 'Atalho para Space · dois cliques para abrir'
           : c.props.ref ? `${c.props.ref}/ · dois cliques para abrir` : 'dois cliques para abrir';
         iconButton.setAttribute('aria-label', `Alterar ícone da página ${title.textContent}`);
-        const key = c.props.target || c.props.ref;
         iconButton.disabled = !key;
-        const localIcon = ownIcon(c);
-        if (localIcon) {
-          iconRevision++;
-          displayedOwnIcon = true;
-          paintIcon({ path: ctx.boardPath, icon: localIcon });
-          return;
-        }
-        if (displayedOwnIcon) {
-          displayedOwnIcon = false;
-          linkKey = undefined;
-        }
-        if (!force && linkKey === key) return;
-        if (linkKey !== key || !key) { loadedPath = null; paintIcon(); }
-        linkKey = key;
+        if (!force && linkKey === revisionKey) return;
+        linkKey = revisionKey;
         const revision = ++iconRevision;
         if (key) ctx.workspace.resolveBoardReference(c, ctx.boardPath).then((info) => {
           if (iconRevision !== revision) return;
           loadedPath = ctx.workspace.boardDir(info.path);
-          paintIcon(info);
+          if (!localIcon) paintIcon(info);
+          if (followsTitle) {
+            resolvedTitle = info.title;
+            missingTarget = false;
+            ctrl.paint();
+          }
         }).catch(() => {
-          if (iconRevision === revision) { loadedPath = null; paintIcon(); }
+          if (iconRevision !== revision) return;
+          loadedPath = null;
+          if (!localIcon) paintIcon();
+          if (followsTitle) {
+            resolvedTitle = undefined;
+            missingTarget = true;
+            ctrl.paint();
+          }
         });
       },
       edit() {
+        if (ctx.card.props.followTitle === 'true') { referenceButton.click(); return; }
         if (ctrl.editing) return;
         ctrl.editing = true;
         title.style.display = 'none';
@@ -605,7 +667,8 @@ export function registerBuiltins(tela) {
   tela.registerTool({ id: 'note', label: t('Nota (N)'), icon: 'note', key: 'n', order: 10, create: { cardType: 'note' } });
   tela.registerTool({ id: 'text', label: t('Texto (T)'), icon: 'text', key: 't', order: 20, create: { cardType: 'text' } });
   tela.registerTool({ id: 'title', label: t('Título'), icon: 'title', order: 25, create: { cardType: 'title', drag: false } });
-  tela.registerTool({ id: 'board', label: t('Space (B)'), icon: 'board', key: 'b', order: 30, create: { cardType: 'board', drag: false } });
+  tela.registerTool({ id: 'board', label: t('Space (B)'), icon: 'board', key: 'b', order: 30, toolbarGroup: 'board', create: { cardType: 'board', drag: false } });
+  tela.registerTool({ id: 'space-reference', label: t('Space de referência'), icon: 'shortcut', order: 31, toolbarGroup: 'board', action: placeSpaceReference });
   tela.registerTool({ id: 'image', label: t('Imagem (I)'), icon: 'image', key: 'i', order: 40, run: imageTool.run });
   tela.registerTool({ id: 'bookmark', label: 'Bookmark', icon: 'bookmark', order: 45, create: { cardType: 'bookmark', drag: false } });
   tela.registerTool({ id: 'doc', label: t('Tópicos (D)'), icon: 'doc', key: 'd', order: 50, create: { cardType: 'doc', drag: false } });

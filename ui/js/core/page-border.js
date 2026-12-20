@@ -50,7 +50,7 @@ export const borderColorOptions = () => {
 export const pageBorderStyle = (card) => Object.hasOwn(PAGE_BORDER_STYLES, card.props.borderStyle) ? card.props.borderStyle : 'solid';
 export const cardBorderColor = (card) => /^#[0-9a-f]{6}$/i.test(card.props.borderColor) ? card.props.borderColor : '';
 
-const borderedBlocks = new Set(['title', 'text', 'note', 'bookmark', 'button-mark', 'image-frame', 'quote', 'rectangle', 'todo', 'alarm']);
+const borderedBlocks = new Set(['title', 'text', 'note', 'bookmark', 'button-mark', 'image-frame', 'quote', 'rectangle', 'todo', 'alarm', 'frame']);
 export const supportsBlockBorder = (card) => borderedBlocks.has(card?.type);
 
 export function randomPageBorderColor() {
@@ -59,7 +59,7 @@ export function randomPageBorderColor() {
 
 export function applyCardBorder(el, card) {
   if (card.type === 'board') {
-    el.style.borderColor = cardBorderColor(card);
+    el.style.setProperty('--space-border-color', cardBorderColor(card));
     el.style.borderStyle = pageBorderStyle(card);
   } else if (card.type === 'hex-color') {
     el.style.borderColor = card.props.hexBorder === 'false' ? 'transparent' : '';

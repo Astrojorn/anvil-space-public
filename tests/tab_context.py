@@ -121,3 +121,104 @@ def check_tab_dragging(page):
       await W.openBoard(previous, { existingOnly: true });
     }""", [previous, a, b, c, d, e])
     print('OK: reordenação interna sem fechar, abas e pilhas móveis, agrupamento e persistência.')
+
+def check_tab_and_frame_colors(page):
+    page.evaluate("""async () => {
+      const W = await import('/js/core/workspace.js');
+      await W.openBoard(['Curta']);
+    }""")
+    page.get_by_role('tab', name='Curta').click(button='right')
+    page.get_by_role('menuitemradio', name='Azul').click()
+    page.wait_for_selector('.board-tab[data-tab-color="blue"]')
+    page.evaluate("""async () => {
+      const W = await import('/js/core/workspace.js');
+      const name = 'Nome longo para verificar a quebra de linha na pilha sem perder o final do título';
+      await W.openBoard([name]);
+      await W.stackBoardTabs([name], ['Curta']);
+    }""")
+    stack = page.locator('.board-tab:has(.board-tab-count)')
+    stack.hover()
+    row = page.locator('.tab-stack-page').filter(has_text='Nome longo')
+    assert row.locator('.ml').evaluate('el => el.offsetHeight > 30 && el.scrollWidth <= el.clientWidth')
+    row.click(button='right')
+    page.locator('.menu-context').get_by_role('menuitemradio', name='Verde').click()
+    page.evaluate("async () => (await import('/js/core/workspace.js')).flushTabSession()")
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    stack.hover()
+    for color in ('green', 'blue'):
+        page.wait_for_selector(f'.tab-stack-page[data-tab-color="{color}"]')
+    row.click(button='right')
+    page.locator('.menu-context').get_by_role('menuitemradio', name='Sem cor').click()
+    expect(stack).not_to_have_attribute('data-tab-color', 'green')
+    page.mouse.move(720, 340)
+    page.keyboard.press('f')
+    page.mouse.click(720, 340)
+    page.keyboard.press('Escape')
+    frame = page.locator('.card[data-type="frame"]')
+    expect(frame).to_be_visible()
+    page.evaluate("""async id => (await import('/js/canvas.js')).select([id])""", frame.get_attribute('data-id'))
+
+    def apply_color(value):
+        dialog = page.get_by_role('dialog')
+        dialog.get_by_role('textbox', name='HEX', exact=True).fill(value)
+        dialog.get_by_role('button', name='Aplicar cor').click()
+
+    page.get_by_role('button', name='Mais ações').click()
+    page.get_by_role('menuitem', name='Cor personalizada…', exact=True).click()
+    apply_color('#00cc99')
+    page.locator('[data-block-border]').click()
+    apply_color('#fe2266')
+    page.evaluate("async () => (await import('/js/core/workspace.js')).flush()")
+    page.reload()
+    expect(frame).to_have_attribute('data-color', '#00cc99')
+    expect(frame).to_have_css('border-top-color', 'rgb(254, 34, 102)')
+
+
+def check_stack_dividers(page):
+    page.evaluate("""async () => {
+      const W = await import('/js/core/workspace.js');
+      for (const name of ['A', 'B', 'C', 'D']) {
+        await W.openBoard([name]);
+        if (name !== 'A') await W.stackBoardTabs([name], ['A']);
+      }
+    }""")
+    stack = page.locator('.board-tab:has(.board-tab-count)')
+    stack.hover()
+    rows = page.locator('.tab-stack-list .tab-stack-page')
+    line = page.locator('.tab-stack-divider')
+    rows.nth(1).click(button='right')
+    page.get_by_text('Inserir separador abaixo', exact=True).click()
+    expect(line).to_have_count(1)
+    expect(rows).to_have_count(4)
+    # Check actual right-clicks on surfaces without an Anvil action.
+    page.evaluate("""() => {
+      window.menuEvents = [];
+      window.addEventListener('contextmenu', event => window.menuEvents.push(event.defaultPrevented));
+    }""")
+    line.click(button='right')
+    page.locator('.tab-stack-list .menu-head').first.click(button='right')
+    assert page.evaluate('window.menuEvents') == [True, True]
+    expect(line).to_be_visible()
+    line.drag_to(rows.first, target_position={'x': 40, 'y': 30})
+    page.evaluate("async () => (await import('/js/core/workspace.js')).flushNavigation()")
+    expect(page.locator('.tab-stack-divider + .tab-stack-page .ml')).to_have_text('B')
+    rows.nth(2).click(button='right')
+    page.get_by_text('Inserir separador abaixo', exact=True).click()
+    expect(line).to_have_count(2)
+    page.evaluate("async () => (await import('/js/core/workspace.js')).flushTabSession()")
+    page.reload()
+    stack.hover()
+    expect(page.locator('.tab-stack-divider + .tab-stack-page .ml')).to_have_text(['B', 'D'])
+    line.last.click()
+    expect(line).to_have_count(1)
+    page.evaluate("""async () => {
+      const W = await import('/js/core/workspace.js');
+      await W.closeBoardTab(['B']);
+    }""")
+    page.keyboard.press('Escape')
+    hover_visible_tab(page, stack)
+    expect(page.locator('.tab-stack-divider + .tab-stack-page .ml')).to_have_text('C')
+    line.click()
+    expect(line).to_have_count(0)
+    expect(rows).to_have_count(3)

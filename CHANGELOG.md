@@ -274,6 +274,13 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 - The interface tests use the same installation of Playwright on Windows and Linux. The color test uses the capture of the repository as a reference.
 - The IC flow includes Rust tests, Markdown format and browser.
 
+## 0.7.3 — 2026-12-19
+
+- Right-clicking empty areas, controls or tab dividers no longer opens the browser menu. Anvil menus remain available.
+- Insert and drag dividers in tab stacks. Long labels wrap, and individual tabs remember their theme colors.
+- Create a reference to an existing Space from the Space tool. References follow the destination title and icon and show an arrow in the border color.
+- Frames now support independent custom fill and border colors. The desktop icon is larger.
+
 ## 0.7.2 — 2026-12-13
 
 - Added Forja de Campo, an official dark theme with moss-green surfaces and lilac accents from the website palettes.
@@ -747,6 +754,13 @@ As abas podem ser empilhadas pelo menu de contexto. Clique numa pilha para ver a
 - O README registra como rodar e recarregar o Tela no Windows.
 - Os testes de interface usam a mesma instalação do Playwright no Windows e no Linux. O teste de cores usa a captura do repositório como referência.
 - O fluxo de CI inclui os testes de Rust, formato Markdown e navegador.
+
+## 0.7.3 — 2026-12-19
+
+- O clique direito em áreas vazias, controles e separadores de abas deixa de abrir o menu do navegador. Os menus do Anvil continuam disponíveis.
+- Insira e arraste separadores nas pilhas. Nomes longos quebram linha e cada aba lembra a cor escolhida na paleta do tema.
+- Crie uma referência a um Space existente pela ferramenta Space. O atalho acompanha o título e o ícone de destino e exibe uma seta na cor da borda.
+- Quadros aceitam cores independentes para fundo e borda. O ícone do aplicativo ficou maior.
 
 ## 0.7.2 — 2026-12-13
 

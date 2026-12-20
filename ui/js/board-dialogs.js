@@ -21,14 +21,15 @@ export function boardIconGlyph(tab, fallback = 'board') {
   return glyph;
 }
 
-export function openBoardPicker({ anchor, onOpen, onCreate }) {
-  const dialog = modal({ title: 'Abrir uma aba', className: 'board-picker', onClose: () => anchor.focus() });
-  dialog.el.setAttribute('aria-label', 'Abrir uma aba');
-  const query = h('input', {
-    class: 'field', type: 'search', placeholder: 'Buscar Spaces…', 'aria-label': 'Buscar Spaces',
+export function openBoardPicker({ anchor, onOpen, onCreate, onSelect, title = t('Abrir uma aba') }) {
+  const dialog = modal({ title, className: 'board-picker', trapFocus: true,
+    onClose: () => anchor?.isConnected && anchor.focus({ preventScroll: true }),
   });
-  const results = h('div', { class: 'board-picker-results', 'aria-busy': 'true' }, h('p', { class: 'muted' }, 'Carregando Spaces…'));
-  const create = h('button', { class: 'btn primary', onClick: () => { dialog.close(); onCreate(); } }, t('Novo Space'));
+  const query = h('input', {
+    class: 'field', type: 'search', placeholder: t('Buscar Spaces…'), 'aria-label': t('Buscar Spaces'),
+  });
+  const results = h('div', { class: 'board-picker-results', 'aria-busy': 'true' }, h('p', { class: 'muted' }, t('Carregando Spaces…')));
+  const create = onCreate && h('button', { class: 'btn primary', onClick: () => { dialog.close(); onCreate(); } }, t('Novo Space'));
   dialog.body.append(h('div', { class: 'board-picker-head' }, query, create), results);
 
   let boards;
@@ -37,11 +38,15 @@ export function openBoardPicker({ anchor, onOpen, onCreate }) {
     const term = query.value.trim().toLocaleLowerCase();
     const matches = boards.filter(({ title, path }) => `${title} ${W.boardDir(path)}`.toLocaleLowerCase().includes(term));
     results.replaceChildren(...matches.map((tab) => h('button', {
-      class: 'result board-picker-item', onClick: () => { dialog.close(); onOpen(tab.path); },
+      class: 'result board-picker-item', onClick: () => {
+        dialog.close();
+        if (onSelect) onSelect(tab);
+        else onOpen(tab.path);
+      },
     }, boardIconGlyph(tab), h('span', { class: 'board-picker-label' },
       h('span', { class: 'board-picker-title' }, tab.title),
       tab.path.length ? h('span', { class: 'r-path' }, tab.path.join(' › ')) : null))));
-    if (!matches.length) results.append(h('p', { class: 'muted' }, 'Nenhum Space encontrado.'));
+    if (!matches.length) results.append(h('p', { class: 'muted' }, t('Nenhum Space encontrado.')));
   }
 
   query.addEventListener('input', render);
@@ -52,7 +57,11 @@ export function openBoardPicker({ anchor, onOpen, onCreate }) {
   W.listBoards().then((list) => {
     boards = list;
     results.setAttribute('aria-busy', 'false');
-    render();
+    if (dialog.el.isConnected) render();
+  }).catch(() => {
+    if (!dialog.el.isConnected) return;
+    results.setAttribute('aria-busy', 'false');
+    results.replaceChildren(h('p', { role: 'alert' }, t('Não foi possível listar os Spaces.')));
   });
 }
 
