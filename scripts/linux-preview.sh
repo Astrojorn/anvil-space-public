@@ -13,8 +13,9 @@ appimage=$(realpath "${image[0]}")
 work=$(mktemp -d)
 
 test_mcp() {
-  local workspace
-  workspace=$(mktemp -d "$work/Field Atlas.XXXXXX")
+  local workspace="$1"
+  shift
+  echo "Testing MCP with $workspace"
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}' |
     timeout 60 "$@" --workspace "$workspace" |
     python3 -c 'import json,sys; reply=json.load(sys.stdin); assert reply["id"]==1 and "serverInfo" in reply["result"]'
@@ -22,6 +23,7 @@ test_mcp() {
 
 # Wait for a real WebKit -> Rust round trip, not just an empty GTK window.
 test_window() (
+  set -eo pipefail
   export HOME="$(mktemp -d)"
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$(mktemp -d)}"
   export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
@@ -38,6 +40,13 @@ test_window() (
     if [[ -s "$XDG_CONFIG_HOME/dev.tela.app/config.md" ]] &&
        find "$HOME" -name board.md -type f -size +0c -print -quit | grep -q .; then
       echo "Workspace initialized"
+      workspace=$(find "$HOME" -name workspace.md -type f -size +0c -printf '%h' -quit)
+      test -s "$workspace/board.md"
+      if [[ "$1" == /usr/bin/anvil-space ]]; then
+        test_mcp "$workspace" /usr/bin/anvil-space-mcp
+      else
+        test_mcp "$workspace" "$1" --mcp
+      fi
       return 0
     fi
     sleep 1
@@ -45,7 +54,7 @@ test_window() (
   echo "Workspace was not initialized" >&2
   return 1
 )
-export -f test_window
+export -f test_window test_mcp
 
 smoke_test() {
   GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a bash -ec 'test_window "$1"' _ "$1"
@@ -65,7 +74,6 @@ smoke_test() {
 sudo apt-get install -y "./${deb[0]}"
 desktop=$(dpkg -L "$package" | grep -E '^/usr/share/applications/.+\.desktop$')
 desktop-file-validate "$desktop"
-test_mcp /usr/bin/anvil-space-mcp
 smoke_test /usr/bin/anvil-space
 sudo apt-get remove -y "$package"
 test ! -e /usr/bin/anvil-space
@@ -74,7 +82,6 @@ test ! -e /usr/bin/anvil-space-mcp
 # Test the portable package independently, without requiring kernel FUSE on CI.
 (cd "$work" && "$appimage" --appimage-extract >/dev/null)
 test -x "$work/squashfs-root/usr/bin/anvil-space-mcp"
-test_mcp "$work/squashfs-root/AppRun" --mcp
 smoke_test "$work/squashfs-root/AppRun"
 
 mkdir -p dist-linux
