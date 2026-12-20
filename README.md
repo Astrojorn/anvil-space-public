@@ -12,15 +12,21 @@
 <p align="center">Connect notes, images and tasks across nested boards. Your files stay on your computer in Markdown.</p>
 
 <p align="center">
-  <a href="https://anvilspace.app/download/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/readme/windows.svg">
-      <img src="docs/readme/windows-light.svg" width="252" alt="Download Anvil Space for Windows x64 (.exe)">
-    </picture>
-  </a>
+  <a href="https://anvilspace.app/download/"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/windows.svg">
+    <img src="docs/readme/windows-light.svg" width="232" alt="Download for Windows · .exe · x64">
+  </picture></a>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.2-1/Anvil-Space-0.7.2-Linux-Preview-x86_64.AppImage"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/appimage.svg">
+    <img src="docs/readme/appimage-light.svg" width="232" alt="Download for Linux Preview · AppImage · x86-64">
+  </picture></a>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.2-1/Anvil-Space-0.7.2-Linux-Preview-amd64.deb"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/deb.svg">
+    <img src="docs/readme/deb-light.svg" width="232" alt="Download for Linux Preview · DEB · amd64">
+  </picture></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Astrojorn/anvil-space-public/releases/latest"><img src="https://raw.githubusercontent.com/Astrojorn/anvil-space-public/readme-stats/badge.svg" width="244" alt="Latest version and Windows installer downloads"></a>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases"><img src="https://raw.githubusercontent.com/Astrojorn/anvil-space-public/readme-stats/badge.svg" width="244" alt="Latest stable version and total Windows and Linux downloads"></a>
 </p>
 
 <p align="center">
@@ -63,7 +69,7 @@ Anvil Space saves notes as readable Markdown files on your computer. You can wor
 
 [Back up your workspace or connect an MCP client](docs/backup-mcp.md) · [Anvil Mods](SPEC.md#7-anvil-mods-reload-to-apply-changes) · [View the desktop app](docs/screenshot.png)
 
-[Download for Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Send feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+[Download for Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Linux Preview installation](docs/linux-preview.md) · [Send feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribute](CONTRIBUTING.md)
 
 <details>
 <summary><strong>Development, Anvil Mods and tests</strong></summary>

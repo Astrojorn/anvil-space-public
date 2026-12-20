@@ -8,6 +8,8 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 ## Unreleased
 
+- The README now offers Windows, Linux Preview AppImage and DEB downloads in both themes. The counter includes Linux packages.
+
 - [Linux Preview](docs/linux-preview.md) adds x86-64 AppImage and DEB packages with the MCP server.
 
 - The [English README](README.md) and its [Brazilian Portuguese translation](README.pt-BR.md) illustrate the canvas, tab stacks, databases, drawing and 3D graph with examples from the website demo.
@@ -479,6 +481,8 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lançar uma versão, mova essas entradas para uma seção com o número e a data do lançamento.
 
 ## Em desenvolvimento
+
+- O README traz botões para Windows, AppImage e DEB do Linux Preview nos dois temas. O contador inclui os pacotes Linux.
 
 - A [prévia para Linux](docs/linux-preview.md#português-do-brasil) inclui pacotes AppImage e DEB para x86-64 com o servidor MCP.
 
