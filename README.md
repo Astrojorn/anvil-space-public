@@ -24,28 +24,57 @@
 </p>
 
 <p align="center">
-  <a href="#english">English</a> · <a href="#português-do-brasil">Português do Brasil</a> · <a href="https://github.com/Astrojorn/anvil-space-public/releases">All releases</a>
+  <a href="README.pt-BR.md">Português do Brasil</a> · <a href="https://anvilspace.app/demo/">Try the demo</a> · <a href="https://anvilspace.app/recursos/">Explore all features</a> · <a href="https://github.com/Astrojorn/anvil-space-public/releases">All releases</a>
 </p>
 
-![Anvil Space canvas](docs/screenshot.png)
+### A field atlas on an infinite canvas
 
-## English
+Plan a trip with a map, a packing list and field notes side by side. Drag cards into place, draw connections and open a nested **Space** when a subject needs a board of its own.
 
-A **local-first** infinite canvas for notes, tasks, text, images, documents, frames, drawings, and arrows. Nest boards inside each other to organize your work. Anvil Space saves everything in readable **`.md`** files on your machine and requires neither an account nor cloud storage. It's a lightweight Rust and Tauri 2 desktop app released under the MIT license.
+![Field atlas with a mountain panorama, a checklist, journal entries and shortcuts to three Spaces](docs/readme/atlas-en.webp)
+
+### Keep your place with stacked tabs
+
+Group the atlas and journal in one tab. Select the number to see both Spaces, or click the stack name to return to the last one you visited. In the journal, fold a section of the outline to focus on the next outing.
+
+![The open tab stack lists Atlas and Journal above an outline and three tasks](docs/readme/journal-en.webp)
+
+### One database, three views
+
+Enter the expedition tasks in a **table**, drag them across a **Kanban** board as you finish them, or browse their cover images in a **gallery**. Each view uses the same records. Filter by status to see what still needs packing.
+
+![Kanban board with two tasks to do and the maps already gathered](docs/readme/database-en.webp)
+
+### Draw the route on a photo
+
+Trace the trail across a landscape and add a note about the next stretch. Use a frame to keep the photo, drawings and notes together when you move them around the canvas.
+
+![A white route arrow crosses a valley above a note about the mountain trail](docs/readme/routes-en.webp)
+
+### Follow connections in 3D
+
+Switch to the **workspace graph** to see how the journal, routes and tasks connect to the atlas. Rotate the view and double-click an object to find it on the canvas. The desktop graph works offline.
+
+![The 3D graph connects the atlas to the journal, routes, tasks, database and inbox](docs/readme/graph-en.webp)
+
+### Your files and your workspace
+
+Anvil Space saves notes as readable Markdown files on your computer. You can work offline without an account. Search across Spaces, customize the palette, or export your theme as JSON. You can also back up the workspace to a local folder or Cloudflare R2 and give an AI client read-only access through MCP.
+
+[Back up your workspace or connect an MCP client](docs/backup-mcp.md) · [Anvil Mods](SPEC.md#7-anvil-mods-reload-to-apply-changes) · [View the desktop app](docs/screenshot.png)
 
 [Download for Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Send feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribute](CONTRIBUTING.md)
 
-[Code signing policy](docs/code-signing.md) · [Application privacy notice](docs/privacy.md)
+<details>
+<summary><strong>Development, Anvil Mods and tests</strong></summary>
+
+Anvil Space is a desktop app built with Rust and Tauri 2.
 
 - [Changelog](CHANGELOG.md)
 - [App versioning](docs/development.md#app-versioning)
 - [Specification](SPEC.md)
 - [Backlog and roadmap](SPEC.md#10-backlog-and-roadmap)
 - [Development and testing guide](docs/development.md)
-
-## Backups and MCP
-
-See the [backup, restore, and MCP guide](docs/backup-mcp.md) to configure backup destinations, Cloudflare R2, and AI clients.
 
 ## Run on Windows
 
@@ -117,103 +146,6 @@ node tests/format.test.mjs
 
 The [development guide](docs/development.md#interface-tests) explains how to run the interface and color tests with Playwright's Chromium.
 
-## License
+</details>
 
-MIT. See [`LICENSE`](LICENSE).
-
----
-
-## Português do Brasil
-
-Canvas infinito **local-first**: notas, tarefas, textos, imagens, documentos, quadros, desenhos e setas,
-com **boards dentro de boards** (pastas). Tudo é salvo em arquivos **`.md`** legíveis na sua máquina —
-sem conta, sem nuvem. App desktop leve (Rust + Tauri 2). Código aberto (MIT).
-
-![Canvas do Anvil Space](docs/screenshot.png)
-
-[Baixar para Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Enviar feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribuir](CONTRIBUTING.md)
-
-[Política de assinatura](docs/code-signing.md) · [Aviso de privacidade](docs/privacy.md)
-
-- [Atualizações do projeto](CHANGELOG.md)
-- [Como numerar versões](docs/development.md#versões-do-app)
-- [Especificação](SPEC.md)
-- [Backlog e roadmap](SPEC.md#10-backlog-e-roadmap)
-- [Guia de desenvolvimento e testes](docs/development.md)
-
-## Backup e integração MCP
-
-Veja o [guia de backup, restauração e MCP](docs/backup-mcp.md) para configurar os destinos, o R2 e os clientes de IA.
-
-## Rodar no Windows
-
-Instale [Rust](https://rustup.rs) com a toolchain MSVC, o Microsoft C++ Build Tools com o workload **Desenvolvimento para desktop com C++** e o runtime WebView2. As instruções de instalação estão no [guia de pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/#windows).
-
-Abra o PowerShell sem privilégios de administrador, na pasta do código que contém `Cargo.toml` e `src-tauri/`. Se o terminal estiver na pasta pai, entre com `Set-Location .\tela`. Rodar o Anvil Space como administrador pode interferir em atalhos de outros apps abertos com permissões comuns. [Isolamento de privilégios no Windows](https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/user-account-control-allow-uiaccess-applications-to-prompt-for-elevation-without-using-the-secure-desktop)
-
-```powershell
-cargo install tauri-cli --version '^2' --locked
-cargo tauri dev
-```
-
-Instale o CLI uma vez. Durante o desenvolvimento, use `Ctrl+R` na janela do Anvil Space para recarregar a interface e os plugins. Se uma alteração em Rust ou nas configurações do Tauri ainda não tiver entrado em vigor, pare o processo com `Ctrl+C` no PowerShell e rode `cargo tauri dev` novamente.
-
-Em instalações novas, o workspace padrão fica em `Documentos/Anvil Space`. O app continua abrindo o workspace anterior e reconhece as pastas padrão antigas `Documentos/Anvi Space` e `Documentos/Tela`. Você pode abrir outra pasta pelo menu **Workspace → Abrir pasta…**. Para mover o canvas, segure o botão direito e arraste o fundo do board.
-
-Dê dois cliques num card de pasta para abrir o board em outra aba. O Anvil Space salva a sessão no workspace e retoma a última aba ativa em 100%, com o banner no topo ou a região com mais cards centralizada. Para personalizar a borda de uma pasta, selecione o card e clique em **Borda** na barra flutuante.
-
-Arraste um card para dentro de uma pasta ou use **Mover para pasta…** no menu do card. Use `Ctrl+X`, `Ctrl+C` e `Ctrl+V` para recortar, copiar e colar entre boards. Uma cópia de um ícone de pasta funciona como atalho para a mesma pasta. Escreva `[[Nome da pasta]]` para criar um link clicável.
-
-Abra **Objetos do workspace** no menu Workspace para encontrar os cards ativos. Na aba **Lixeira**, você pode restaurar itens excluídos ou excluí-los definitivamente.
-
-Selecione um **Quadro** e use os botões de tamanho e alinhamento da barra de seleção para ajustar o título. No menu **Converter** de um Bookmark carregado, escolha **Button-mark** para exibir apenas o ícone do site e o título. Use o mesmo menu para recuperar a prévia completa.
-
-Clique em **Imagem** na barra lateral ou pressione **I** para abrir o acervo. Escolha uma miniatura para inserir a imagem na página atual ou use **Enviar imagem** para importar um arquivo. O card aparece no centro da área visível.
-
-### Bases e consultas no canvas
-
-No menu **Mais** da barra lateral, escolha **Base de dados** e clique no canvas. Use **Adicionar propriedade** no cabeçalho da tabela para criar colunas e **Novo registro** para começar uma linha. Clique numa célula para editar. Use **Enter** para confirmar ou **Esc** para cancelar a edição de texto. O ícone ao lado do nome abre a ficha do registro dentro do card.
-
-Em uma célula de seleção, digite e pressione **Enter** para criar a etiqueta. Na seta ao lado da opção você pode mudar a cor ou abrir **Editar propriedade**. A criação e a edição de propriedades usam uma janela flutuante. Em **Configurar visualização**, use o painel do card para salvar filtros, ordenação e colunas visíveis, ou escolha **Quadro** para organizar registros por uma propriedade.
-
-Arraste a divisória no cabeçalho da tabela para ajustar uma coluna. A **Expansão automática** vem ligada no canto superior direito do card. Se o crescimento encontrar outro card, ele para no contato e sinaliza o conflito. A expansão é retomada quando o espaço fica livre.
-
-Para reunir bases, use **Reutilizar propriedade** ao adicionar uma coluna e escolha essa propriedade como origem de uma **Consulta de dados**. Para relacionar itens específicos, crie uma coluna **Relação**, escolha a base de destino e vincule os registros. Uma coluna **Resumo** pode mostrar valores, contagens, somas ou médias desses registros. Os dados são gravados nos arquivos Markdown do workspace.
-
-O ícone **Grafo do workspace**, entre o menu Workspace e as abas, alterna a visualização do grafo e o canvas. No grafo, dê dois cliques num círculo para abrir a pasta ou num losango para localizar o objeto. A visualização desktop roda offline e usa o núcleo Rust do Anvil Space. [Redstone Graph View](https://github.com/Astrojorn/redstone-graph-view)
-
-Para gerar o instalador NSIS para Windows x64, execute `cargo tauri build --bundles nsis --ci -- --locked`. O instalador inclui o desktop e o MCP. A saída fica em `target/release/bundle/nsis/`. Veja [publicação e atualizações no Windows](docs/development.md#publicação-e-atualizações-no-windows) para gerar um pacote assinado.
-
-No Linux e no macOS, os comandos Cargo são os mesmos após instalar as dependências da plataforma. [Pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/)
-
-## Sem compilar (modo navegador, para desenvolver a interface)
-
-```powershell
-python -m http.server 8000 --bind 127.0.0.1 --directory ui
-```
-
-Abra [localhost:8000](http://localhost:8000). No Linux e no macOS, use `python3` se o executável se chamar assim. O modo navegador usa um disco virtual em `localStorage`.
-
-## Anvil Mods
-
-Anvil Mods são plugins de terceiros para o canvas.
-
-```
-<workspace>/plugins/meu-plugin/plugin.json
-```
-Copie `plugins-example/exemplo-relogio/` para `plugins/` e recarregue. **Configurações → Anvil Mods** mostra extensões ativas, desativadas ou legadas. O manifesto pode configurar um relógio ou uma etiqueta de texto. Arquivos `plugin.js` antigos ficam no workspace e precisam ser migrados para um modelo declarativo. Veja a [especificação de Anvil Mods](SPEC.md#7-anvil-mods-atualizar--recarregar).
-
-Em **Configurações → Aparência**, use **Exportar tema** para compartilhar a paleta ativa em JSON. **Importar tema** adiciona e aplica uma cópia independente.
-
-## Testes
-
-```bash
-cargo test -p tela-core --locked
-node tests/format.test.mjs
-```
-
-O [guia de desenvolvimento](docs/development.md#testes-de-interface) mostra como rodar os testes de interface e de cores com o Chromium do Playwright.
-
-## Licença
-
-MIT — veja [`LICENSE`](LICENSE).
+[Code signing policy](docs/code-signing.md) · [Application privacy notice](docs/privacy.md) · [MIT](LICENSE)
