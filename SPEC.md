@@ -149,7 +149,7 @@ The `tela-format` crite concentrates the reading of the fences and the assembly 
 | `text` | Markdown in compact presentation | `size` (s/m/l/xl), `color`, `align` (`left`, `center` by default, `right`) | Formatting excerpts, lists, clickable task boxes and tables |
 | `title` | text | `level` (`h1`, `h2` by default, `h3`), `color`, `align` (`left` by standard, `center`, `right`) | 2 clicks edited |
 | `todo` | description | `checked`, `color` | brand/unscheduled box |
-| `board` | title | `ref` = folder name elbow, `borderColor` = optional hexadecimal color, `borderStyle` = `solid` (standard), `double`, `dashed` or `dotted` | 2 clicks open or activate the tab of the board |
+| `board` | title | `ref` = child folder name, or `target` and `targetId` = existing Space. `followTitle: true` displays the destination title. `borderColor` = optional hexadecimal color, `borderStyle` = `solid` (standard), `double`, `dashed` or `dotted` | 2 clicks open or activate the tab of the board |
 | `doc` (Topical) | title | `ref` = `docs/x.md` | editor of hierarchical topics in canvas, with internal roll |
 | `code` | source code | `language` : language | monospaced editor and visualization with syntax enhancement, available in **Mais** |
 | `image` | — | `src` : media reference or legacy path `assets/x.png`, `assetName` and optional `crop` | insert by the collection, import or edit the clipping |
@@ -762,7 +762,7 @@ O crate `tela-format` concentra a leitura das cercas e a montagem do documento. 
 | `text` | Markdown em apresentação compacta | `size` (s/m/l/xl), `color`, `align` (`left`, `center` por padrão, `right`) | Formatação de trechos, listas, caixas de tarefa clicáveis e tabelas |
 | `title` | texto | `level` (`h1`, `h2` por padrão, `h3`), `color`, `align` (`left` por padrão, `center`, `right`) | 2 cliques edita |
 | `todo` | descrição | `checked`, `color` | caixa marca/desmarca |
-| `board` | título | `ref` = nome da pasta, `borderColor` = cor hexadecimal opcional, `borderStyle` = `solid` (padrão), `double`, `dashed` ou `dotted` | 2 cliques abre ou ativa a aba do board |
+| `board` | título | `ref` = nome da pasta filha, ou `target` e `targetId` = Space existente. `followTitle: true` exibe o título do destino. `borderColor` = cor hexadecimal opcional, `borderStyle` = `solid` (padrão), `double`, `dashed` ou `dotted` | 2 cliques abre ou ativa a aba do board |
 | `doc` (Tópicos) | título | `ref` = `docs/x.md` | editor de tópicos hierárquicos no canvas, com rolagem interna |
 | `code` | código-fonte | `language` = linguagem | editor monoespaçado e visualização com realce de sintaxe, disponível em **Mais** |
 | `image` | — | `src` = referência de mídia ou caminho legado `assets/x.png`, `assetName` e `crop` opcionais | inserir pelo acervo, importar ou editar o recorte |

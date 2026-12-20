@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -88 716 716" width="800" height="800">
+<defs>
+<linearGradient id="horn" x1="0" y1=".26" x2=".89" y2=".48"><stop stop-color="#ff7900"/><stop offset=".65" stop-color="#c63200"/><stop offset="1" stop-color="#821900"/></linearGradient>
+<linearGradient id="lip" x2=".93" y2=".17"><stop stop-color="#fff299"/><stop offset=".52" stop-color="#ff9e09"/><stop offset="1" stop-color="#f35302"/></linearGradient>
+<linearGradient id="metal" x1=".32" y1=".12" x2=".55" y2=".50"><stop stop-color="#b62902"/><stop offset=".58" stop-color="#ff6800"/><stop offset="1" stop-color="#ff9c00"/></linearGradient>
+<linearGradient id="cap" x1=".64" y1="0" x2=".48" y2="1"><stop stop-color="#ff8500"/><stop offset=".6" stop-color="#ffbf31"/><stop offset="1" stop-color="#ffed95"/></linearGradient>
+<linearGradient id="fold" x2=".88" y2=".45"><stop stop-color="#fff19a"/><stop offset=".6" stop-color="#ff9800"/><stop offset="1" stop-color="#e34400"/></linearGradient>
+<linearGradient id="foot" x1=".55" y1=".47" x2=".72" y2="1"><stop stop-color="#362878"/><stop offset="1" stop-color="#7662cc"/></linearGradient>
+<linearGradient id="violet" x1=".45" y1=".46" x2=".69" y2=".86"><stop stop-color="#cca8ff"/><stop offset=".62" stop-color="#9b79e6"/><stop offset="1" stop-color="#7862ce"/></linearGradient>
+<linearGradient id="gold" x1="0" y1=".9" x2="1" y2=".3"><stop stop-color="#ffd05c"/><stop offset=".65" stop-color="#ffe999"/><stop offset="1" stop-color="#ffb028"/></linearGradient>
+<radialGradient id="spark"><stop stop-color="#fff7c5"/><stop offset="1" stop-color="#ffbc25"/></radialGradient>
+<path id="star" transform="translate(582 181)" d="M3-139C17-47 29-20 128 0C32 17 15 48 -2 144C-18 47 -43 18 -144 0C-43-16 -18-48 3-139Z"/>
+<path id="tail" d="M80 364L482 175L577 181V226Z"/>
+<mask id="clear" maskUnits="userSpaceOnUse" x="-20" y="-10" width="850" height="490"><rect x="-20" y="-10" width="850" height="490" fill="white"/><g fill="black" stroke="black" stroke-width="38" stroke-linejoin="round"><use href="#star"/><use href="#tail"/></g></mask>
+<mask id="end" maskUnits="userSpaceOnUse" x="0" y="0" width="820" height="460"><rect width="820" height="460" fill="white"/><use href="#star" fill="black" stroke="black" stroke-width="38" stroke-linejoin="round"/></mask>
+</defs><g transform="scale(1 1.2)">
+<g mask="url(#clear)">
+<path fill="url(#horn)" d="M0 77L228 50L311 84L149 329C197 265 209 228 155 184L6 86Z"/>
+<path fill="url(#metal)" d="M149 329L311 84L622 16L545 127L462 193Z"/>
+<path fill="url(#lip)" d="M0 77L6 71L228 50L311 85L281 93Z"/>
+<path fill="url(#fold)" d="M228 50L264 5L312 85L281 93Z"/>
+<path fill="url(#cap)" d="M264 5L270 0H607L622 16Q602 37 586 40L312 86Z"/>
+<path fill="#fff2a2" d="M264 5L270 0H607L612 5H278Q267 5 272 15L312 86Z"/>
+<path fill="#ffd860" d="M0 77L281 93L14 76L228 50L6 71Z"/>
+<path fill="#ffbe3b" d="M176 289L311 84L586 40L313 86Z"/>
+<clipPath id="plane"><path d="M0 198H563L253 450H0Z"/></clipPath><path fill="url(#foot)" d="M48 434C126 391 168 360 175 316L563 198C456 296 439 346 599 434Q610 440 604 450H43Q37 441 48 434Z"/><path fill="url(#violet)" clip-path="url(#plane)" d="M48 434C126 391 168 360 175 316L563 198C456 296 439 346 599 434Q610 440 604 450H43Q37 441 48 434Z"/></g>
+<use href="#tail" fill="url(#gold)" mask="url(#end)"/>
+<use href="#star" fill="url(#spark)"/>
+<g transform="translate(582 181)"><path fill="#fff7bd" opacity=".78" d="M3-139C-18-48 -43-16 -144 0H-28Q0 0 0-28Z"/><path fill="#ef8600" opacity=".56" d="M128 0C32 17 15 48 -2 144L-1 24Q0 0 24 0Z"/></g></g></svg>

@@ -1,5 +1,6 @@
 // canvas.js — canvas infinito: viewport (pan/zoom), cards, seleção, arrastar, redimensionar,
 // criação por ferramenta, desenho livre, setas e barra flutuante de seleção.
+import { themeColors } from './core/palette.js';
 import { t } from './i18n.js';
 import { bus } from './core/bus.js';
 import { h, $, clamp, icon, toast, writeClipboardText } from './core/util.js';
@@ -32,7 +33,7 @@ import { attachLineEndpoints, encodeLinePoints, freeLineGeometry, hasLineHead, i
 
 export const view = { x: 0, y: 0, zoom: 1 };
 export const selection = new Set();
-export const state = { tool: 'select', lineVariant: 'arrow', formatVariant: 'both', formatSource: null };
+export const state = { tool: 'select', lineVariant: 'arrow', formatVariant: 'size', formatSource: null };
 export const FORMAT_TOOLS = {
   size: { label: 'Copiar tamanho', icon: 'size' },
   colors: { label: 'Copiar cores', icon: 'format-copy' },
@@ -59,7 +60,7 @@ const svg = (tag, attrs = {}) => {
   return el;
 };
 
-const COLORS = ['', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
+const COLORS = themeColors.map(([key]) => key);
 const CONVERSION_GROUPS = [['text', 'title', 'note', 'todo', 'quote'], ['image', 'image-frame', 'banner'], ['bookmark', 'button-mark']];
 
 const fallbackDef = {

@@ -1,9 +1,7 @@
 import { markdownTableAt } from './markdown.js';
 
-export const tableColors = [
-  ['', 'Sem cor'], ['red', 'Vermelho'], ['orange', 'Laranja'], ['yellow', 'Amarelo'],
-  ['green', 'Verde'], ['teal', 'Turquesa'], ['blue', 'Azul'], ['purple', 'Roxo'], ['pink', 'Rosa'],
-];
+import { themeColors as tableColors } from './palette.js';
+export { tableColors };
 
 const colors = new Set(tableColors.map(([value]) => value));
 const color = (value) => colors.has(value) ? value : '';

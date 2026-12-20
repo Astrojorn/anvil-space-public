@@ -26,7 +26,7 @@ from topic_styles import check_topic_styles
 from appearance import check_appearance
 from graph_presentation import check_dense_graph, check_graph_presentation, check_graph_transitions, check_point_graph
 from settings_navigation import check_settings_navigation
-from tab_context import check_stacked_tab_context, check_tab_dragging
+from tab_context import check_stack_dividers, check_stacked_tab_context, check_tab_dragging, check_tab_and_frame_colors
 from workspace_audio import check_workspace_audio
 from scratchpad import check_scratchpad
 from framed_image import check_framed_image
@@ -409,6 +409,7 @@ def check_page_suggestions(page):
       await W.openBoard(['referencias']);
     }""")
     page.get_by_role('button', name='Space (B)', exact=True).click()
+    page.get_by_role('menuitem', name='Novo Space', exact=False).click()
     page.mouse.click(320, 250)
     editor = page.locator('.ref-edit')
     editor.wait_for()
@@ -4124,6 +4125,8 @@ def run():
     for scenarios in (
         (check_stacked_tab_context,),
         (check_tab_dragging,),
+        (check_stack_dividers,),
+        (check_tab_and_frame_colors,),
         (check_header_layout,),
         (check_objects,),
         (check_workspace_screens_and_trash_policy,),

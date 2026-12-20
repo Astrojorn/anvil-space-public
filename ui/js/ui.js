@@ -1,5 +1,6 @@
 // ui.js — "casca" da interface: barra superior, barra de ferramentas, zoom,
 // busca, configurações, editor de documentos e exportação.
+import { themeColors } from './core/palette.js';
 import { t } from './i18n.js';
 import { bus } from './core/bus.js';
 import { downloadFile, h, $, icon, toast, debounce, nowParts } from './core/util.js';
@@ -87,33 +88,38 @@ function buildToolbar() {
   bar.replaceChildren();
   const available = [...tools.values()].filter((t) => !ws.syncedDraft || availableInDraft(t));
   const metadata = ['tag', 'rating'].map((id) => available.find((tool) => tool.id === id)).filter(Boolean);
-  const main = available.filter((t) => !t.menu && (!t.toolbarGroup || t === metadata[0])).sort((a, b) => a.order - b.order);
+  const spaces = available.filter((tool) => tool.toolbarGroup === 'board');
+  const main = available.filter((t) => !t.menu && (!t.toolbarGroup || t === metadata[0] || t === spaces[0]))
+    .sort((a, b) => a.order - b.order);
   const translateTool = t;
   for (const t of main) {
     const lineTool = t.id === 'arrow';
     const formatTool = t.id === 'format-copy';
     const scratchpad = t.id === 'scratchpad';
     const metadataGroup = t.toolbarGroup === 'metadata';
-    const toolId = metadataGroup ? 'metadata' : t.id;
+    const options = metadataGroup ? metadata : t.toolbarGroup === 'board' ? spaces : null;
+    const toolId = t.toolbarGroup || t.id;
     const label = metadataGroup ? translateTool('Tags e estrelas') : t.label;
-    const active = metadataGroup ? metadata.some((option) => option.id === C.state.tool) : C.state.tool === t.id;
+    const active = options ? options.some((option) => option.id === C.state.tool) : C.state.tool === t.id;
     const button = h('button', {
       class: `tool${active ? ' on' : ''}`, dataset: { tool: toolId }, title: label, 'aria-label': label,
-      'aria-haspopup': lineTool || formatTool || metadataGroup ? 'menu' : scratchpad || t.id === 'image' ? 'dialog' : undefined,
+      'aria-haspopup': lineTool || formatTool || options ? 'menu' : scratchpad || t.id === 'image' ? 'dialog' : undefined,
       'aria-expanded': scratchpad ? 'false' : undefined,
       html: icon(lineTool ? LINE_TOOLS[C.state.lineVariant].icon : metadataGroup ? tools.get(metadataTool).icon : t.icon, 22),
       onClick: () => {
         delete button.dataset.cancelHover;
-        if (metadataGroup) {
-          menu(button, metadata.map((option) => ({
-            label: option.label, icon: option.icon, active: C.state.tool === option.id,
-            run: () => activateTool(option.id),
+        if (options) {
+          if (toolId === 'board') C.setTool('board');
+          menu(button, options.map((option) => ({
+            ...(option.id === 'board' ? { label: translateTool('Novo Space'), hint: 'B' } : { label: option.label }),
+            icon: option.icon, active: C.state.tool === option.id,
+            run: () => toolId === 'board' ? C.setTool(option.id) : activateTool(option.id),
           })), { side: 'right' });
           return;
         }
         if (scratchpad) { toggleScratchpad(button); return; }
         if (formatTool) {
-          C.setFormatTool(C.state.formatVariant);
+          if (C.state.tool !== 'format-copy') C.setFormatTool('size');
           menu(button, [
             ...Object.entries(C.FORMAT_TOOLS).map(([id, option]) => ({
               label: translateTool(option.label), icon: option.icon,
@@ -133,7 +139,7 @@ function buildToolbar() {
         })), { side: 'right' });
       },
     });
-    if (lineTool || formatTool || scratchpad || metadataGroup || t.id === 'image') button.addEventListener('keydown', keepButtonActivation);
+    if (lineTool || formatTool || scratchpad || options || t.id === 'image') button.addEventListener('keydown', keepButtonActivation);
     bar.append(button);
   }
   bar.append(h('div', { class: 'tool-sep' }));
@@ -364,10 +370,26 @@ function reorderTab(source, target, after, focus = true) {
   }).catch((error) => toast(error.message || String(error), 'error'));
 }
 
+function tabColorActions(tab) {
+  return [
+    { header: t('Cor da aba') },
+    { swatches: themeColors.map(([value, label]) => ({
+      label: t(label), color: value && 'var(--c-' + value + ')',
+      active: (tab.color || '') === value,
+      run: () => W.setBoardTabColor(tab.path, value).then(focusCurrentTab),
+    })) },
+  ];
+}
+
 function stackTabActions(anchor, tab, members) {
   const index = members.indexOf(tab);
   return [
     { header: tab.title },
+    ...tabColorActions(tab),
+    ...(index > 0 ? [{ label: tab.dividerBefore ? t('Remover separador acima') : t('Inserir separador acima'),
+      icon: 'divider', run: () => W.toggleStackDivider(tab.path) }] : []),
+    ...(index < members.length - 1 ? [{ label: members[index + 1].dividerBefore ? t('Remover separador abaixo') : t('Inserir separador abaixo'),
+      icon: 'divider', run: () => W.toggleStackDivider(members[index + 1].path) }] : []),
     closeTabAction(tab),
     { label: tab.pinned ? t('Desafixar guia') : t('Fixar guia'), icon: 'pin',
       run: () => W.toggleBoardTabPinned(tab.path).then(focusCurrentTab) },
@@ -385,23 +407,35 @@ function openTabStack(anchor, members, tab, hoverRegion) {
   const byPath = new Map(members.map((member) => [W.boardDir(member.path), member]));
   const options = { ...tabMenuOptions, contextClassName: tabMenuOptions.className, reorder: (from, to, after) => {
     const source = byPath.get(from), target = byPath.get(to);
-    if (source && target) reorderTab(source, target, after, false);
+    if (source && target) W.reorderStackTab(source.path, target.path, after,
+      from.startsWith(':divider:'), to.startsWith(':divider:')).catch(error => toast(error.message, 'error'));
   } };
   menu(anchor, [
     ...(grouped ? [
       { header: `${members.length} abas na pilha` },
-      ...members.map((item) => ({
-        label: item.title, className: 'tab-stack-page', glyph: boardIconGlyph(item),
-        hint: item.pinned ? 'Fixada' : W.boardDir(item.path) || '/',
-        active: item === tab,
-        run: () => activateBoard(item.path, true).then(focusCurrentTab),
-        reorderKey: W.boardDir(item.path),
-        context: () => stackTabActions(anchor, item, members),
-      })),
+      ...members.flatMap((item) => {
+        const key = ':divider:' + W.boardDir(item.path);
+        const row = {
+          label: item.title, tabColor: item.color, className: 'tab-stack-page', glyph: boardIconGlyph(item),
+          hint: item.pinned ? 'Fixada' : W.boardDir(item.path) || '/',
+          active: item === tab,
+          run: () => activateBoard(item.path, true).then(focusCurrentTab),
+          reorderKey: W.boardDir(item.path),
+          context: () => stackTabActions(anchor, item, members),
+        };
+        if (!item.dividerBefore) return [row];
+        byPath.set(key, item);
+        return [{
+          label: t('Remover separador'), className: 'tab-stack-divider', reorderKey: key,
+          tooltip: t('Arraste para mover ou clique para remover o separador'),
+          run: () => W.toggleStackDivider(item.path),
+        }, row];
+      }),
       { sep: true },
       { label: t('Retirar esta aba da pilha'), run: () => W.unstackBoardTab(tab.path).then(focusCurrentTab) },
       { label: t('Desempilhar todas'), run: () => W.unstackBoardTab(tab.path, true).then(focusCurrentTab) },
     ] : []),
+    ...(!grouped || !hoverRegion ? tabColorActions(tab) : []),
     closeTabAction(tab),
     favoriteAction(tab.path, anchor),
     { label: tab.pinned ? t('Desafixar guia') : t('Fixar guia'), icon: 'pin',
@@ -449,7 +483,7 @@ function renderBoardTabs(change) {
   const groups = W.boardTabGroups();
   const representatives = groups.map(W.lastUsedTab);
   const next = JSON.stringify([ws.root, ...groups.map((group, index) => [
-    representatives[index].path, group.map(({ path, title, icon, pinned }) => [path, title, icon, !!pinned]),
+    representatives[index].path, group.map(({ path, title, icon, pinned, color, dividerBefore }) => [path, title, icon, !!pinned, color, !!dividerBefore]),
   ])]);
   if (tabStructure !== next) {
     tabStructure = next;
@@ -463,7 +497,7 @@ function renderBoardTabs(change) {
       const { path, title } = tab;
       const key = W.boardDir(path);
       const active = key === current;
-      return h('div', { class: `board-tab${active ? ' active' : ''}`, role: 'presentation',
+      return h('div', { class: `board-tab${active ? ' active' : ''}`, role: 'presentation', 'data-tab-color': tab.color,
         onPointerenter(event) {
           if (tabDrag) return;
           const region = event.currentTarget;

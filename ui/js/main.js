@@ -143,4 +143,6 @@ async function boot() {
   window.setInterval(sweepTrash, 60 * 60 * 1000);
 }
 
+// Cancel the WebView menu after the canvas and editors handle their own menus.
+window.addEventListener('contextmenu', event => event.preventDefault());
 boot().catch(fatal);
