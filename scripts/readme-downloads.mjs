@@ -8,8 +8,11 @@ if (!setup || !/^v\d+\.\d+\.\d+$/.test(latest.tag_name) ||
     !/^https:\/\/github\.com\/Astrojorn\/anvil-space-public\/releases\/download\/v[\d.]+\/[\w.-]+\.exe$/.test(setup.browser_download_url)) {
   throw new Error('Expected a stable Windows installer in the public repository');
 }
-const downloads = stable.flatMap(r => r.assets)
-  .filter(a => /-setup\.exe$/i.test(a.name))
+const downloads = releases.filter(r => !r.draft)
+  .flatMap(r => r.assets.filter(a =>
+    (!r.prerelease && /-setup\.exe$/i.test(a.name)) ||
+    /^Anvil-Space-[\d.]+-Linux-Preview-(amd64\.deb|x86_64\.AppImage)$/.test(a.name)
+  ))
   .reduce((sum, a) => sum + a.download_count, 0);
 if (!Number.isSafeInteger(downloads)) throw new Error('Invalid installer count');
 

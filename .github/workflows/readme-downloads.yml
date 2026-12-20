@@ -31,5 +31,5 @@ jobs:
           previous=$(gh api "$path?ref=readme-stats" --jq .sha)
           if [[ "$(git hash-object badge.svg)" != "$previous" ]]; then
             gh api --method PUT "$path" -f branch=readme-stats -f sha="$previous" \
-              -f message="Refresh installer download count" -f content="$(base64 -w0 badge.svg)"
+              -f message="Refresh Windows and Linux download count" -f content="$(base64 -w0 badge.svg)"
           fi

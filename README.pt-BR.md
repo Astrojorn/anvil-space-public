@@ -12,15 +12,21 @@
 <p align="center">Organize notas, imagens e tarefas em Spaces interligados. Seus arquivos ficam em Markdown no seu computador.</p>
 
 <p align="center">
-  <a href="https://anvilspace.app/download/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/readme/windows.svg">
-      <img src="docs/readme/windows-light.svg" width="252" alt="Baixar o Anvil Space para Windows x64 (.exe)">
-    </picture>
-  </a>
+  <a href="https://anvilspace.app/download/"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/windows.svg">
+    <img src="docs/readme/windows-light.svg" width="232" alt="Baixar para Windows · .exe · x64">
+  </picture></a>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.2-1/Anvil-Space-0.7.2-Linux-Preview-x86_64.AppImage"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/appimage.svg">
+    <img src="docs/readme/appimage-light.svg" width="232" alt="Baixar para Linux Preview · AppImage · x86-64">
+  </picture></a>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.2-1/Anvil-Space-0.7.2-Linux-Preview-amd64.deb"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/deb.svg">
+    <img src="docs/readme/deb-light.svg" width="232" alt="Baixar para Linux Preview · DEB · amd64">
+  </picture></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Astrojorn/anvil-space-public/releases/latest"><img src="https://raw.githubusercontent.com/Astrojorn/anvil-space-public/readme-stats/badge.svg" width="244" alt="Versão mais recente e downloads do instalador para Windows"></a>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases"><img src="https://raw.githubusercontent.com/Astrojorn/anvil-space-public/readme-stats/badge.svg" width="244" alt="Versão estável e total de downloads para Windows e Linux"></a>
 </p>
 
 <p align="center">
@@ -63,7 +69,7 @@ O Anvil Space salva as notas em arquivos Markdown legíveis no seu computador. V
 
 [Configurar backups ou conectar um cliente MCP](docs/backup-mcp.md) · [Conhecer os Anvil Mods](SPEC.md#7-anvil-mods-atualizar--recarregar) · [Ver o aplicativo desktop](docs/screenshot.png)
 
-[Baixar para Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Enviar feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribuir](CONTRIBUTING.md)
+[Baixar para Windows](https://github.com/Astrojorn/anvil-space-public/releases/latest) · [Instalar o Linux Preview](docs/linux-preview.md#português-do-brasil) · [Enviar feedback](https://github.com/Astrojorn/anvil-space-public/issues/new/choose) · [Contribuir](CONTRIBUTING.md)
 
 <details>
 <summary><strong>Desenvolvimento, Anvil Mods e testes</strong></summary>
