@@ -4,6 +4,8 @@
 
 ## English
 
+For Linux packaging and native smoke tests, see [Linux Preview](linux-preview.md).
+
 Run the commands in the directory containing `Cargo.toml`. The [README](../README.md) describes the installation of Tauri CLI and the mode of development in Windows.
 
 ## Quick checks
@@ -196,6 +198,8 @@ The official channel checks GitHub Releases for the version. The updater uses HT
 ---
 
 ## Português do Brasil
+
+Consulte a [prévia para Linux](linux-preview.md#português-do-brasil) para gerar pacotes e testar o aplicativo nativo.
 
 # Desenvolvimento
 
