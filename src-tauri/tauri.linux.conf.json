@@ -1,0 +1,10 @@
+{
+  "mainBinaryName": "anvil-space",
+  "bundle": {
+    "targets": ["deb", "appimage"],
+    "category": "Productivity",
+    "publisher": "Astrojorn",
+    "homepage": "https://anvilspace.app/",
+    "shortDescription": "Local-first infinite canvas for notes, tasks and ideas"
+  }
+}
