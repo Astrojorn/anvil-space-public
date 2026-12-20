@@ -232,11 +232,28 @@ fn mcp_configuration(state: State<AppState>) -> Result<serde_json::Value, String
     }
     let workspace = tela_core::backup::display_path(workspace.root());
     let app_exe = std::env::current_exe().map_err(err)?;
-    let mut executable = app_exe.with_file_name(if cfg!(windows) {
+    // A mounted AppImage disappears on exit. Give MCP clients the persistent
+    // launcher path instead of the server path under /tmp/.mount_*.
+    #[cfg(target_os = "linux")]
+    if let (Some(image), Some(dir)) = (std::env::var_os("APPIMAGE"), std::env::var_os("APPDIR")) {
+        let image = PathBuf::from(image);
+        if app_exe.starts_with(PathBuf::from(dir).join("usr/bin"))
+            && image.is_absolute()
+            && image.is_file()
+        {
+            return Ok(serde_json::json!({
+                "command": tela_core::backup::display_path(&image),
+                "args": ["--mcp", "--workspace", workspace]
+            }));
+        }
+    }
+    let executable = app_exe.with_file_name(if cfg!(windows) {
         "anvil-space-mcp.exe"
     } else {
         "anvil-space-mcp"
     });
+    #[cfg(windows)]
+    let mut executable = executable;
     #[cfg(windows)]
     if let Some(release_root) = app_exe.parent().and_then(std::path::Path::parent) {
         let stable = release_root.join("Anvil Space MCP");

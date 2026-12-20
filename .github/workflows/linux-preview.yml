@@ -35,23 +35,36 @@ jobs:
       - name: Install Linux build and test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libfuse2 xvfb xauth xdotool dbus-x11 desktop-file-utils
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libfuse2 xvfb xauth xdotool dbus-x11 desktop-file-utils weston
           rustup toolchain install stable --profile minimal
           rustup default stable
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: cache
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target/debug
             target/release
-          key: linux-preview-22-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}-${{ github.sha }}
+          key: linux-preview-22-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}-${{ hashFiles('src-tauri/src/**', 'crates/**', 'ui/**') }}
           restore-keys: |
             linux-preview-22-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}-
       - name: Test the native shell and workspace
         run: cargo test --workspace --locked
       - name: Bundle Debian and AppImage packages
-        run: npx --yes @tauri-apps/cli@2.13.1 build --ci --bundles deb,appimage -- --locked
+        run: |
+          # Do not let previous builds satisfy the package checks.
+          if [ -d target/release/bundle ]; then mv target/release/bundle "$RUNNER_TEMP/previous-bundle"; fi
+          npx --yes @tauri-apps/cli@2.13.1 build --ci --bundles deb,appimage -- --locked
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' && github.event_name == 'push' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/debug
+            target/release
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Test packaged applications
         run: bash scripts/linux-preview.sh
       - uses: actions/upload-artifact@v4
