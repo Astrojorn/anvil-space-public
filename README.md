@@ -16,11 +16,11 @@
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/windows.svg">
     <img src="docs/readme/windows-light.svg" width="232" alt="Download for Windows · .exe · x64">
   </picture></a>
-  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.2-1/Anvil-Space-0.7.2-Linux-Preview-x86_64.AppImage"><picture>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.3-1/Anvil-Space-0.7.3-Linux-Preview-x86_64.AppImage"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/appimage.svg">
     <img src="docs/readme/appimage-light.svg" width="232" alt="Download for Linux Preview · AppImage · x86-64">
   </picture></a>
-  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.2-1/Anvil-Space-0.7.2-Linux-Preview-amd64.deb"><picture>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.3-1/Anvil-Space-0.7.3-Linux-Preview-amd64.deb"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/deb.svg">
     <img src="docs/readme/deb-light.svg" width="232" alt="Download for Linux Preview · DEB · amd64">
   </picture></a>
