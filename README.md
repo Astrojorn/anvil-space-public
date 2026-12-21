@@ -121,7 +121,24 @@ The **Workspace graph** button between the Workspace menu and the tabs switches 
 
 Run `cargo tauri build --bundles nsis --ci -- --locked` to build the Windows x64 NSIS installer. It includes both the desktop app and the MCP server. The installer is generated in `target/release/bundle/nsis/`. See [Windows releases and updates](docs/development.md#windows-releases-and-updates) for signing instructions.
 
-On Linux and macOS, the Cargo commands are the same after installing the platform dependencies. [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/)
+On Linux, the Cargo commands are the same after installing the platform dependencies. [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/)
+
+## Build on macOS
+
+Install the Xcode Command Line Tools (`xcode-select --install`) and [Rust](https://rustup.rs). [Tauri 2 prerequisites for macOS](https://v2.tauri.app/start/prerequisites/#macos)
+
+Install the Tauri CLI once, then build the app and DMG installer:
+
+```bash
+cargo install tauri-cli --version '^2' --locked
+cargo tauri build --bundles app,dmg -- --locked
+```
+
+Run `cargo tauri dev` during development. The build creates `target/release/bundle/macos/Anvil Space.app` and a DMG installer in `target/release/bundle/dmg/`. The app bundle includes both the desktop app and the MCP server.
+
+Native builds target the current Mac's architecture. Universal builds for Apple Silicon and Intel require a Tauri CLI containing [tauri-apps/tauri#16470](https://github.com/tauri-apps/tauri/pull/16470).
+
+A local build is not signed with a Developer ID or notarized. To distribute the app, sign and notarize it with a Developer ID following the [Tauri macOS signing guide](https://v2.tauri.app/distribute/sign/macos/). Audio recording also requires `NSMicrophoneUsageDescription` in `Info.plist` and the `com.apple.security.device.audio-input` entitlement for signed builds.
 
 ## Browser mode for interface development
 

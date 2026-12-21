@@ -16,6 +16,8 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 - The README now links to the Windows download page and shows the latest version and total installer downloads.
 
+- The README now documents how to build the macOS app and DMG installer, with notes on signing and universal builds.
+
 - **Settings → About** links to the GitHub forms for feedback, bugs and feature requests.
 
 - Appearance settings import and export themes as versioned JSON. Imported themes are applied as separate copies.
@@ -496,6 +498,8 @@ As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lan
 - O [README em inglês](README.md) e a [versão em português](README.pt-BR.md) apresentam o canvas, as abas empilhadas, as bases de dados, o desenho e o grafo 3D com exemplos da demonstração do site.
 
 - O README agora traz o link para a página de download do Windows, a versão atual e o total de downloads de instaladores.
+
+- O README agora documenta como gerar o app do macOS e o instalador DMG, com observações sobre assinatura e builds universais.
 
 - **Configurações → Sobre** abre os formulários de feedback, erros e sugestões do GitHub.
 
