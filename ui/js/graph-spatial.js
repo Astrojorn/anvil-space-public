@@ -1,4 +1,5 @@
 import { clamp } from './core/util.js';
+import { t } from './i18n.js';
 import { graphColors } from './graph-points.js';
 
 const nodeLimit = 4500;
@@ -25,7 +26,7 @@ export function graphSpatial(canvas, panel) {
     const incoming = graph.spatialPositions;
     if (graph.nodes.length !== (incoming?.length ?? 0)
         || incoming?.some((point) => point.length !== 3 || !point.every(Number.isFinite))) {
-      throw new Error('O desktop não forneceu coordenadas válidas para o Universo 3D.');
+      throw new Error(t('O desktop não forneceu coordenadas válidas para o Universo 3D.'));
     }
     nodes = graph.nodes;
     incident = adjacency;

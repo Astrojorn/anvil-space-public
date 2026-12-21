@@ -1,4 +1,5 @@
 import { clamp, h } from './util.js';
+import { t } from '../i18n.js';
 
 const EDGE_FEEDBACK = 100;
 const EDGE_PAUSE = 540;
@@ -16,7 +17,7 @@ function wheelPixels(event, scroll) {
 /** Dots and wheel handoff for an internal scroll area. */
 export function createScrollDots(area, scrollers, { current = () => scrollers[0], label, railClass, dotClass }) {
   const rail = h('div', { class: 'scroll-dots ' + railClass, role: 'group',
-    'aria-label': 'Posição ' + label, hidden: true, 'data-no-drag': true });
+    'aria-label': t('Posição {label}', { label }), hidden: true, 'data-no-drag': true });
   let active = -1;
   let frame = 0;
   let edge;
@@ -108,7 +109,7 @@ export function createScrollDots(area, scrollers, { current = () => scrollers[0]
     if (rail.children.length !== count) {
       rail.replaceChildren(...Array.from({ length: count }, (_, i) => {
         const ratio = i / (count - 1);
-        const title = i === 0 ? 'Início ' + label : i === count - 1 ? 'Fim ' + label : Math.round(ratio * 100) + '% ' + label;
+        const title = i === 0 ? t('Início {label}', { label }) : i === count - 1 ? t('Fim {label}', { label }) : Math.round(ratio * 100) + '% ' + label;
         return h('button', { class: 'scroll-dot ' + dotClass, type: 'button', 'aria-label': title, title,
           tabindex: -1, 'data-no-drag': true,
           onPointerdown(event) {

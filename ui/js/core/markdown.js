@@ -2,6 +2,7 @@
 // Suporta: títulos, **negrito**, *itálico*, ~~riscado~~, `código`, blocos ```,
 // listas, listas de tarefas (- [ ] / - [x]), citações, ---, tabelas e links http(s)/mailto.
 import { alignmentStyle, inlineStyles, inlineStyleText, inlineUrl, readAlignedLine } from './inline-format.js';
+import { t } from '../i18n.js';
 
 export const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -197,14 +198,14 @@ function renderList(lines, from, to, first, visualLayout) {
       const tag = task ? 'label' : 'span';
       const marker = '<' + tag + ' class="note-marker" data-marker="' + (task ? 'task" data-no-drag="' : 'bullet') + '">'
         + '<span aria-hidden="true">' + esc(item.prefix.slice(item.indent.length)) + '</span>'
-        + (task ? '<input type="checkbox" aria-label="Marcar tarefa" data-line="' + i + '"' + (item.task ? ' checked' : '') + '>' : '')
+        + (task ? '<input type="checkbox" aria-label="' + esc(t('Marcar tarefa')) + '" data-line="' + i + '"' + (item.task ? ' checked' : '') + '>' : '')
         + '</' + tag + '>';
       const taskClass = task ? ' class="task' + (item.task ? ' done' : '') + '"' : '';
       items.push('<li' + taskClass + '>' + esc(item.indent) + marker + '<span>' + text + '</span></li>');
     } else if (item.task !== undefined) {
       const checked = item.task ? ' checked' : '';
       const done = item.task ? ' done' : '';
-      items.push('<li class="task' + done + '"' + indent + '><input type="checkbox" aria-label="Marcar tarefa" data-line="' + i
+      items.push('<li class="task' + done + '"' + indent + '><input type="checkbox" aria-label="' + esc(t('Marcar tarefa')) + '" data-line="' + i
         + '"' + checked + '> <span>' + text + '</span></li>');
     } else items.push('<li' + indent + '>' + text + '</li>');
   }

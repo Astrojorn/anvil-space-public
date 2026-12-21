@@ -78,7 +78,7 @@ export function colorEditor({ label, value, presets = [], recent, onInput, onApp
   let fields = [];
   const preview = h('span', { class: 'color-preview', 'aria-hidden': 'true' });
   const inputs = h('div', { class: 'color-fields' });
-  const hueSlider = h('input', { type: 'range', class: 'color-hue', min: 0, max: 359, step: 1, 'aria-label': 'Matiz',
+  const hueSlider = h('input', { type: 'range', class: 'color-hue', min: 0, max: 359, step: 1, 'aria-label': t('Matiz'),
     onInput: () => {
       const { sat, value } = rgbDetails(rgbFromHex(hex));
       hue = Number(hueSlider.value);
@@ -112,10 +112,10 @@ export function colorEditor({ label, value, presets = [], recent, onInput, onApp
       event.preventDefault();
       if (applyButton && !applyButton.disabled) onApply(hex);
     },
-  }, h('div', { class: 'color-mode', role: 'group', 'aria-label': 'Formato da cor' }, buttons),
-  presetsSwatches.length ? h('div', { class: 'color-presets', role: 'group', 'aria-label': 'Cores predefinidas' }, presetsSwatches) : null,
-  recent && h('p', { class: 'muted small color-recent-label' }, 'Cores recentes'),
-  recent && h('div', { class: 'color-presets', role: 'group', 'aria-label': 'Cores recentes' }, recentSwatches),
+  }, h('div', { class: 'color-mode', role: 'group', 'aria-label': t('Formato da cor') }, buttons),
+  presetsSwatches.length ? h('div', { class: 'color-presets', role: 'group', 'aria-label': t('Cores predefinidas') }, presetsSwatches) : null,
+  recent && h('p', { class: 'muted small color-recent-label' }, t('Cores recentes')),
+  recent && h('div', { class: 'color-presets', role: 'group', 'aria-label': t('Cores recentes') }, recentSwatches),
   h('div', { class: 'color-spectrum' }, plane, hueSlider),
   h('div', { class: 'color-value-row' }, preview, inputs, applyButton));
 

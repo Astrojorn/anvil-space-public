@@ -1,15 +1,16 @@
+import { t } from '../i18n.js';
 import { uid } from './format.js';
 import { normalizePageName as normalize } from './page-references.js';
 
-export const NAME = { id: 'name', name: 'Nome', type: 'text' };
+export const NAME = { id: 'name', name: t('Nome'), type: 'text' };
 export const PROPERTY_TYPES = {
-  text: 'Texto', number: 'Número', date: 'Data', checkbox: 'Caixa de seleção',
-  select: 'Seleção', multi: 'Seleção múltipla', url: 'URL', relation: 'Relação', rollup: 'Resumo',
+  text: t('Texto'), number: t('Número'), date: t('Data'), checkbox: t('Caixa de seleção'),
+  select: t('Seleção'), multi: t('Seleção múltipla'), url: 'URL', relation: t('Relação'), rollup: t('Resumo'),
 };
-export const ROLLUPS = { values: 'Mostrar valores', count: 'Contar registros', sum: 'Somar', average: 'Calcular média' };
+export const ROLLUPS = { values: t('Mostrar valores'), count: t('Contar registros'), sum: t('Somar'), average: t('Calcular média') };
 export const CHOICE_COLORS = {
-  neutral: 'Neutro', red: 'Vermelho', orange: 'Laranja', yellow: 'Amarelo', green: 'Verde',
-  teal: 'Turquesa', blue: 'Azul', purple: 'Roxo', pink: 'Rosa',
+  neutral: t('Neutro'), red: t('Vermelho'), orange: t('Laranja'), yellow: t('Amarelo'), green: t('Verde'),
+  teal: t('Turquesa'), blue: t('Azul'), purple: t('Roxo'), pink: t('Rosa'),
 };
 const choiceTones = ['blue', 'green', 'purple', 'orange', 'teal', 'pink', 'yellow', 'red'];
 export const isChoiceField = (field) => field?.type === 'select' || field?.type === 'multi';
@@ -33,16 +34,16 @@ export function addChoice(field, label) {
   return name;
 }
 export const FILTERS = {
-  contains: 'Contém', equals: 'É igual a', notEquals: 'É diferente de',
-  greater: 'Maior que', less: 'Menor que', empty: 'Está vazio', filled: 'Está preenchido',
+  contains: t('Contém'), equals: t('É igual a'), notEquals: t('É diferente de'),
+  greater: t('Maior que'), less: t('Menor que'), empty: t('Está vazio'), filled: t('Está preenchido'),
 };
 const numberFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 6 });
 const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
 const recordMaps = new WeakMap();
 
-export const VIEW_LAYOUTS = { table: 'Tabela', board: 'Kanban', gallery: 'Galeria' };
+export const VIEW_LAYOUTS = { table: t('Tabela'), board: 'Kanban', gallery: t('Galeria') };
 export const newView = () => ({ layout: 'table', group: '', filters: [], match: 'all', sort: [], hidden: [], columnWidths: {} });
-export const newDatabase = (name = 'Nova base de dados') => ({ version: 1, name, properties: [], records: [], view: newView() });
+export const newDatabase = (name = t('Nova base de dados')) => ({ version: 1, name, properties: [], records: [], view: newView() });
 export const newQuery = () => ({ version: 1, name: '', source: '', property: '', view: newView() });
 export const newRecord = () => ({ id: uid('r'), name: '', content: '', values: {} });
 export function selectDatabaseView(data, id) {
@@ -140,7 +141,7 @@ export function relatedRecords(record, field, catalog) {
 
 export function fieldValue(database, record, field, catalog) {
   if (!field) return undefined;
-  if (field.type === 'relation') return relatedRecords(record, field, catalog).map(({ name }) => name || 'Sem nome');
+  if (field.type === 'relation') return relatedRecords(record, field, catalog).map(({ name }) => name || t('Sem nome'));
   if (field.type !== 'rollup') return rawValue(record, field);
   const relation = fieldById(database.data, field.relation);
   if (relation?.type !== 'relation') return undefined;
@@ -159,7 +160,7 @@ export function fieldValue(database, record, field, catalog) {
 
 export function propertyText(value) {
   if (Array.isArray(value)) return value.map(propertyText).join(', ');
-  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+  if (typeof value === 'boolean') return value ? t('Sim') : t('Não');
   if (typeof value === 'number') return numberFormat.format(value);
   return value ?? '';
 }

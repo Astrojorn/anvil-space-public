@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { bus } from './bus.js';
+import { t } from '../i18n.js';
 import { nowParts, toast } from './util.js';
 import { isSyncedPath } from './groups.js';
 import * as W from './workspace.js';
@@ -87,7 +88,7 @@ function indexPage(board, path, target = pages) {
     const at = alarmDate(card);
     if (Number.isFinite(at)) alarms.push({
       cardId: card.id, pageId: board.id, at, dateOnly: Boolean(card.props.alarmDay && !card.props.alarmClock), audible: card.props.alarmMode !== 'reminder',
-      label: card.body.trim() || 'Alarme sem título', pageTitle: board.title,
+      label: card.body.trim() || t('Alarme sem título'), pageTitle: board.title,
     });
   }
   target.set(board.id, { id: board.id, title: board.title, path: [...path], alarms });

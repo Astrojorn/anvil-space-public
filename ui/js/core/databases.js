@@ -1,4 +1,5 @@
 import { bus } from './bus.js';
+import { t } from '../i18n.js';
 import { addChoice, fieldById, databaseBody, isChoiceField, rawValue, readDatabase, readQuery, setRecordValue } from './database-model.js';
 import * as W from './workspace.js';
 
@@ -67,9 +68,9 @@ export async function databaseCatalog() {
 function editDatabaseCard(path, id, type, edit, label) {
   return W.editBoardCards(path, (cards) => {
     const card = cards.find((item) => item.id === id && item.type === type);
-    if (!card) throw new Error('O bloco foi removido ou movido. Abra a página novamente.');
+    if (!card) throw new Error(t('O bloco foi removido ou movido. Abra a página novamente.'));
     const data = type === 'database' ? readDatabase(card) : readQuery(card);
-    if (!data) throw new Error('O conteúdo deste bloco está inválido.');
+    if (!data) throw new Error(t('O conteúdo deste bloco está inválido.'));
     edit(data);
     const next = databaseBody(data);
     if (card.body === next) return false;
@@ -79,7 +80,7 @@ function editDatabaseCard(path, id, type, edit, label) {
 
 export async function editDatabase(id, edit, label) {
   const database = (await databaseCatalog()).get(id);
-  if (!database) throw new Error('Base de dados indisponível.');
+  if (!database) throw new Error(t('Base de dados indisponível.'));
   return editDatabaseCard(database.path, id, 'database', edit, label);
 }
 
@@ -89,7 +90,7 @@ export async function editRecord(databaseId, recordId, changes) {
   let topicId;
   await editDatabase(databaseId, (data) => {
     const row = data.records.find(({ id }) => id === recordId);
-    if (!row) throw new Error('Este registro foi removido.');
+    if (!row) throw new Error(t('Este registro foi removido.'));
     if (changes.name !== undefined && changes.name !== row.name) {
       row.name = changes.name;
       topicId = row.topicId;
@@ -117,7 +118,7 @@ export async function editRecord(databaseId, recordId, changes) {
 export function changeChoiceField(databaseId, fieldId, change, label) {
   return editDatabase(databaseId, (data) => {
     const field = fieldById(data, fieldId);
-    if (!isChoiceField(field)) throw new Error('A propriedade de seleção foi removida.');
+    if (!isChoiceField(field)) throw new Error(t('A propriedade de seleção foi removida.'));
     change(field, data);
   }, label);
 }
@@ -126,9 +127,9 @@ export async function saveRecordChoice(databaseId, recordId, fieldId, { id, remo
   let result;
   await editDatabase(databaseId, (data) => {
     const field = fieldById(data, fieldId);
-    if (!isChoiceField(field) && field?.type !== 'relation') throw new Error('A propriedade foi removida.');
+    if (!isChoiceField(field) && field?.type !== 'relation') throw new Error(t('A propriedade foi removida.'));
     const record = data.records.find(({ id }) => id === recordId);
-    if (!record) throw new Error('Este registro foi removido.');
+    if (!record) throw new Error(t('Este registro foi removido.'));
     const name = create ? addChoice(field, id) : id;
     const before = rawValue(record, field);
     if (field.type === 'select') {

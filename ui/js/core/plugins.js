@@ -1,6 +1,7 @@
 // Extensões do workspace são dados. O app fornece todos os comportamentos.
 import { api } from './api.js';
 import { bus } from './bus.js';
+import { t } from '../i18n.js';
 import { h } from './util.js';
 import * as reg from './registry.js';
 import { ws } from './workspace.js';
@@ -30,11 +31,11 @@ function clockDefinition(id, name) {
 }
 
 export function registerLegacyPluginCards() {
-  reg.registerCardType({ ...clockDefinition('clock', 'Relógio'), plugin: 'core' });
+  reg.registerCardType({ ...clockDefinition('clock', t('Relógio')), plugin: 'core' });
 }
 
 function readManifest(source) {
-  if (new TextEncoder().encode(source).length > MAX_MANIFEST) throw new Error('O manifesto excede 8 KiB.');
+  if (new TextEncoder().encode(source).length > MAX_MANIFEST) throw new Error(t('O manifesto excede 8 KiB.'));
   const data = JSON.parse(source);
   if (!data || typeof data !== 'object' || Array.isArray(data)
     || Object.keys(data).some((key) => !manifestKeys.has(key))
@@ -46,7 +47,7 @@ function readManifest(source) {
     || !['clock', 'label'].includes(data.template)
     || (data.template === 'clock' ? data.text !== undefined
       : typeof data.text !== 'string' || !data.text.trim() || data.text.length > 500)) {
-    throw new Error('Manifesto de extensão inválido.');
+    throw new Error(t('Manifesto de extensão inválido.'));
   }
   return data;
 }
@@ -79,14 +80,14 @@ export async function loadPlugins() {
         if (await api.stat(dir + '/plugin.js')) out.push({ ...info, status: 'legacy' });
         continue;
       }
-      if (stat.is_dir || stat.size > MAX_MANIFEST) throw new Error('O manifesto deve ser um arquivo de até 8 KiB.');
+      if (stat.is_dir || stat.size > MAX_MANIFEST) throw new Error(t('O manifesto deve ser um arquivo de até 8 KiB.'));
       const manifest = readManifest(await api.readText(file));
       if (root !== ws.root) return;
       Object.assign(info, { name: manifest.name, version: manifest.version, description: manifest.description });
       info.status = manifest.enabled === false ? 'disabled' : 'ok';
       if (info.status === 'ok') registerExtension(id, manifest);
     } catch (error) {
-      info.error = error instanceof SyntaxError ? 'JSON inválido.' : String(error.message || error);
+      info.error = error instanceof SyntaxError ? t('JSON inválido.') : String(error.message || error);
     }
     out.push(info);
   }

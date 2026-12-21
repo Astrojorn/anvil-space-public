@@ -5,6 +5,7 @@
 import { blockSearch } from './block-search.js';
 import { mediaPath, mediaReferences } from './media.js';
 import { isSyncedPath } from './groups.js';
+import { t } from '../i18n.js';
 import { fileToBase64 } from './util.js';
 
 const tauriInvoke = window.__TAURI__?.core?.invoke || window.__TAURI__?.invoke || null;
@@ -133,7 +134,7 @@ function browserApi() {
 
   const norm = (p) => {
     const parts = String(p).replace(/\\/g, '/').split('/').filter((s) => s && s !== '.');
-    if (String(p).startsWith('/') || parts.includes('..') || parts.some((s) => s.includes(':'))) throw new Error(`caminho inválido: ${p}`);
+    if (String(p).startsWith('/') || parts.includes('..') || parts.some((s) => s.includes(':'))) throw new Error(t('caminho inválido: {path}', { path: p }));
     return parts.join('/');
   };
   const parentOf = (p) => p.split('/').slice(0, -1).join('/');
@@ -144,7 +145,7 @@ function browserApi() {
       if (!fsMap[cur]) fsMap[cur] = { t: 'dir', m: Date.now() };
     }
   };
-  const notFound = (p) => new Error(`não encontrado: ${p}`);
+  const notFound = (p) => new Error(t('não encontrado: {path}', { path: p }));
   const storedSize = ({ c = '', b }) => b
     ? Math.floor(c.length * 3 / 4) - (c.endsWith('==') ? 2 : Number(c.endsWith('=')))
     : c.length;
@@ -152,7 +153,7 @@ function browserApi() {
   const api = {
     kind: 'browser',
     async graph() { return null; },
-    async fetchBookmark() { throw new Error('Use o app desktop do Anvil Space para carregar a prévia.'); },
+    async fetchBookmark() { throw new Error(t('Use o app desktop do Anvil Space para carregar a prévia.')); },
     async defaultWorkspace() { return 'Tela (navegador)'; },
     async wsOpen() { return { root: 'Tela (navegador)', name: 'Anvil Space' }; },
     async readText(path) {
@@ -160,7 +161,7 @@ function browserApi() {
       if (f?.t !== 'file') throw notFound(path);
       return f.b ? new TextDecoder().decode(Uint8Array.from(atob(f.c), (c) => c.charCodeAt(0))) : f.c || '';
     },
-    async writeText(path, content) { const p = norm(path); if (!p) throw new Error('caminho inválido'); ensureDirs(parentOf(p)); fsMap[p] = { t: 'file', c: content, m: Date.now() }; persist(); },
+    async writeText(path, content) { const p = norm(path); if (!p) throw new Error(t('caminho inválido')); ensureDirs(parentOf(p)); fsMap[p] = { t: 'file', c: content, m: Date.now() }; persist(); },
     writeTabSession: (content) => api.writeText('.tela-session.json', content),
     async appendText(path, content) { const p = norm(path); ensureDirs(parentOf(p)); const f = fsMap[p]; fsMap[p] = { t: 'file', c: (f?.c || '') + content, m: Date.now() }; persist(); },
     async readB64(path) { const p = norm(path); const f = fsMap[p]; if (!f) throw notFound(path); return f.c || ''; },
@@ -180,13 +181,13 @@ function browserApi() {
     },
     async removeFile(path) {
       const key = norm(path);
-      if (fsMap[key]?.t === 'dir') throw new Error('O caminho é um diretório.');
+      if (fsMap[key]?.t === 'dir') throw new Error(t('O caminho é um diretório.'));
       delete fsMap[key];
       persist();
     },
     async putMedia(blob, extension, expected) {
       if (blob instanceof Uint8Array) blob = new Blob([blob]);
-      if (!/^[a-z0-9]{1,8}$/.test(extension)) throw new Error('Extensão inválida.');
+      if (!/^[a-z0-9]{1,8}$/.test(extension)) throw new Error(t('Extensão inválida.'));
       const binary = await fileToBase64(blob);
       let digest;
       if (crypto.subtle) digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
@@ -197,7 +198,7 @@ function browserApi() {
         digest = crypto.getRandomValues(new Uint8Array(32));
       }
       const reference = `media:${[...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('')}.${extension}`;
-      if (expected && expected !== reference) throw new Error('Uma mídia do código chegou corrompida.');
+      if (expected && expected !== reference) throw new Error(t('Uma mídia do código chegou corrompida.'));
       const path = mediaPath(reference);
       if (!fsMap[path]) await api.writeB64(path, binary);
       return reference;
@@ -258,14 +259,14 @@ function browserApi() {
     async mkdir(path) { ensureDirs(norm(path)); persist(); },
     async trash(path) {
       const p = norm(path);
-      if (!p) throw new Error('caminho inválido');
+      if (!p) throw new Error(t('caminho inválido'));
       let dest = `.trash/${Date.now()}-${p.split('/').pop()}`;
       while (await api.stat(dest)) dest += '-2';
       await api.rename(p, dest);
       return dest;
     },
     async purgeTrash(path) {
-      if (!/^\.trash\/(?!\.{1,2}$)[^/\\:\0]+$/.test(path)) throw new Error('caminho inválido');
+      if (!/^\.trash\/(?!\.{1,2}$)[^/\\:\0]+$/.test(path)) throw new Error(t('caminho inválido'));
       for (const key of Object.keys(fsMap)) {
         if (key === path || key.startsWith(`${path}/`)) delete fsMap[key];
       }
@@ -273,9 +274,9 @@ function browserApi() {
     },
     async rename(from, to) {
       const a = norm(from), b = norm(to);
-      if (!a || !b || b.startsWith(`${a}/`)) throw new Error('caminho inválido');
+      if (!a || !b || b.startsWith(`${a}/`)) throw new Error(t('caminho inválido'));
       if (!await api.stat(a)) throw notFound(from);
-      if (await api.stat(b)) throw new Error(`já existe: ${to}`);
+      if (await api.stat(b)) throw new Error(t('já existe: {path}', { path: to }));
       ensureDirs(parentOf(b));
       for (const k of Object.keys(fsMap)) {
         if (k === a || k.startsWith(`${a}/`)) { fsMap[b + k.slice(a.length)] = fsMap[k]; delete fsMap[k]; }

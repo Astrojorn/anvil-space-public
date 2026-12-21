@@ -35,7 +35,7 @@ async function workspaceImages() {
     }
   }
   const format = (ref) => ref.split('.').at(-1).toUpperCase();
-  return [...images.values()].map((image) => ({ ...image, label: image.name || `Imagem ${format(image.ref)}` }))
+  return [...images.values()].map((image) => ({ ...image, label: image.name || t('Imagem {format}', { format: format(image.ref) }) }))
     .sort((a, b) => Number(b.current) - Number(a.current) || a.label.localeCompare(b.label, 'pt-BR'));
 }
 
@@ -56,7 +56,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
     let closed = false;
     let selection = null;
     let libraryRequested = false;
-    const dialog = modal({ title: quoteIcon ? 'Ícone do Quote Block' : framed ? t('Adicionar imagem com moldura') : t('Adicionar imagem'),
+    const dialog = modal({ title: quoteIcon ? t('Ícone do Quote Block') : framed ? t('Adicionar imagem com moldura') : t('Adicionar imagem'),
       wide: !quoteIcon, trapFocus: true, className: quoteIcon ? 'image-gallery quote-icon-gallery' : 'image-gallery', onClose() {
       closed = true;
       clearPreviews();
@@ -64,13 +64,13 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
       resolve(selection);
     } });
     const finish = (value) => { selection = value; dialog.close(); };
-    const search = h('input', { type: 'search', class: 'field', placeholder: 'Buscar no acervo…', 'aria-label': t('Buscar imagens') });
+    const search = h('input', { type: 'search', class: 'field', placeholder: t('Buscar no acervo…'), 'aria-label': t('Buscar imagens') });
     const file = h('input', { type: 'file', accept: 'image/*,.jxl', multiple: !quoteIcon, hidden: true, onChange: () => {
       if (file.files.length) acceptFiles([...file.files]);
       file.value = '';
     } });
-    const list = h('div', { class: 'image-gallery-grid', role: 'group', 'aria-label': 'Imagens do workspace' });
-    const message = h('p', { class: 'image-gallery-message', role: 'status' }, 'Carregando imagens…');
+    const list = h('div', { class: 'image-gallery-grid', role: 'group', 'aria-label': t('Imagens do workspace') });
+    const message = h('p', { class: 'image-gallery-message', role: 'status' }, t('Carregando imagens…'));
     const controls = h('div', { class: 'image-gallery-pagination' });
     const content = h('div', { class: 'image-gallery-content' }, list, message);
     const thumbnailJobs = new WeakMap();
@@ -82,14 +82,14 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
       }
     }, { root: content, rootMargin: '80px' });
     const uploadStatus = h('p', { class: 'small err image-upload-status', role: 'status' });
-    function acceptFiles(incoming, error = 'Escolha um arquivo de imagem válido.') {
+    function acceptFiles(incoming, error = t('Escolha um arquivo de imagem válido.')) {
       const files = incoming.filter(W.isImageFile);
       if (files.length) finish({ files: quoteIcon ? files.slice(0, 1) : files });
       else uploadStatus.textContent = error;
     }
     const dropZone = h('button', {
       type: 'button', class: quoteIcon ? 'quote-upload-zone' : 'image-drop-zone',
-      'aria-label': 'Escolher imagem', 'aria-describedby': 'image-drop-help',
+      'aria-label': t('Escolher imagem'), 'aria-describedby': 'image-drop-help',
       onClick: () => file.click(),
       onDragover(event) {
         if (!event.dataTransfer?.types.includes('Files')) return;
@@ -102,12 +102,12 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
         event.preventDefault();
         event.stopPropagation();
         dropZone.classList.remove('drag-over');
-        acceptFiles([...(event.dataTransfer?.files || [])], 'Arraste um arquivo de imagem.');
+        acceptFiles([...(event.dataTransfer?.files || [])], t('Arraste um arquivo de imagem.'));
       },
     }, h('span', { class: 'image-drop-icon', 'aria-hidden': 'true', html: icon('share', 22) }),
-    h('strong', {}, quoteIcon ? 'Escolher imagem' : 'Cole ou arraste uma imagem para cá'),
+    h('strong', {}, quoteIcon ? t('Escolher imagem') : t('Cole ou arraste uma imagem para cá')),
     h('span', { id: 'image-drop-help', class: 'image-drop-help' },
-      h('kbd', {}, 'Ctrl+V'), quoteIcon ? ' para colar uma imagem' : ' para colar · ou escolha no acervo abaixo'));
+      h('kbd', {}, 'Ctrl+V'), quoteIcon ? t(' para colar uma imagem') : t(' para colar · ou escolha no acervo abaixo')));
     dialog.el.addEventListener('paste', (event) => {
       const files = W.clipboardImages(event.clipboardData);
       if (!files.length) return;
@@ -118,9 +118,9 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
     if (quoteIcon) {
       const picker = createEmojiPicker((emoji) => finish({ emoji }), quoteIcon.emoji);
       const sources = [
-        { id: 'emojis', label: 'Emojis', content: [picker.view] },
-        { id: 'library', label: 'Biblioteca', content: [search, content, controls] },
-        { id: 'upload', label: 'Upload', content: [dropZone, file, uploadStatus] },
+        { id: 'emojis', label: t('Emojis'), content: [picker.view] },
+        { id: 'library', label: t('Biblioteca'), content: [search, content, controls] },
+        { id: 'upload', label: t('Upload'), content: [dropZone, file, uploadStatus] },
       ];
       const panels = sources.map(({ id, content }) => h('div', {
         id: `quote-panel-${id}`, class: 'image-gallery-panel', role: 'tabpanel', 'aria-labelledby': `quote-tab-${id}`,
@@ -137,7 +137,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
         });
         if (sources[index].id === 'library') loadLibrary();
       }
-      const modes = h('div', { class: 'board-icon-modes', role: 'tablist', 'aria-label': 'Tipo de ícone',
+      const modes = h('div', { class: 'board-icon-modes', role: 'tablist', 'aria-label': t('Tipo de ícone'),
         onKeydown: (event) => {
           const current = tabs.indexOf(event.target);
           if (current < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -150,7 +150,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
         },
       }, tabs);
       const clear = quoteIcon.hasIcon && h('button', { type: 'button', class: 'board-icon-remove',
-        onClick: () => finish({ clear: true }) }, 'Remover ícone');
+        onClick: () => finish({ clear: true }) }, t('Remover ícone'));
       dialog.body.append(h('div', { class: 'quote-icon-modes' }, modes, clear), ...panels);
       showPanel(0);
       picker.focus();
@@ -189,7 +189,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
       const filtered = entries.filter(({ label, title }) => normalizePageName(`${label} ${title}`).includes(term));
       const total = Math.ceil(filtered.length / PAGE_SIZE);
       message.hidden = !!filtered.length;
-      message.textContent = entries.length ? 'Nenhuma imagem corresponde à busca.' : 'Ainda não há imagens no workspace.';
+      message.textContent = entries.length ? t('Nenhuma imagem corresponde à busca.') : t('Ainda não há imagens no workspace.');
       list.replaceChildren(...filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((image) => {
         const thumbnail = h('img', { alt: '', loading: 'lazy', draggable: 'false',
           onLoad: () => { thumbnail.dataset.ready = ''; }, onError: () => { delete thumbnail.dataset.ready; } });
@@ -205,7 +205,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
         render();
         controls.querySelector('button:not(:disabled)')?.focus();
       } }, label);
-      controls.replaceChildren(step(-1, 'Anterior', !page), h('span', {}, `${page + 1} de ${total}`), step(1, 'Próxima', page + 1 >= total));
+      controls.replaceChildren(step(-1, t('Anterior'), !page), h('span', {}, t('{page} de {total}', { page: page + 1, total })), step(1, t('Próxima'), page + 1 >= total));
     }
     search.addEventListener('input', () => { page = 0; render(); });
     function loadLibrary() {
@@ -216,7 +216,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
         entries = images;
         render();
       }).catch(() => {
-        if (!closed) message.textContent = 'Não foi possível abrir a biblioteca. Você pode enviar uma imagem.';
+        if (!closed) message.textContent = t('Não foi possível abrir a biblioteca. Você pode enviar uma imagem.');
       });
     }
   });

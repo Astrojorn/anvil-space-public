@@ -73,13 +73,13 @@ async function iconFile(file) {
   canvas.getContext('2d').drawImage(bitmap, (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, 64, 64);
   bitmap.close();
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('Não foi possível converter essa imagem.');
+  if (!blob) throw new Error(t('Não foi possível converter essa imagem.'));
   return new File([blob], 'icone-do-board.png', { type: 'image/png' });
 }
 
 export function editBoardIcon(tab, anchor) {
   openIconPicker({
-    title: 'Ícone do Space', target: tab,
+    title: t('Ícone do Space'), target: tab,
     onSave: (choice) => W.setBoardIcon(tab.path, choice),
     onClose() {
       const focus = anchor.isConnected ? anchor : document.querySelector('#board-tabs [aria-selected="true"]');
@@ -90,7 +90,7 @@ export function editBoardIcon(tab, anchor) {
 
 export function openIconPicker({ title, target, fallback, onSave, onClose }) {
   const dialog = modal({ title, className: 'board-icon-editor', trapFocus: true, onClose });
-  const picker = h('input', { type: 'file', hidden: true, accept: IMAGE_TYPES, 'aria-label': 'Arquivo de ícone' });
+  const picker = h('input', { type: 'file', hidden: true, accept: IMAGE_TYPES, 'aria-label': t('Arquivo de ícone') });
   const status = h('p', { class: 'small', role: 'status' });
   let saving = false;
 
@@ -106,7 +106,7 @@ export function openIconPicker({ title, target, fallback, onSave, onClose }) {
       if (choice.emoji) rememberEmoji(choice.emoji);
       dialog.close();
     } catch (error) {
-      status.textContent = `Não foi possível salvar o ícone. ${error.message || error}`;
+      status.textContent = t('Não foi possível salvar o ícone. {error}', { error: error.message || error });
       status.className = 'small err';
     } finally { saving = false; }
   }
@@ -120,10 +120,10 @@ export function openIconPicker({ title, target, fallback, onSave, onClose }) {
   const panels = [
     h('div', { id: 'board-icon-emojis', role: 'tabpanel', 'aria-labelledby': 'board-icon-emoji-tab' }, emojiPicker.view),
     h('div', { id: 'board-icon-imagem', role: 'tabpanel', 'aria-labelledby': 'board-icon-image-tab', hidden: true },
-      h('div', { class: 'board-image-picker' }, upload, h('span', { class: 'muted small' }, 'PNG, JPG, WebP ou GIF'), picker)),
+      h('div', { class: 'board-image-picker' }, upload, h('span', { class: 'muted small' }, t('PNG, JPG, WebP ou GIF')), picker)),
   ];
   const modes = [
-    h('button', { id: 'board-icon-emoji-tab', role: 'tab', 'aria-controls': panels[0].id, onClick: () => selectMode(0) }, 'Emojis'),
+    h('button', { id: 'board-icon-emoji-tab', role: 'tab', 'aria-controls': panels[0].id, onClick: () => selectMode(0) }, t('Emojis')),
     h('button', { id: 'board-icon-image-tab', role: 'tab', 'aria-controls': panels[1].id, onClick: () => selectMode(1) }, t('Imagem')),
   ];
   function selectMode(index) {
@@ -133,7 +133,7 @@ export function openIconPicker({ title, target, fallback, onSave, onClose }) {
       panels[i].hidden = i !== index;
     });
   }
-  const modeBar = h('div', { class: 'board-icon-modes', role: 'tablist', 'aria-label': 'Tipo de ícone', onKeydown: (event) => {
+  const modeBar = h('div', { class: 'board-icon-modes', role: 'tablist', 'aria-label': t('Tipo de ícone'), onKeydown: (event) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - modes.indexOf(event.target);
     if (!modes[index]) return;
@@ -144,7 +144,7 @@ export function openIconPicker({ title, target, fallback, onSave, onClose }) {
   selectMode(0);
   dialog.body.append(
     h('div', { class: 'board-icon-editor-title' }, boardIconGlyph(target, fallback), h('span', { class: 'board-icon-target' }, target.title),
-      target.icon ? h('button', { class: 'board-icon-remove', onClick: () => save({}) }, 'Remover ícone') : null),
+      target.icon ? h('button', { class: 'board-icon-remove', onClick: () => save({}) }, t('Remover ícone')) : null),
     modeBar, ...panels,
     status,
   );

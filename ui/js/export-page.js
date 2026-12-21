@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { api } from './core/api.js';
 import { readDatabase } from './core/database-model.js';
 import { newBoard, parseBoard, serializeBoard, serializeWorkspace } from './core/format.js';
@@ -18,7 +19,7 @@ export async function pagePackageEntries(path, { portable = false, signal, maxEn
     if (entries.has(name)) return;
     totalText += entry.text?.length || 0;
     if (entries.size >= maxEntries || totalText > maxText) {
-      throw new Error('O código é grande demais. Use a exportação em ZIP.');
+      throw new Error(t('O código é grande demais. Use a exportação em ZIP.'));
     }
     entries.set(name, { name, ...entry });
   }
@@ -102,7 +103,7 @@ export async function pagePackageEntries(path, { portable = false, signal, maxEn
   if (!portable) {
     for (let i = 0; i < path.length; i++) {
       const parent = path.slice(0, i);
-      const name = await W.readBoardInfo(parent).then((info) => info.title).catch(() => 'Meu canvas');
+      const name = await W.readBoardInfo(parent).then((info) => info.title).catch(() => t('Meu canvas'));
       text(W.boardFile(parent), serializeBoard(newBoard(name)));
     }
     text('workspace.md', serializeWorkspace({ ...W.ws.settings, name: title }));

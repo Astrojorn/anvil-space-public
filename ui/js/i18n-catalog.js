@@ -288,10 +288,7 @@ Copiar captura|Copy capture|Copiar captura|Copier la capture|复制截图|Ско
 Copiar imagem WebP|Copy WebP image|Copiar imagen WebP|Copier l’image WebP|复制 WebP 图像|Скопировать изображение WebP
 Exportar página como WebP|Export page as WebP|Exportar página como WebP|Exporter la page en WebP|将页面导出为 WebP|Экспортировать страницу в WebP
 Tags e estrelas|Tags and stars|Etiquetas y estrellas|Étiquettes et étoiles|标签和星级|Теги и звёзды
-Exportar página como PNG|Export page as PNG|Copiar captura|Copy capture|Copiar captura|Copier la capture|复制截图|Скопировать снимок
-Copiar imagem WebP|Copy WebP image|Copiar imagen WebP|Copier l’image WebP|复制 WebP 图像|Скопировать изображение WebP
-Exportar página como WebP|Export page as WebP|Exportar página como WebP|Exporter la page en WebP|将页面导出为 WebP|Экспортировать страницу в WebP
-Exportar página como PNG|Exporter la page en PNG|导出页面为 PNG|Экспортировать страницу в PNG
+Exportar página como PNG|Export page as PNG|Exportar página como PNG|Exporter la page en PNG|导出页面为 PNG|Экспортировать страницу в PNG
 Exportar página com mídias (.zip)|Export page with media (.zip)|Exportar página con multimedia (.zip)|Exporter la page avec ses médias (.zip)|导出页面及媒体（.zip）|Экспортировать страницу с медиа (.zip)
 Compartilhar página por código|Share page as a code|Compartir página por código|Partager la page par code|使用代码分享页面|Поделиться страницей кодом
 Importar página por código|Import page from a code|Importar página por código|Importer la page par code|从代码导入页面|Импортировать страницу по коду
@@ -361,7 +358,1021 @@ Restaurar|Restore|Restaurar|Restaurer|恢复|Восстановить
 Excluir definitivamente|Delete permanently|Eliminar definitivamente|Supprimer définitivement|永久删除|Удалить навсегда
 Fim|End|Final|Fin|末尾|Конец
 Ir ao fim|Go to end|Ir al final|Aller à la fin|转到末尾|Перейти в конец
-Ir ao início|Go to top|Ir al inicio|Aller au début|转到开头|Перейти в начало`.split('\n').map((row) => {
+Ir ao início|Go to top|Ir al inicio|Aller au début|转到开头|Перейти в начало
+Não foi possível salvar o estilo.|Could not save the style.||||
+Exclua um estilo para criar outro|Delete a style to create another one||||
+Nome do estilo|Style name||||
+Seletor de cor — {label}|Color picker — {label}||||
+Escolha um nome que ainda não esteja em uso.|Choose a name that is not already in use.||||
+Digite um nome.|Enter a name.||||
+Backup e restauração|Backup and restore||||
+Disponível no Anvil Space desktop.|Available in the Anvil Space desktop app.||||
+Remover destino|Remove destination||||
+Destino removido da lista.|Destination removed from the list.||||
+Nenhum destino configurado.|No destinations configured.||||
+Nenhuma execução registrada.|No backups have run yet.||||
+Salve o workspace antes do backup.|Save the workspace before backing up.||||
+Preparando backup do workspace…|Preparing workspace backup…||||
+Enviando backup para a nuvem…|Uploading backup to the cloud…||||
+Gravando as cópias do backup…|Writing backup copies…||||
+{ok} de {total} destinos concluídos.|{ok} of {total} destinations completed.||||
+Restaurando em um novo workspace…|Restoring to a new workspace…||||
+Restauração cancelada.|Restore cancelled.||||
+Workspace restaurado.|Workspace restored.||||
+Abrir workspace restaurado|Open restored workspace||||
+Adicionar pasta|Add folder||||
+Destinos atualizados.|Destinations updated.||||
+Fazer backup agora|Back up now||||
+Restaurar backup ZIP|Restore ZIP backup||||
+URL assinada HTTPS|Signed HTTPS URL||||
+Pelo menos 12 caracteres|At least 12 characters||||
+Informe a URL assinada e uma senha com pelo menos 12 caracteres.|Enter the signed URL and a password of at least 12 characters.||||
+Adicione discos, pendrives ou pastas sincronizadas pelo Google Drive, OneDrive, Dropbox e outros serviços.|Add drives, USB sticks, or folders synced with Google Drive, OneDrive, Dropbox, and other services.||||
+Cloudflare R2 criptografado|Encrypted Cloudflare R2||||
+Use uma URL PUT para enviar ou uma URL GET para restaurar. Guarde a senha de cada backup fora do app.|Use a PUT URL to upload or a GET URL to restore. Keep each backup password outside the app.||||
+URL assinada do objeto|Signed object URL||||
+Senha do backup|Backup password||||
+Criar as cópias locais também|Create local copies too||||
+Enviar para R2|Upload to R2||||
+Restaurar do R2|Restore from R2||||
+Histórico de backups|Backup history||||
+Integração MCP|MCP integration||||
+Leitura e edição|Read and edit||||
+Somente leitura|Read only||||
+Bloqueado|Blocked||||
+Configuração copiada.|Configuration copied.||||
+Copiar configuração Codex|Copy Codex configuration||||
+Copiar configuração Claude / Gemini|Copy Claude / Gemini configuration||||
+Permissão MCP atualizada.|MCP permission updated.||||
+Conecte o workspace aberto a clientes MCP. O servidor usa a pasta deste workspace.|Connect the open workspace to MCP clients. The server uses this workspace folder.||||
+Acesso MCP neste workspace|MCP access in this workspace||||
+A permissão se aplica também a conexões MCP já abertas.|The permission also applies to MCP connections that are already open.||||
+Incluir permissão de edição na configuração copiada|Include edit permission in the copied configuration||||
+Desconhecido|Unknown||||
+Tipo "{type}" não disponível|Type "{type}" is unavailable||||
+Selecionar ou mover {label}|Select or move {label}||||
+Selecionar {label}|Select {label}||||
+Erro ao exibir card ({type}): {error}|Error displaying card ({type}): {error}||||
+Destrave os objetos antes de apagá-los.|Unlock the objects before deleting them.||||
+Movido para a lixeira.|Moved to trash.||||
+{count} objetos movidos para a lixeira.|{count} objects moved to trash.||||
+Referência copiada.|Reference copied.||||
+Destrave os objetos antes de recortá-los.|Unlock the objects before cutting them.||||
+Recortado. Cole na página de destino.|Cut. Paste it on the destination page.||||
+A página de origem não está disponível.|The source page is unavailable.||||
+Colado na página.|Pasted onto the page.||||
+Ícone do site atualizado.|Site icon updated.||||
+O site não forneceu um ícone disponível.|The site did not provide an available icon.||||
+A área de transferência não aceita imagens neste ambiente.|The clipboard does not accept images in this environment.||||
+Imagem copiada.|Image copied.||||
+Não foi possível copiar a imagem.|Could not copy the image.||||
+Desagrupar blocos|Ungroup blocks||||
+Agrupar blocos|Group blocks||||
+Conectar blocos|Connect blocks||||
+Desconectar blocos|Disconnect blocks||||
+Gerar referência sincronizada|Create synced reference||||
+Criar bloco sincronizado|Create synced block||||
+Criar grupo sincronizado|Create synced group||||
+Copiar referência|Copy reference||||
+Desfazer sincronização|Remove synchronization||||
+Atualizar ícone do site|Refresh site icon||||
+Copiar card|Copy card||||
+Colar na página|Paste onto page||||
+Mover para a lixeira|Move to trash||||
+Apagar|Delete||||
+Barra de seleção|Selection bar||||
+Preenchimento do retângulo|Rectangle fill||||
+Preenchimento|Fill||||
+Ponta de seta|Arrowhead||||
+Traçado moldável|Curved path||||
+Traçado moldável · Duplo clique para inserir um ponto|Curved path · Double-click to insert a point||||
+Suavizar curvas|Smooth curves||||
+Nível do título|Heading level||||
+Nível|Level||||
+Texto menor|Smaller text||||
+Texto maior|Larger text||||
+Alinhamento do texto|Text alignment||||
+Personalizar borda da página|Customize page border||||
+Borda de contraste|Contrast border||||
+Personalizar borda|Customize border||||
+Trazer para frente|Bring to front||||
+Duplicar (Ctrl+D)|Duplicate (Ctrl+D)||||
+Mais ações|More actions||||
+Apagar (Del)|Delete (Del)||||
+Cor personalizada|Custom color||||
+Cor do bloco|Block color||||
+Usar cor padrão|Use default color||||
+Borda da página|Page border||||
+Estilo|Style||||
+Não foi possível salvar a borda da página.|Could not save the page border.||||
+Aplicar|Apply||||
+Borda dos blocos|Block borders||||
+Não foi possível salvar a borda.|Could not save the border.||||
+Não foi possível ler a imagem.|Could not read the image.||||
+Não foi possível inserir a imagem: {error}|Could not insert the image: {error}||||
+Colar aqui|Paste here||||
+Este atalho aponta para a página atual.|This shortcut points to the current page.||||
+Copiado para a página.|Copied to the page.||||
+Movido para a página.|Moved to the page.||||
+Arraste de um bloco até outro para ligar o contexto.|Drag from one block to another to link context.||||
+Início da linha|Line start||||
+Fim da linha|Line end||||
+Ponto de curva {index}|Curve point {index}||||
+Arrastar · {label}|Drag · {label}||||
+{label} · Arrastar ou Delete para remover|{label} · Drag or press Delete to remove||||
+Referência de grupo sincronizado inválida.|Invalid synced group reference.||||
+Clique para marcar cada ponto. Enter ou duplo clique para concluir.|Click to place each point. Press Enter or double-click to finish.||||
+Remover ponto|Remove point||||
+A base de origem não está disponível.|The source database is unavailable.||||
+Adicionar tarefa abaixo|Add task below||||
+Abrir seletor de Spaces|Open Space picker||||
+Fechar aba atual|Close current tab||||
+Aba anterior|Previous tab||||
+Próxima aba|Next tab||||
+esquerda|left||||
+direita|right||||
+cima|up||||
+baixo|down||||
+Mover {direction}|Move {direction}||||
+Mover {direction} (grande)|Move {direction} (large)||||
+Não abriu "{root}" ({error}). Usando {fallback}.|Could not open "{root}" ({error}). Using {fallback}.||||
+Alarme sem título|Untitled alarm||||
+caminho inválido: {path}|invalid path: {path}||||
+não encontrado: {path}|not found: {path}||||
+Use o app desktop do Anvil Space para carregar a prévia.|Use the Anvil Space desktop app to load the preview.||||
+caminho inválido|invalid path||||
+O caminho é um diretório.|The path is a directory.||||
+Extensão inválida.|Invalid extension.||||
+Uma mídia do código chegou corrompida.|A media file in the code arrived corrupted.||||
+já existe: {path}|already exists: {path}||||
+Número|Number||||
+Caixa de seleção|Checkbox||||
+Seleção|Select||||
+Seleção múltipla|Multi-select||||
+Resumo|Rollup||||
+Mostrar valores|Show values||||
+Contar registros|Count records||||
+Somar|Sum||||
+Calcular média|Average||||
+Neutro|Neutral||||
+Contém|Contains||||
+É igual a|Equals||||
+É diferente de|Does not equal||||
+Maior que|Greater than||||
+Menor que|Less than||||
+Está vazio|Is empty||||
+Está preenchido|Is filled||||
+Galeria|Gallery||||
+Nova base de dados|New database||||
+O bloco foi removido ou movido. Abra a página novamente.|The block was removed or moved. Open the page again.||||
+O conteúdo deste bloco está inválido.|This block's content is invalid.||||
+Base de dados indisponível.|Database unavailable.||||
+Este registro foi removido.|This record was removed.||||
+A propriedade de seleção foi removida.|The select property was removed.||||
+A propriedade foi removida.|The property was removed.||||
+O site não liberou uma nova prévia. A prévia salva foi mantida.|The site did not allow a new preview. The saved preview was kept.||||
+Não foi possível atualizar a imagem. A prévia salva foi mantida.|Could not update the image. The saved preview was kept.||||
+Arquivo do objeto indisponível: {value}|Object file unavailable: {value}||||
+Selecione ao menos um objeto do canvas.|Select at least one object on the canvas.||||
+Selecione até 256 blocos para salvar um modelo.|Select up to 256 blocks to save a template.||||
+Escolha uma página fora do grupo sincronizado.|Choose a page outside the synced group.||||
+Destrave os objetos antes de movê-los para outra posição.|Unlock the objects before moving them to another position.||||
+Escolha um destino fora da página que está sendo movida.|Choose a destination outside the page being moved.||||
+Já existe um objeto com este ID na pasta de destino.|An object with this ID already exists in the destination folder.||||
+O conteúdo do modelo ultrapassa 2 MiB.|The template content exceeds 2 MiB.||||
+Crie o grupo sincronizado em um board do workspace.|Create the synced group in a workspace board.||||
+Selecione blocos compatíveis e destravados para sincronizar.|Select compatible, unlocked blocks to synchronize.||||
+Cole a referência em um board fora do grupo sincronizado.|Paste the reference into a board outside the synced group.||||
+Selecione um grupo sincronizado destravado.|Select an unlocked synced group.||||
+Contínua|Solid||||
+Dupla|Double||||
+Tracejada|Dashed||||
+Pontilhada|Dotted||||
+Âmbar|Amber||||
+Menta|Mint||||
+Índigo|Indigo||||
+Ardósia|Slate||||
+Relógio|Clock||||
+O manifesto excede 8 KiB.|The manifest exceeds 8 KiB.||||
+Manifesto de extensão inválido.|Invalid extension manifest.||||
+O manifesto deve ser um arquivo de até 8 KiB.|The manifest must be a file up to 8 KiB.||||
+JSON inválido.|Invalid JSON.||||
+Reabra o workspace para recuperar a operação de arquivos.|Reopen the workspace to recover the file operation.||||
+Operação desconhecida no diário de arquivos.|Unknown operation in the file journal.||||
+Os caminhos da operação interrompida precisam ser verificados: {from} e {to}|The paths of the interrupted operation must be checked: {from} and {to}||||
+Diário de arquivos inválido: {name}|Invalid file journal: {name}||||
+O arquivo já existe: {path}|The file already exists: {path}||||
+Não foi possível mover: {from}|Could not move: {from}||||
+Não foi possível criar arquivos duplicados.|Could not create duplicate files.||||
+Meu espaço de trabalho|My workspace||||
+Não foi possível recuperar os arquivos deste workspace. {error}|Could not recover the files in this workspace. {error}||||
+Meu canvas|My canvas||||
+Bem-vindo ao Anvil Space|Welcome to Anvil Space||||
+Tudo aqui é salvo em arquivos **.md** na pasta do workspace.|Everything here is saved in **.md** files in the workspace folder.||||
+- **Dois cliques** no vazio criam uma nota|- **Double-click** empty space to create a note||||
+- Barra à esquerda (ou **N T B I D F C P A**) cria cards|- The left toolbar (or **N T B I D F C P A**) creates cards||||
+- **Ctrl+K** busca · **Ctrl+Z** desfaz · **Ctrl+R** recarrega Anvil Mods|- **Ctrl+K** searches · **Ctrl+Z** undoes · **Ctrl+R** reloads Anvil Mods||||
+- Arraste o fundo com o **botão direito** para mover o canvas · **Ctrl+roda** dá zoom|- Drag the background with the **right button** to pan · **Ctrl+wheel** zooms||||
+- [ ] Experimente marcar esta tarefa|- [ ] Try checking off this task||||
+Aplique ou cancele a edição do grupo primeiro.|Apply or cancel the group edit first.||||
+Não foi possível salvar a página atual.|Could not save the current page.||||
+Conclua a operação atual antes de atualizar.|Finish the current operation before updating.||||
+Página indisponível.|Page unavailable.||||
+Página indisponível: {file}|Page unavailable: {file}||||
+Abra o editor por uma referência do grupo sincronizado.|Open the editor through a synced group reference.||||
+O grupo foi alterado fora do editor. Cancele e abra a edição novamente.|The group was changed outside the editor. Cancel and open the edit again.||||
+Não foi possível salvar o ícone no board.|Could not save the icon to the board.||||
+O conteúdo mudou em disco. Sua edição continua aberta.|The content changed on disk. Your edit is still open.||||
+O Space aberto mudou. Abra a renomeação novamente.|The open Space changed. Open the rename dialog again.||||
+O título do Space mudou em disco. Abra a renomeação novamente.|The Space title changed on disk. Open the rename dialog again.||||
+Não foi possível salvar a página.|Could not save the page.||||
+Crie páginas fora do editor de grupo.|Create pages outside the group editor.||||
+Crie documentos fora do editor de grupo.|Create documents outside the group editor.||||
+Referência de tópico inválida.|Invalid topic reference.||||
+Imagem indisponível.|Image unavailable.||||
+Salve a página antes de trocar o idioma.|Save the page before changing the language.||||
+Não foi possível converter essa imagem.|Could not convert this image.||||
+Ícone do Space|Space icon||||
+Arquivo de ícone|Icon file||||
+Não foi possível salvar o ícone. {error}|Could not save the icon. {error}||||
+PNG, JPG, WebP ou GIF|PNG, JPG, WebP, or GIF||||
+Tipo de ícone|Icon type||||
+Remover ícone|Remove icon||||
+Títulos do board|Board headings||||
+Sumário|Outline||||
+Título sem texto|Title without text||||
+Raiz do workspace|Workspace root||||
+Seta|Arrow||||
+Buscar página…|Search page…||||
+Buscar página|Search page||||
+Carregando páginas…|Loading pages…||||
+Mover para página|Move to page||||
+Movido para {path}.|Moved to {path}.||||
+Abrir página|Open page||||
+Página “{target}” não encontrada.|Page “{target}” not found.||||
+Buscar objetos…|Search objects…||||
+Buscar objetos|Search objects||||
+Tipo de objeto|Object type||||
+Atualizando…|Updating…||||
+Acervo do workspace|Workspace library||||
+Mover…|Move…||||
+{name} e mais {count}|{name} and {count} more||||
+Ver itens|View items||||
+Excluir definitivamente {label}|Delete {label} permanently||||
+Excluir definitivamente “{label}”? Esta ação é irreversível.|Permanently delete “{label}”? This action is irreversible.||||
+Restaurar {label}|Restore {label}||||
+Nenhum objeto encontrado.|No objects found.||||
+Este workspace ainda não tem objetos.|This workspace has no objects yet.||||
+A lixeira está vazia.|The trash is empty.||||
+{count} resultado|{count} result||||
+{count} resultados|{count} results||||
+Estado dos objetos|Object state||||
+Imagem {format}|Image {format}||||
+Ícone do Quote Block|Quote Block icon||||
+Buscar no acervo…|Search library…||||
+Imagens do workspace|Workspace images||||
+Carregando imagens…|Loading images…||||
+Escolha um arquivo de imagem válido.|Choose a valid image file.||||
+Escolher imagem|Choose image||||
+Arraste um arquivo de imagem.|Drag an image file.||||
+Cole ou arraste uma imagem para cá|Paste or drag an image here||||
+ para colar uma imagem| to paste an image||||
+ para colar · ou escolha no acervo abaixo| to paste · or choose from the library below||||
+Biblioteca|Library||||
+Nenhuma imagem corresponde à busca.|No image matches the search.||||
+Ainda não há imagens no workspace.|There are no images in the workspace yet.||||
+Anterior|Previous||||
+{page} de {total}|{page} of {total}||||
+Próxima|Next||||
+Não foi possível abrir a biblioteca. Você pode enviar uma imagem.|Could not open the library. You can upload an image.||||
+Tipo|Type||||
+Todos os tipos|All types||||
+Páginas e cards|Pages and cards||||
+Documentos|Documents||||
+Logs|Logs||||
+Outros arquivos|Other files||||
+Onde buscar|Where to search||||
+Todo o workspace|Entire workspace||||
+Página e subpáginas|Page and subpages||||
+Marcação|Markup||||
+Qualquer bloco|Any block||||
+# Tags|# Tags||||
+@ Menções|@ Mentions||||
+★ Estrelas|★ Stars||||
+Resultados da busca|Search results||||
+Mostrando 80 resultados. Refine a busca para ver outros.|Showing 80 results. Refine your search to see others.||||
+1 resultado|1 result||||
+Nada encontrado.|Nothing found.||||
+{path} · linha {line}|{path} · line {line}||||
+Não foi possível buscar. {error}|Could not search. {error}||||
+Buscando…|Searching…||||
+Digite para buscar ou use #, @ ou ★.|Type to search or use #, @, or ★.||||
+Backlinks|Backlinks||||
+Buscando menções…|Searching mentions…||||
+Menções à página|Page mentions||||
+1 origem|1 source||||
+{count} origens|{count} sources||||
+Nenhuma menção a esta página.|No mentions of this page.||||
+Card|Card||||
+Não foi possível buscar backlinks. {error}|Could not search backlinks. {error}||||
+Não foi possível iniciar o processamento do código da página.|Could not start processing the page code.||||
+Não foi possível ler o resultado do código da página.|Could not read the page code result.||||
+O caminho da página contém um nome incompatível com o compartilhamento.|The page path contains a name incompatible with sharing.||||
+O código é grande demais. Use a exportação em ZIP.|The code is too large. Use ZIP export.||||
+Gravando página…|Saving page…||||
+O workspace mudou durante a importação.|The workspace changed during import.||||
+O destino da página já existe. Tente importar novamente.|The page destination already exists. Try importing again.||||
+Rostos e emoções|Smileys & Emotion||||
+Pessoas e corpo|People & Body||||
+Animais e natureza|Animals & Nature||||
+Comida e bebida|Food & Drink||||
+Viagens e lugares|Travel & Places||||
+Atividades|Activities||||
+Objetos|Objects||||
+Símbolos|Symbols||||
+Bandeiras|Flags||||
+Tons de pele e cabelo|Skin tones and hair||||
+Catálogo indisponível.|Catalog unavailable.||||
+Buscar ou colar um emoji|Search or paste an emoji||||
+Buscar emojis|Search emojis||||
+Categorias de emojis|Emoji categories||||
+Nenhum emoji usado ainda.|No emojis used yet.||||
+O catálogo não abriu. Cole um emoji e pressione Enter.|The catalog did not open. Paste an emoji and press Enter.||||
+Carregando emojis…|Loading emojis…||||
+Resultados|Results||||
+Nenhum emoji encontrado.|No emoji found.||||
+Reduzir grafo|Zoom out graph||||
+Ampliar grafo|Zoom in graph||||
+Não foi possível abrir no grafo: {error}|Could not open in the graph: {error}||||
+Nenhuma página ou objeto encontrado.|No page or object found.||||
+{count} página|{count} page||||
+{count} páginas|{count} pages||||
+{count} objeto|{count} object||||
+{count} objetos|{count} objects||||
+{count} conexão|{count} connection||||
+{count} conexões|{count} connections||||
+Clique para aproximar · Dois cliques para abrir|Click to zoom · Double-click to open||||
+Carregando grafo…|Loading graph…||||
+Salve a página antes de atualizar o grafo.|Save the page before refreshing the graph.||||
+O grafo em Rust está disponível no app desktop.|The Rust graph is available in the desktop app.||||
+Nenhuma página encontrada no workspace.|No pages found in the workspace.||||
+Não foi possível carregar o grafo. {error}|Could not load the graph. {error}||||
+Não foi possível preparar o visual da página.|Could not prepare the page appearance.||||
+Abra uma página para exportar.|Open a page to export.||||
+Os objetos estão distantes demais para compor uma única imagem.|The objects are too far apart to compose a single image.||||
+Não foi possível gerar a imagem no formato escolhido.|Could not generate the image in the chosen format.||||
+Alarme|Alarm||||
+Ícone do alarme|Alarm icon||||
+Alterar ícone do alarme|Change alarm icon||||
+Adicionar ícone ao alarme|Add icon to alarm||||
+Lembrete|Reminder||||
+Sem título|Untitled||||
+Definir data ou hora|Set date or time||||
+Ex. Revisar o planejamento|E.g. Review the plan||||
+Data|Date||||
+Hora|Time||||
+Alarme com som|Alarm with sound||||
+Lembrete silencioso|Silent reminder||||
+O aviso dispara no início do dia escolhido.|The alert fires at the start of the chosen day.||||
+O aviso dispara uma vez na próxima ocorrência da hora escolhida.|The alert fires once at the next occurrence of the chosen time.||||
+Sem agendamento.|No schedule.||||
+Confira a data e a hora informadas.|Check the date and time entered.||||
+Usar data|Use date||||
+Usar hora|Use time||||
+Não foi possível reproduzir este áudio.|Could not play this audio.||||
+Arquivo|File||||
+Formato de áudio incompatível.|Incompatible audio format.||||
+Escolha um áudio de até 24 MiB com conteúdo.|Choose an audio file up to 24 MiB with content.||||
+Microfone {number}|Microphone {number}||||
+A gravação está indisponível nesta janela.|Recording is unavailable in this window.||||
+A gravação ultrapassou 24 MiB.|Recording exceeded 24 MiB.||||
+Não foi possível gravar pelo microfone.|Could not record from the microphone.||||
+Gravando…|Recording…||||
+Origem do áudio|Audio source||||
+Renomear áudio|Rename audio||||
+Áudio indisponível|Audio unavailable||||
+Banner|Banner||||
+Reposicionar imagem do banner|Reposition banner image||||
+Carregando banner…|Loading banner…||||
+Não foi possível carregar a imagem do banner|Could not load the banner image||||
+Endereço do bookmark|Bookmark address||||
+Título automático|Automatic title||||
+Título do bookmark|Bookmark title||||
+O site não disponibilizou os metadados da página.|The site did not provide page metadata.||||
+Prévia limitada|Limited preview||||
+Editar link e título|Edit link and title||||
+Informe um endereço HTTP ou HTTPS válido.|Enter a valid HTTP or HTTPS address.||||
+Não foi possível salvar o bookmark.|Could not save the bookmark.||||
+Offline. O link continua disponível.|Offline. The link is still available.||||
+A prévia aguarda o salvamento do link.|The preview is waiting for the link to be saved.||||
+O site não disponibilizou uma prévia.|The site did not provide a preview.||||
+Buscando a prévia do site…|Fetching the site preview…||||
+Abrir no navegador · {url}|Open in browser · {url}||||
+Abra os blocos do grupo para carregar o bookmark.|Open the group blocks to load the bookmark.||||
+Clique para escrever|Click to write||||
+Concluir|Complete||||
+Nova tarefa|New task||||
+Descreva a tarefa|Describe the task||||
+Alterar ícone da página|Change page icon||||
+Ícone do atalho de Space|Space shortcut icon||||
+Não foi possível abrir o ícone: {error}|Could not open the icon: {error}||||
+Space sem nome|Unnamed Space||||
+Atalho para Space · dois cliques para abrir|Space shortcut · double-click to open||||
+{path}/ · dois cliques para abrir|{path}/ · double-click to open||||
+dois cliques para abrir|double-click to open||||
+Alterar ícone da página {title}|Change page icon: {title}||||
+Não foi possível criar a página: {error}|Could not create the page: {error}||||
+Não foi possível abrir: {error}|Could not open: {error}||||
+Título do quadro|Frame title||||
+Use uma cor como #5B8DEF ou #ABC.|Use a color such as #5B8DEF or #ABC.||||
+Estrelas|Stars||||
+Tag ou menção|Tag or mention||||
+Cor HEX|HEX color||||
+Pequeno|Small||||
+Médio|Medium||||
+Grande|Large||||
+Tamanho do bloco de código|Code block size||||
+Copiar todo o código|Copy all code||||
+Código copiado.|Code copied.||||
+Não foi possível copiar o código.|Could not copy the code.||||
+Mova o bloco de código para abrir espaço para esse tamanho.|Move the code block to make room for this size.||||
+Editar código|Edit code||||
+do código|of code||||
+Clique para escrever código…|Click to write code…||||
+Linguagem do código…|Code language…||||
+Copiar seleção|Copy selection||||
+Texto simples|Plain text||||
+Linguagem do código|Code language||||
+Buscar linguagem…|Search language…||||
+Buscar linguagem|Search language||||
+Linguagens|Languages||||
+Nenhuma linguagem encontrada.|No languages found.||||
+Selecionar linguagem|Select language||||
+O workspace mudou.|The workspace changed.||||
+superior esquerdo|top left||||
+superior direito|top right||||
+inferior esquerdo|bottom left||||
+inferior direito|bottom right||||
+Imagem original|Original image||||
+Não foi possível abrir a imagem.|Could not open the image.||||
+Arraste para selecionar a área que quer manter. Ajuste pelos cantos ou use as setas com um canto em foco.|Drag to select the area to keep. Adjust using the corners or use the arrow keys with a corner focused.||||
+Ajustar canto {corner}|Adjust {corner} corner||||
+Imagem ampliada|Enlarged image||||
+Imagem não encontrada: {src}|Image not found: {src}||||
+1 estrela|1 star||||
+{count} estrelas|{count} stars||||
+Zerar avaliação|Clear rating||||
+Avaliação de 0 a 5|Rating from 0 to 5||||
+Mostrar todas as marcações|Show all tags and mentions||||
+Editar tag ou menção|Edit tag or mention||||
+Tag|Tag||||
+Menção|Mention||||
+Marcações do bloco|Block tags and mentions||||
+Adicionar marcação|Add tag or mention||||
+Adicionar menção|Add mention||||
+Adicionar tag|Add tag||||
+Salvar alteração|Save change||||
+Editar {value}|Edit {value}||||
+Remover {value}|Remove {value}||||
+# Tag ou @menção|# Tag or @mention||||
+Link|Link||||
+Adicionar bookmark|Add bookmark||||
+Adicionar link|Add link||||
+Inserir|Insert||||
+Insira um endereço HTTP ou HTTPS.|Enter an HTTP or HTTPS address.||||
+Insira um endereço válido.|Enter a valid address.||||
+Inserir no documento|Insert into document||||
+Adicionar bloco Tópicos|Add Topics block||||
+Buscar tópicos|Search topics||||
+Tópicos existentes|Existing topics||||
+Novos tópicos|New topics||||
+Criar tópico novo|Create new topic||||
+Carregando tópicos…|Loading topics…||||
+Tópico sem título|Untitled topic||||
+Nenhum tópico encontrado.|No topics found.||||
+Tamanho do bloco Tópicos|Topics block size||||
+Tamanho|Size||||
+Escrever novo tópico|Write new topic||||
+Selecionar ou mover o bloco Tópicos|Select or move Topics block||||
+Selecionar bloco Tópicos|Select Topics block||||
+dos tópicos|of topics||||
+Mova o bloco Tópicos para abrir espaço para esse tamanho.|Move the Topics block to make room for this size.||||
+Leitura|Read||||
+Tópicos indisponíveis|Topics unavailable||||
+Falha ao salvar|Failed to save||||
+Não foi possível salvar o documento. {error}|Could not save the document. {error}||||
+Expandir subtópicos|Expand subtopics||||
+Recolher subtópicos|Collapse subtopics||||
+Ações do tópico|Topic actions||||
+Clique para ver ações · Arraste para mover|Click to see actions · Drag to move||||
+Posição|Position||||
+Esquerda|Left||||
+Meio|Center||||
+Direita|Right||||
+Auto|Auto||||
+Usar marcador|Use bullet||||
+Usar número|Use number||||
+Remover destaque|Remove highlight||||
+Destacar tópico|Highlight topic||||
+Posição e tamanho|Position and size||||
+Mover para cima|Move up||||
+Mover para baixo|Move down||||
+Excluir tópico|Delete topic||||
+Concluir tópico|Complete topic||||
+Digite um tópico ou /|Type a topic or /||||
+Alterar imagem ou emoji|Change image or emoji||||
+Não foi possível salvar o ícone: {error}|Could not save the icon: {error}||||
+Escolha um arquivo de imagem.|Choose an image file.||||
+Grupo sincronizado|Synced group||||
+Editar blocos|Edit blocks||||
+Carregando blocos…|Loading blocks…||||
+Grupo vazio|Empty group||||
+Grupo sincronizado indisponível|Synced group unavailable||||
+Tabela editável|Editable table||||
+Editar linha {row}, coluna {column}|Edit row {row}, column {column}||||
+Editar célula|Edit cell||||
+Copiar célula|Copy cell||||
+Limpar célula|Clear cell||||
+Ações da linha…|Row actions…||||
+Ações da coluna…|Column actions…||||
+Recarregar app e plugins|Reload app and plugins||||
+Configurações (Ctrl+,)|Settings (Ctrl+,)||||
+{title} · Ações da página|{title} · Page actions||||
+Não foi possível abrir a página: {error}|Could not open the page: {error}||||
+Não foi possível fechar a aba: {error}|Could not close the tab: {error}||||
+Empilhar com|Stack with||||
+A página não está disponível.|The page is unavailable.||||
+Fechar aba|Close tab||||
+Mover aba para cima|Move tab up||||
+Mover aba para baixo|Move tab down||||
+Alterar ícone de {title}|Change icon for {title}||||
+{title}, {count} abas na pilha|{title}, {count} tabs in stack||||
+Guia fixada · Desafixar|Pinned guide · Unpin||||
+Desafixar guia {title}|Unpin guide {title}||||
+Fechar aba {title}|Close tab {title}||||
+Legenda de status|Status legend||||
+Status|Status||||
+Rascunho do grupo sincronizado|Synced group draft||||
+Salvando|Saving||||
+Pendente|Pending||||
+Erro ao salvar|Save error||||
+Sincronizando|Syncing||||
+Cinza|Gray||||
+Todas as alterações da página foram salvas.|All page changes have been saved.||||
+O app está gravando as alterações.|The app is writing the changes.||||
+A página tem alterações ainda não salvas.|The page has unsaved changes.||||
+O app tentou gravar as alterações e encontrou um erro.|The app tried to save changes and encountered an error.||||
+O app está fazendo backup ou transferindo dados da nuvem.|The app is backing up or transferring cloud data.||||
+Limpar mídia sem referências|Clean up unreferenced media||||
+{count} arquivo(s) sem referência removido(s).|{count} unreferenced file(s) removed.||||
+Nenhum arquivo sem referência.|No unreferenced files.||||
+Limpar|Clear||||
+Remove do acervo os arquivos sem vínculo com páginas, grupos, histórico ou lixeira.|Removes files from the library that are not linked to pages, groups, history, or trash.||||
+Grade do app|App grid||||
+Transparente|Transparent||||
+Abra a página que deseja capturar.|Open the page you want to capture.||||
+Salvar como…|Save as…||||
+Baixar {format}|Download {format}||||
+Preparando imagem…|Preparing image…||||
+A área de transferência não está disponível.|The clipboard is unavailable.||||
+Escolha onde salvar a imagem.|Choose where to save the image.||||
+{format} salvo.|{format} saved.||||
+Não foi possível exportar.|Could not export.||||
+Fundo|Background||||
+Preparando a página…|Preparing page…||||
+Código selecionado. Use Ctrl+C para copiar.|Code selected. Use Ctrl+C to copy.||||
+Não foi possível copiar. Use Baixar código para salvar o arquivo.|Could not copy. Use Download code to save the file.||||
+Copiar código|Copy code||||
+Baixar código|Download code||||
+Salve a página antes de compartilhar.|Save the page before sharing.||||
+Código pronto. Copie ou baixe o arquivo para importar a página no Anvil Space.|Code ready. Copy or download the file to import the page into Anvil Space.||||
+A página será criada dentro de “{title}”.|The page will be created inside “{title}”.||||
+Limpar código|Clear code||||
+O arquivo de código é grande demais.|The code file is too large.||||
+Código colado.|Code pasted.||||
+Arquivo do código|Code file||||
+Arquivo selecionado · {name}|File selected · {name}||||
+Carregar arquivo|Load file||||
+Validando código…|Validating code…||||
+Página importada.|Page imported.||||
+Importar página|Import page||||
+Salve a página antes de exportar.|Save the page before exporting.||||
+ZIP salvo.|ZIP saved.||||
+Não foi possível exportar: {error}|Could not export: {error}||||
+Nenhuma referência deste grupo está disponível nas páginas do workspace.|No reference to this group is available on workspace pages.||||
+somente leitura|read-only||||
+Pré-visualização|Preview||||
+Editando…|Editing…||||
+Salve o documento antes de abrir a página.|Save the document before opening the page.||||
+Seleção de texto em alto contraste|High-contrast text selection||||
+Mantém o trecho selecionado visível sobre fundos coloridos.|Keeps selected text visible over colored backgrounds.||||
+ativo|active||||
+desligado|disabled||||
+erro|error||||
+formato antigo · requer migração|legacy format · migration required||||
+Edição do grupo sincronizado|Synced group editing||||
+Editando grupo sincronizado|Editing synced group||||
+Seg|Mon||||
+Ter|Tue||||
+Qua|Wed||||
+Qui|Thu||||
+Sex|Fri||||
+Sáb|Sat||||
+Dom|Sun||||
+Ações por dia|Actions per day||||
+{start} a {end}|{start} to {end}||||
+Pico de {count} {unit}|Peak of {count} {unit}||||
+ação|action||||
+ações|actions||||
+Nenhuma ação|No actions||||
+Atividade nos últimos 21 dias|Activity in the last 21 days||||
+Histórico de atividade|Activity history||||
+Ano|Year||||
+Atividade em {year}|Activity in {year}||||
+Ações por mês|Actions per month||||
+{count} ação|{count} action||||
+{count} ações|{count} actions||||
+{count} dia ativo|{count} active day||||
+{count} dias ativos|{count} active days||||
+{actions} em {days}|{actions} in {days}||||
+Cada ação é uma abertura de página ou uma edição no canvas.|Each action is a page opening or a canvas edit.||||
+Calendário de atividade|Activity calendar||||
+Menos|Less||||
+MCP em atividade|MCP active||||
+Operação MCP falhou|MCP operation failed||||
+Operação MCP concluída|MCP operation completed||||
+Nenhuma atividade MCP neste workspace.|No MCP activity in this workspace.||||
+Histórico do MCP|MCP history||||
+Chamada {number} da sessão|Call {number} of the session||||
+No servidor {duration}{call}|On the server {duration}{call}||||
+Esperado {value}|Expected {value}||||
+Busca por “{query}”|Search for “{query}”||||
+{count} {unit}|{count} {unit}||||
+Primeiro resultado em {ms}|First result at {ms}||||
+Campos gravados|Saved fields||||
+Campos solicitados|Requested fields||||
+Gravação|Recording||||
+Ler Space|Read Space||||
+Listar Spaces|List Spaces||||
+Ler bloco|Read block||||
+Listar documentos|List documents||||
+Ler documento|Read document||||
+Exportar Space|Export Space||||
+Criar Space|Create Space||||
+Importar Space|Import Space||||
+Editar canvas|Edit canvas||||
+Consultar ferramentas|Inspect tools||||
+Ler dados do bloco|Read block data||||
+Criar bloco|Create block||||
+Criar Bookmark|Create Bookmark||||
+Editar bloco|Edit block||||
+Criar tópico|Create topic||||
+Editar documento|Edit document||||
+Exportar workspace|Export workspace||||
+Restaurar workspace|Restore workspace||||
+Em andamento|In progress||||
+Concluído|Completed||||
+Falhou|Failed||||
+Rejeitada|Rejected||||
+Interrompido|Interrupted||||
+conteúdo|content||||
+cor|color||||
+borda|border||||
+posição|position||||
+tamanho|size||||
+criar|create||||
+editar|edit||||
+inserir tópico|insert topic||||
+editar registros|edit records||||
+copiar formato|copy format||||
+distribuir|distribute||||
+agrupar|group||||
+desagrupar|ungroup||||
+remover do canvas|remove from canvas||||
+sincronizar|synchronize||||
+travar ou destravar|lock or unlock||||
+mover|move||||
+O Space mudou. Releia antes de editar.|The Space changed. Read it again before editing.||||
+Workspace em uso por outra gravação. Tente novamente.|Workspace is busy with another write. Try again.||||
+Acesso MCP bloqueado neste workspace.|MCP access is blocked in this workspace.||||
+A ferramenta devolveu um erro ao cliente.|The tool returned an error to the client.||||
+bloco|block||||
+blocos|blocks||||
+documento|document||||
+documentos|documents||||
+resultado|result||||
+resultados|results||||
+campo obrigatório|required field||||
+tipo inválido|invalid type||||
+fora do limite|out of range||||
+campo desconhecido|unknown field||||
+número|number||||
+inteiro|integer||||
+texto|text||||
+booleano|boolean||||
+objeto|object||||
+lista|list||||
+lista de 1 a 60 itens|list of 1 to 60 items||||
+campo da ferramenta|tool field||||
+Citação|Quote||||
+Código|Code||||
+Nenhuma página favoritada.|No favorite pages.||||
+Mover {title}|Move {title}||||
+Arraste ou use as setas para mover|Drag or use the arrow keys to move||||
+Favoritar|Favorite||||
+Não lida|Unread||||
+Próximos alarmes e lembretes|Upcoming alarms and reminders||||
+Marcar todas como lidas|Mark all as read||||
+Nenhuma notificação.|No notifications.||||
+Nenhum alarme ou lembrete agendado.|No alarms or reminders scheduled.||||
+Painel do workspace · {count} não lidas|Workspace panel · {count} unread||||
+Voltar ao painel do workspace|Back to workspace panel||||
+Ver atividade do MCP|View MCP activity||||
+Atividade MCP|MCP activity||||
+Desfavoritar página atual|Unfavorite current page||||
+Favoritar página atual|Favorite current page||||
+Nenhuma página visitada.|No visited pages.||||
+Favoritas|Favorites||||
+Últimos 21 dias|Last 21 days||||
+Ver heatmap|View heatmap||||
+Ver todas ({count})|View all ({count})||||
+Ver todas|View all||||
+Próximos alarmes|Upcoming alarms||||
+Ver todos|View all||||
+Canvas e zoom|Canvas and zoom||||
+Cancelar e voltar para Selecionar|Cancel and return to Select||||
+Mover o canvas|Move canvas||||
+Selecionar blocos com o retângulo|Select blocks with the rectangle||||
+Criar uma nota|Create a note||||
+Rolar na horizontal|Scroll horizontally||||
+Alternar entre a rolagem e o zoom da roda|Toggle between wheel scrolling and zoom||||
+Seleção e blocos|Selection and blocks||||
+Editar bloco selecionado|Edit selected block||||
+Recortar seleção|Cut selection||||
+Copiar seleção ou imagem|Copy selection or image||||
+Colar conteúdo|Paste content||||
+Adicionar ou remover um bloco da seleção|Add or remove a block from the selection||||
+Mover somente o bloco sob o cursor|Move only the block under the cursor||||
+Duplicar a seleção ao soltar|Duplicate selection on drop||||
+Mover a seleção sem grade ou encaixe|Move selection without grid or snapping||||
+Mover a seleção em meia grade|Move selection by half a grid step||||
+Mover a seleção em duas grades|Move selection by two grid steps||||
+Concluir linha moldável em desenho|Finish curved path while drawing||||
+Remover ponto da linha moldável|Remove point from curved path||||
+Edição de conteúdo|Content editing||||
+Editar link do texto selecionado|Edit link in selected text||||
+Focar barra de formatação|Focus formatting bar||||
+Inserir URL no texto selecionado ou imagem em Tópicos|Insert URL into selected text or image into Topics||||
+Continuar uma lista em Nota ou criar outro item em Tópicos|Continue a list in Note or create another item in Topics||||
+Quebrar linha no item de Tópicos|Break line in Topics item||||
+Aumentar ou reduzir o nível de um tópico|Increase or decrease topic level||||
+Abrir comandos do editor de Tópicos|Open Topics editor commands||||
+Buscar um Space para vincular|Search for a Space to link||||
+Concluir edição de um bloco de código|Finish editing a code block||||
+Inserir recuo ao editar código|Insert indentation while editing code||||
+Spaces e abas|Spaces and tabs||||
+Abrir o Space na guia atual se ela estiver solta e desafixada|Open the Space in the current tab if it is detached and unpinned||||
+Navegar com foco na barra de abas|Navigate with focus on the tab bar||||
+Fechar a aba em foco|Close focused tab||||
+Abrir a lista da pilha ou as ações da aba em foco|Open the stack list or actions for the focused tab||||
+Busca, grafo e configurações|Search, graph, and settings||||
+Buscar no workspace|Search workspace||||
+Percorrer e abrir resultados da busca|Browse and open search results||||
+Mudar o ponto em foco no grafo|Change focused point in graph||||
+Abrir o Space em foco no grafo|Open focused Space in graph||||
+Fechar configurações do grafo ou voltar para o canvas|Close graph settings or return to canvas||||
+Abrir configurações|Open settings||||
+Emojis|Emojis||||
+Imagem indisponível|Image unavailable||||
+Bookmark|Bookmark||||
+Button-mark|Button-mark||||
+Uma base de dados|A database||||
+Bases com uma propriedade|Databases with a property||||
+Origem da consulta|Query source||||
+Base de dados de origem|Source database||||
+Escolher base|Choose database||||
+Propriedade em comum|Shared property||||
+Escolher propriedade|Choose property||||
+Nome da consulta|Query name||||
+Usar nome da origem|Use source name||||
+Configurar consulta|Configure query||||
+Escolha a origem da consulta.|Choose the query source.||||
+Mostrar registros de|Show records from||||
+Crie uma base de dados pelo menu Mais do canvas para usá-la como origem.|Create a database from the canvas More menu to use it as a source.||||
+Reutilizar propriedade…|Reuse property…||||
+Esta base de dados está indisponível.|This database is unavailable.||||
+Propriedade existente|Existing property||||
+Nome da propriedade|Property name||||
+Base relacionada|Related database||||
+Propriedade de relação|Relation property||||
+Escolher relação|Choose relation||||
+Cálculo do resumo|Rollup calculation||||
+Propriedade a resumir|Property to roll up||||
+Opções|Options||||
+Relação|Relation||||
+Cálculo|Calculation||||
+Propriedade na base relacionada|Property in related database||||
+Remover propriedade|Remove property||||
+Remover “{name}” e seus valores desta base?|Remove “{name}” and its values from this database?||||
+Editar propriedade|Edit property||||
+Adicionar propriedade|Add property||||
+Escolha uma propriedade para reutilizar.|Choose a property to reuse.||||
+Digite o nome da propriedade.|Enter the property name.||||
+Escolha a base que receberá a relação.|Choose the database that will receive the relation.||||
+Escolha a relação e a propriedade usada no resumo.|Choose the relation and the property used in the rollup.||||
+Esta propriedade foi removida.|This property has been removed.||||
+Reutilizar propriedade|Reuse property||||
+Sem nome|Untitled||||
+Vincular registros|Link records||||
+Registro indisponível|Record unavailable||||
+Escolher opção|Choose option||||
+Este registro não está mais disponível.|This record is no longer available.||||
+Nome do registro|Record name||||
+Imagem do registro|Record image||||
+Remover imagem|Remove image||||
+Excluir registro|Delete record||||
+Excluir “{name}” desta base?|Delete “{name}” from this database?||||
+Registro|Record||||
+Digite o nome do registro.|Enter the record name.||||
+Trocar imagem|Change image||||
+Propriedades|Properties||||
+Registros que apontam para este|Records pointing to this one||||
+Marcada|Checked||||
+Desmarcada|Unchecked||||
+Valor do filtro|Filter value||||
+Valor|Value||||
+Visualização|View||||
+Nome da visualização|View name||||
+Agrupar quadro por|Group board by||||
+Agrupar por|Group by||||
+Todos os critérios|All criteria||||
+Qualquer critério|Any criterion||||
+Combinar filtros|Combine filters||||
+Propriedade do filtro|Filter property||||
+Condição do filtro|Filter condition||||
+Remover regra|Remove rule||||
+Propriedade da ordenação|Sort property||||
+Crescente|Ascending||||
+Decrescente|Descending||||
+Ordem|Order||||
+Configurar visualização|Configure view||||
+Adicionar filtro|Add filter||||
+Adicionar ordenação|Add sort||||
+Filtros|Filters||||
+Ordenação|Sorting||||
+Colunas visíveis|Visible columns||||
+Cor de {name}|Color of {name}||||
+Nova opção|New option||||
+Digite uma opção e pressione Enter|Type an option and press Enter||||
+Mudar cor de {name}|Change color of {name}||||
+Retirar opção {name}|Remove option {name}||||
+Adicionar opção|Add option||||
+Buscar ou criar opção|Search or create option||||
+Buscar registros relacionados|Search related records||||
+Buscar ou criar opção…|Search or create option…||||
+Buscar registro…|Search record…||||
+Registros|Records||||
+Limpar {name}|Clear {name}||||
+Abrir registro {name}|Open record {name}||||
+Criar “{name}”|Create “{name}”||||
+Digite para criar uma opção.|Type to create an option.||||
+Nenhum registro encontrado.|No records found.||||
+{field} · {record}|{field} · {record}||||
+{field} · {record}: {value}|{field} · {record}: {value}||||
+Abrir endereço de {name}|Open address for {name}||||
+Redimensionar coluna {field}|Resize column {field}||||
+Editar propriedade {field}|Edit property {field}||||
+Sem opção|No option||||
+Visualizações|Views||||
+Buscar registros…|Search records…||||
+Buscar registros|Search records||||
+dos registros|of records||||
+consulta de dados|database query||||
+base de dados|database||||
+Selecionar ou mover o bloco|Select or move block||||
+Selecionar bloco de {type}|Select {type} block||||
+Tamanho do bloco|Block size||||
+Expansão automática|Automatic expansion||||
+Erro: expansão automática em conflito com objetos.|Error: automatic expansion conflicts with objects.||||
+Mova o bloco de dados para abrir espaço para esse tamanho.|Move the database block to make room for this size.||||
+Voltar ao registro|Back to record||||
+Fechar painel|Close panel||||
+Nome da base de dados|Database name||||
+Configurar origem|Configure source||||
+Ordenar crescente|Sort ascending||||
+Ordenar decrescente|Sort descending||||
+Remover ordenação|Remove sort||||
+Ocultar propriedade|Hide property||||
+Abrir registro|Open record||||
+Renomear registro|Rename record||||
+Duplicar registro|Duplicate record||||
+Alternar caixa de seleção|Toggle checkbox||||
+Editar valor|Edit value||||
+Copiar valor|Copy value||||
+Limpar valor|Clear value||||
+Adicionar registro em|Add record in||||
+Nome do novo registro|New record name||||
+Adicionar registro|Add record||||
+Cancelar novo registro|Cancel new record||||
+A base de origem está indisponível.|The source database is unavailable.||||
+Nenhuma base usa a propriedade selecionada.|No database uses the selected property.||||
+Escolha a origem para mostrar registros.|Choose the source to show records.||||
+Nenhum registro corresponde à consulta.|No records match the query.||||
+Nenhum registro ainda.|No records yet.||||
+{start}–{end} de {total} registros|{start}–{end} of {total} records||||
+{count} registro|{count} record||||
+{count} registros|{count} records||||
+Página anterior|Previous page||||
+Próxima página|Next page||||
+Adicionar visualização|Add view||||
+Editar visualização|Edit view||||
+Excluir visualização|Delete view||||
+Este bloco contém dados inválidos. Confira o arquivo Markdown da página.|This block contains invalid data. Check the page Markdown file.||||
+Ir para a base de origem|Go to source database||||
+Renomear base de dados|Rename database||||
+Novo registro|New record||||
+Crie {item} numa página do workspace.|Create {item} on a workspace page.||||
+a base de dados|a database||||
+a consulta|a query||||
+OK|OK||||
+Upload|Upload||||
+{count} blocos|{count} blocks||||
+Coluna {number}|Column {number}||||
+Linha {number}|Row {number}||||
+Adicionar coluna|Add column||||
+Adicionar linha|Add row||||
+Cor da coluna|Column color||||
+Cor da linha|Row color||||
+Duplicar coluna|Duplicate column||||
+Duplicar linha|Duplicate row||||
+Excluir coluna|Delete column||||
+Excluir linha|Delete row||||
+Inserir coluna à direita|Insert column to the right||||
+Inserir coluna à esquerda|Insert column to the left||||
+Inserir linha abaixo|Insert row below||||
+Inserir linha acima|Insert row above||||
+Limpar coluna|Clear column||||
+Limpar linha|Clear row||||
+Mover ou editar coluna {number}|Move or edit column {number}||||
+Mover ou editar linha {number}|Move or edit row {number}||||
+Mover para a direita|Move right||||
+Mover para a esquerda|Move left||||
+Cor personalizada · {label}|Custom color · {label}||||
+Escolher cor personalizada · {label}|Choose custom color · {label}||||
+Negrito|Bold||||
+Itálico|Italic||||
+Alternar maiúsculas e minúsculas|Toggle case||||
+Editar link (Ctrl+K)|Edit link (Ctrl+K)||||
+Endereço do link|Link address||||
+Remover link|Remove link||||
+Use um endereço http, https ou mailto válido.|Use a valid http, https, or mailto address.||||
+Salvar link|Save link||||
+Título H3|H3 heading||||
+Formatação do texto|Text formatting||||
+Alinhamento da seleção|Selection alignment||||
+Alinhar à esquerda|Align left||||
+Centralizar|Center||||
+Alinhar à direita|Align right||||
+Formato da cor|Color format||||
+Cores predefinidas|Preset colors||||
+Cores recentes|Recent colors||||
+Sim|Yes||||
+Não|No||||
+Seta reta|Straight arrow||||
+Linha reta|Straight line||||
+Ligação de contexto|Context link||||
+Linha moldável|Curved path||||
+Área de transferência indisponível.|Clipboard unavailable.||||
+Não foi possível gerar o PNG.|Could not generate the PNG.||||
+O desktop não forneceu coordenadas válidas para o Universo 3D.|The desktop did not provide valid coordinates for the 3D Universe.||||
+bloco de tabela|table block||||
+bloco de código|code block||||
+Excluir conjunto|Delete set||||
+Restaurar conjunto|Restore set||||
+1 bloco|1 block||||
+Fonte|Font||||
+Marcar tarefa|Toggle task||||
+Objeto travado|Locked object||||
+Largura infinita|Infinite width||||
+Matiz|Hue||||
+Páginas para vincular|Pages to link||||
+Posição {label}|Position {label}||||
+Início {label}|Start {label}||||
+Fim {label}|End {label}||||
+Opaco|Opaque||||
+Semitransparente|Semitransparent||||
+Dê dois cliques para criar uma nota|Double-click to create a note||||
+ou use a barra à esquerda|or use the toolbar on the left||||
+Sumário do board|Board outline||||
+Imagens|Images||||
+Spaces|Spaces||||
+Espaços|Spaces||||
+Dimensões|Dimensions||||
+Tamanho do arquivo|File size||||
+Mídias|Media||||
+Arquivos|Files||||
+Pastas|Folders||||
+Escrita|Write||||`.split('\n').map((row) => {
   const [source, ...translations] = row.split('|');
   return [source, translations];
 }));

@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { clamp } from '../core/util.js';
 import { cropPixels, readImageCrop } from './image-crop.js';
 import { assetPoster } from './asset-poster.js';
@@ -101,7 +102,7 @@ function paletteSampler() {
 }
 
 export const banner = {
-  type: 'banner', label: 'Banner', icon: 'banner', size: { w: 288, h: 192 },
+  type: 'banner', label: t('Banner'), icon: 'banner', size: { w: 288, h: 192 },
   minSize: { w: 48, h: 48 }, maxSize: { h: 320 },
   mount(el, _, ctx) {
     const { h, icon } = ctx;
@@ -112,8 +113,8 @@ export const banner = {
     const motion = motionPreview(img, layout);
     const status = h('div', { class: 'banner-status' });
     const handle = h('button', {
-      type: 'button', class: 'banner-reframe', 'data-no-drag': '', 'aria-label': 'Reposicionar imagem do banner',
-      'aria-pressed': 'false', title: 'Reposicionar imagem do banner', html: icon('reframe', 16), hidden: true,
+      type: 'button', class: 'banner-reframe', 'data-no-drag': '', 'aria-label': t('Reposicionar imagem do banner'),
+      'aria-pressed': 'false', title: t('Reposicionar imagem do banner'), html: icon('reframe', 16), hidden: true,
     });
     el.append(imageWindow, status);
     if (!ctx.bannerReadOnly) el.append(handle);
@@ -267,14 +268,14 @@ export const banner = {
       const request = ++revision;
       clearImage();
       loadError = false;
-      status.textContent = src ? 'Carregando banner…' : 'Imagem indisponível';
+      status.textContent = src ? t('Carregando banner…') : t('Imagem indisponível');
       if (!src) return;
       poster.load(src);
       function failed() {
         if (request !== revision) return;
         clearImage();
         loadError = true;
-        status.textContent = 'Não foi possível carregar a imagem do banner';
+        status.textContent = t('Não foi possível carregar a imagem do banner');
       }
       try {
         const asset = acquired || await ctx.acquireBannerAsset(src);
@@ -315,7 +316,7 @@ export const banner = {
           if (turn !== revision) return;
           clearImage();
           loadError = true;
-          status.textContent = 'Não foi possível carregar a imagem do banner';
+          status.textContent = t('Não foi possível carregar a imagem do banner');
         }
       },
       destroy() { revision++; clearImage(); },

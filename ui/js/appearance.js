@@ -31,7 +31,7 @@ export function appearanceStyles() {
       return true;
     } catch (error) {
       Object.assign(W.ws.settings, previous);
-      toast('Não foi possível salvar o estilo. ' + (error.message || error), 'error');
+      toast(t('Não foi possível salvar o estilo.') + ' ' + (error.message || error), 'error');
       return false;
     } finally {
       busy = false;
@@ -79,7 +79,7 @@ export function appearanceStyles() {
     }, thumbnail(style), h('span', { class: 'style-name' }, style.name)));
     const create = h('button', {
       class: 'btn', type: 'button', disabled: custom.length >= maxCustomStyles,
-      title: custom.length >= maxCustomStyles ? 'Exclua um estilo para criar outro' : undefined,
+      title: custom.length >= maxCustomStyles ? t('Exclua um estilo para criar outro') : undefined,
       onClick: () => editStyle(active, false),
     }, h('span', { class: 'style-action-icon', html: icon('plus', 16), 'aria-hidden': 'true' }), t('Novo estilo'));
     const edit = active.id.startsWith('style-')
@@ -103,7 +103,7 @@ export function appearanceStyles() {
   }
 
   function editStyle(source, editing) {
-    const name = h('input', { class: 'field', required: true, maxlength: 48, placeholder: 'Nome do estilo',
+    const name = h('input', { class: 'field', required: true, maxlength: 48, placeholder: t('Nome do estilo'),
       value: editing ? source.name : '', onInput: () => name.setCustomValidity('') });
     const preview = thumbnail({ ...source, id: 'preview' });
     const draft = { id: editing ? source.id : uid('style').replace(/^style_/, 'style-'),
@@ -118,7 +118,7 @@ export function appearanceStyles() {
     const colorFields = (entries) => h('div', { class: 'style-fields' }, entries.map(([key, label]) => {
       const token = (surfaceColors.some(([role]) => role === key) ? '--' : '--c-') + key;
       const value = getComputedStyle(preview).getPropertyValue(token).trim();
-      const picker = h('input', { type: 'color', value, 'aria-label': 'Seletor de cor — ' + label });
+      const picker = h('input', { type: 'color', value, 'aria-label': t('Seletor de cor — {label}', { label }) });
       const hex = h('input', { class: 'field', required: true, pattern: '#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})',
         maxlength: 7, spellcheck: false, value, 'aria-label': label });
       fields.push([key, value, hex]);
@@ -160,7 +160,7 @@ export function appearanceStyles() {
       draft.name = name.value.trim();
       if (!draft.name || styleCatalog(W.ws.settings).some(({ id, name }) =>
         id !== draft.id && name.toLocaleLowerCase() === draft.name.toLocaleLowerCase())) {
-        name.setCustomValidity(draft.name ? 'Escolha um nome que ainda não esteja em uso.' : 'Digite um nome.');
+        name.setCustomValidity(draft.name ? t('Escolha um nome que ainda não esteja em uso.') : t('Digite um nome.'));
         name.reportValidity();
         return;
       }

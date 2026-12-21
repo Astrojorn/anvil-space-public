@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { t, interfaceLanguage } from './i18n.js';
 import { h, $, icon, nowParts, toast } from './core/util.js';
 import { bus } from './core/bus.js';
 import { checkExternalChange, readRecents, ws } from './core/workspace.js';
@@ -7,11 +7,12 @@ import { modal } from './dialogs.js';
 import { api } from './core/api.js';
 
 const recentDayCount = 21;
-const daysOfWeek = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
-const longDay = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' });
-const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
-const formatCount = new Intl.NumberFormat('pt-BR');
+const daysOfWeek = [t('Seg'), t('Ter'), t('Qua'), t('Qui'), t('Sex'), t('Sáb'), t('Dom')];
+const locale = interfaceLanguage();
+const monthLabel = new Intl.DateTimeFormat(locale, { month: 'short' });
+const longDay = new Intl.DateTimeFormat(locale, { dateStyle: 'long' });
+const shortDay = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' });
+const formatCount = new Intl.NumberFormat(locale);
 const glyph = (name, size = 16) => h('span', { class: 'activity-icon', html: icon(name, size), 'aria-hidden': 'true' });
 const blank = (text) => h('p', { class: 'activity-empty' }, text);
 
@@ -29,7 +30,7 @@ function heatLevel(count) {
 function activityDay(date, counts) {
   const key = nowParts(date).date;
   const count = counts[key] || 0;
-  const description = longDay.format(date) + ' · ' + formatCount.format(count) + (count === 1 ? ' ação' : ' ações');
+  const description = longDay.format(date) + ' · ' + t(count === 1 ? '{count} ação' : '{count} ações', { count: formatCount.format(count) });
   return { date, key, count, description };
 }
 
@@ -43,11 +44,13 @@ function recentDays(end, counts) {
     activityDay(calendarDate(end, i + 1 - recentDayCount), counts));
 }
 
-function activityTrend(periods, today, { title = 'Ações por dia', dateFormat = shortDay } = {}) {
+function activityTrend(periods, today, { title = t('Ações por dia'), dateFormat = shortDay } = {}) {
   const peak = Math.max(...periods.map(({ count }) => count));
   const startLabel = dateFormat.format(periods[0].date), endLabel = dateFormat.format(periods.at(-1).date);
-  const range = startLabel === endLabel ? startLabel : startLabel + ' a ' + endLabel;
-  const scaleLabel = peak ? 'Pico de ' + formatCount.format(peak) + (peak === 1 ? ' ação' : ' ações') : 'Nenhuma ação';
+  const range = startLabel === endLabel ? startLabel : t('{start} a {end}', { start: startLabel, end: endLabel });
+  const scaleLabel = peak
+    ? t('Pico de {count} {unit}', { count: formatCount.format(peak), unit: peak === 1 ? t('ação') : t('ações') })
+    : t('Nenhuma ação');
   const points = periods.map(({ count }, i) => [
     (i + .5) * 100 / periods.length, 92 - 84 * count / Math.max(1, peak),
   ]);
@@ -84,17 +87,17 @@ function recentHeat(counts) {
   const labels = days.slice(0, 7).map(({ date }) =>
     h('span', { class: 'activity-week-label', 'aria-hidden': 'true' }, daysOfWeek[(date.getDay() + 6) % 7]));
   return h('div', {},
-    h('div', { class: 'activity-week', role: 'group', 'aria-label': 'Atividade nos últimos 21 dias' },
+    h('div', { class: 'activity-week', role: 'group', 'aria-label': t('Atividade nos últimos 21 dias') },
       labels, days.map((day) => heatCell(day, today))),
     activityTrend(days, today));
 }
 
 function heatDialog(onClose) {
-  const dialog = modal({ title: 'Histórico de atividade', wide: true, trapFocus: true, onClose });
+  const dialog = modal({ title: t('Histórico de atividade'), wide: true, trapFocus: true, onClose });
   const now = new Date(), today = nowParts(now).date;
   const counts = activityState().days;
   const years = [...new Set([now.getFullYear(), ...Object.keys(counts).map((date) => Number(date.slice(0, 4)))])].sort((a, b) => b - a);
-  const select = h('select', { class: 'field activity-year', 'aria-label': 'Ano' },
+  const select = h('select', { class: 'field activity-year', 'aria-label': t('Ano') },
     years.map((year) => h('option', { value: year }, year)));
   const grid = h('div', { class: 'activity-calendar', role: 'group' });
   const totals = h('span', { class: 'muted', role: 'status' });
@@ -121,24 +124,25 @@ function heatDialog(onClose) {
       total += day.count;
       if (day.count) activeDays++;
     }
-    grid.setAttribute('aria-label', 'Atividade em ' + year);
+    grid.setAttribute('aria-label', t('Atividade em {year}', { year }));
     grid.replaceChildren(...children);
     const months = byMonth.map((count, month) => {
       const date = new Date(year, month, 1, 12);
       const key = nowParts(date).date.slice(0, 7);
-      const description = monthLabel.format(date) + ' · ' + formatCount.format(count) + (count === 1 ? ' ação' : ' ações');
+      const description = monthLabel.format(date) + ' · ' + t(count === 1 ? '{count} ação' : '{count} ações', { count: formatCount.format(count) });
       return { date, key, count, description };
     });
-    trend.replaceChildren(activityTrend(months, today.slice(0, 7), { title: 'Ações por mês', dateFormat: monthLabel }));
-    totals.textContent = total + (total === 1 ? ' ação em ' : ' ações em ') + activeDays +
-      (activeDays === 1 ? ' dia ativo' : ' dias ativos');
+    trend.replaceChildren(activityTrend(months, today.slice(0, 7), { title: t('Ações por mês'), dateFormat: monthLabel }));
+    const actions = t(total === 1 ? '{count} ação' : '{count} ações', { count: total });
+    const active = t(activeDays === 1 ? '{count} dia ativo' : '{count} dias ativos', { count: activeDays });
+    totals.textContent = t('{actions} em {days}', { actions, days: active });
   }
   select.addEventListener('change', render);
   dialog.body.append(
     h('div', { class: 'activity-dialog-head' }, select, totals),
-    h('p', { class: 'muted small' }, 'Cada ação é uma abertura de página ou uma edição no canvas.'),
-    h('div', { class: 'activity-calendar-scroll', tabindex: '0', 'aria-label': 'Calendário de atividade' }, grid),
-    h('div', { class: 'activity-legend' }, 'Menos',
+    h('p', { class: 'muted small' }, t('Cada ação é uma abertura de página ou uma edição no canvas.')),
+    h('div', { class: 'activity-calendar-scroll', tabindex: '0', 'aria-label': t('Calendário de atividade') }, grid),
+    h('div', { class: 'activity-legend' }, t('Menos'),
       [0, 1, 2, 3, 4].map((level) => h('span', { class: 'activity-heat-cell', dataset: { level }, 'aria-hidden': 'true' })), t('Mais')),
     trend);
   render();
@@ -163,7 +167,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
     restore_workspace: 'Restaurar workspace',
   };
   const mcpStates = { running: 'Em andamento', done: 'Concluído', error: 'Falhou', rejected: 'Rejeitada', interrupted: 'Interrompido' };
-  const mcpDuration = new Intl.NumberFormat('pt-BR', { style: 'unit', unit: 'millisecond', maximumFractionDigits: 2 });
+  const mcpDuration = new Intl.NumberFormat(interfaceLanguage(), { style: 'unit', unit: 'millisecond', maximumFractionDigits: 2 });
   const mcpTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'medium' });
   let pollTimer;
   let mcpMode = false, events = [], feedRoot, cursor, lastFullRead = 0, lastMutation, refreshPending = false;
@@ -175,7 +179,8 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
     mcpStatus.hidden = !active && !recent;
     const activeValue = String(active);
     if (dock.dataset.mcpActive !== activeValue) dock.dataset.mcpActive = activeValue;
-    const message = active ? 'MCP em atividade' : recent && ['error', 'rejected'].includes(latest.status) ? 'Operação MCP falhou' : 'Operação MCP concluída';
+    const message = active ? t('MCP em atividade')
+      : recent && ['error', 'rejected'].includes(latest.status) ? t('Operação MCP falhou') : t('Operação MCP concluída');
     if (!mcpStatus.hidden && mcpStatus.textContent !== message) mcpStatus.textContent = message;
   }
 
@@ -233,7 +238,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
   }
 
   function mcpRows() {
-    if (!events.length) return blank('Nenhuma atividade MCP neste workspace.');
+    if (!events.length) return blank(t('Nenhuma atividade MCP neste workspace.'));
     const fields = { content: 'conteúdo', color: 'cor', border: 'borda', position: 'posição', size: 'tamanho',
       create: 'criar', update: 'editar', topic: 'inserir tópico', records: 'editar registros',
       format: 'copiar formato', arrange: 'distribuir', group: 'agrupar', ungroup: 'desagrupar',
@@ -250,32 +255,34 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
       array: 'lista', 'array with 1 to 60 items': 'lista de 1 a 60 itens', 'known field': 'campo da ferramenta' };
     const blockTypes = { note: 'Nota', text: 'Texto', title: 'Título', todo: 'Tarefa', quote: 'Citação', code: 'Código',
       board: 'Space', 'image-frame': 'Imagem', bookmark: 'Bookmark', divider: 'Divisor' };
-    return h('ol', { class: 'mcp-timeline', 'aria-label': 'Histórico do MCP' },
+    return h('ol', { class: 'mcp-timeline', 'aria-label': t('Histórico do MCP') },
       events.slice().reverse().map((entry) => {
-        const path = entry.path ?? (typeof entry.space === 'string' ? entry.space || 'Meu canvas' : null);
-        const type = entry.blockType && (blockTypes[entry.blockType] || entry.blockType);
+        const path = entry.path ?? (typeof entry.space === 'string' ? entry.space || t('Meu canvas') : null);
+        const type = entry.blockType && (t(blockTypes[entry.blockType]) || entry.blockType);
         const details = [];
         if (Number.isFinite(entry.durationMs)) {
-          const call = Number.isInteger(entry.requestNumber) ? ' · Chamada ' + entry.requestNumber + ' da sessão' : '';
-          details.push('No servidor ' + mcpDuration.format(entry.durationMs) + call);
+          const call = Number.isInteger(entry.requestNumber)
+            ? ' · ' + t('Chamada {number} da sessão', { number: entry.requestNumber }) : '';
+          details.push(t('No servidor {duration}{call}', { duration: mcpDuration.format(entry.durationMs), call }));
         }
         if (entry.diagnostic?.field) {
           const { field, reason, expected } = entry.diagnostic;
-          details.push(field + ' · ' + (reasons[reason] || reason) + ' · Esperado ' + (types[expected] || expected));
+          details.push(field + ' · ' + t(reasons[reason] || reason) + ' · ' + t('Esperado {value}', { value: t(types[expected] || expected) }));
         }
-        if (failures[entry.failure]) details.push(failures[entry.failure]);
-        if (entry.query) details.push('Busca por “' + entry.query + '”');
+        if (failures[entry.failure]) details.push(t(failures[entry.failure]));
+        if (entry.query) details.push(t('Busca por “{query}”', { query: entry.query }));
         if (Number.isInteger(entry.count) && counts[entry.countKind]) {
-          details.push(entry.count + ' ' + counts[entry.countKind][entry.count === 1 ? 0 : 1]);
+          const unit = counts[entry.countKind][entry.count === 1 ? 0 : 1];
+          details.push(t('{count} {unit}', { count: entry.count, unit: t(unit) }));
         }
-        if (entry.firstHit) details.push('Primeiro resultado em ' + entry.firstHit);
+        if (entry.firstHit) details.push(t('Primeiro resultado em {ms}', { ms: entry.firstHit }));
         if (entry.fields?.length) {
-          const changed = entry.fields.map((field) => fields[field] || field).join(', ');
-          details.push((entry.status === 'done' ? 'Campos gravados' : 'Campos solicitados') + ' · ' + changed);
+          const changed = entry.fields.map((field) => fields[field] ? t(fields[field]) : field).join(', ');
+          details.push((entry.status === 'done' ? t('Campos gravados') : t('Campos solicitados')) + ' · ' + changed);
         }
         return h('li', { class: 'mcp-event' },
-          h('strong', {}, mcpActions[entry.tool] || entry.tool),
-          h('span', {}, (entry.write ? 'Gravação' : 'Leitura'), ' · ', mcpStates[entry.status], ' · ', entry.client || 'MCP'),
+          h('strong', {}, t(mcpActions[entry.tool] || entry.tool)),
+          h('span', {}, (entry.write ? t('Escrita') : t('Leitura')), ' · ', t(mcpStates[entry.status] || entry.status), ' · ', entry.client || 'MCP'),
           h('time', { datetime: new Date(entry.started).toISOString() }, mcpTime.format(entry.started)),
           entry.title && h('span', {}, entry.title),
           entry.target && h('span', {}, entry.target),
@@ -337,7 +344,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
   const focusHandle = () => handle.focus({ preventScroll: true });
   const displayPage = async (page, cardId) => {
     setOpen(false);
-    if (!page) { toast('A página de origem não está disponível.', 'error'); return; }
+    if (!page) { toast(t('A página de origem não está disponível.'), 'error'); return; }
     try { await openPage(page, cardId); }
     catch (error) { toast(error.message || String(error), 'error'); }
   };
@@ -420,7 +427,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
         if (drop) moveFavorite(id, drop.row.dataset.favoriteId, drop.after);
         render();
       },
-    }, pages.length ? pages.map((page) => pageRow(page, true, 'f', pages.length > 1)) : blank('Nenhuma página favoritada.'));
+    }, pages.length ? pages.map((page) => pageRow(page, true, 'f', pages.length > 1)) : blank(t('Nenhuma página favoritada.')));
   }
 
   function pageRow(page, favorite, group, reorder = false) {
@@ -442,8 +449,8 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
       }),
     },
       reorder && h('button', { type: 'button', class: 'activity-favorite-handle',
-        'aria-label': 'Mover ' + page.title, 'aria-keyshortcuts': 'ArrowUp ArrowDown',
-        title: 'Arraste ou use as setas para mover', dataset: { focus: 'move' + page.id }, html: icon('more', 15),
+        'aria-label': t('Mover {title}', { title: page.title }), 'aria-keyshortcuts': 'ArrowUp ArrowDown',
+        title: t('Arraste ou use as setas para mover'), dataset: { focus: 'move' + page.id }, html: icon('more', 15),
         onKeydown(event) {
           if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
           event.preventDefault();
@@ -458,7 +465,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
       glyph('board'), h('span', { class: 'activity-label' }, page.title)),
       h('button', { type: 'button', class: 'activity-icon-btn activity-star', 'aria-pressed': String(favorite),
         title: favorite ? t('Remover dos favoritos') : t('Favoritar página'),
-        'aria-label': (favorite ? 'Remover dos favoritos ' : 'Favoritar ') + page.title,
+        'aria-label': (favorite ? t('Remover dos favoritos') : t('Favoritar')) + ' ' + page.title,
         dataset: { focus: group + page.id }, html: icon('star', 16), onClick: () => toggleFavorite(page.id) }));
     return row;
   }
@@ -474,22 +481,22 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
       } },
     glyph(entry.audible ? 'bell' : 'clock'), h('span', { class: 'activity-label' },
       h('span', { class: 'activity-row-name' }, entry.label), detail),
-    notification && !entry.read && h('span', { class: 'activity-unread-dot', role: 'img', 'aria-label': 'Não lida' }));
+    notification && !entry.read && h('span', { class: 'activity-unread-dot', role: 'img', 'aria-label': t('Não lida') }));
   }
 
   function listDialog(kind) {
     setOpen(false);
     const notifications = kind === 'notifications';
     let unsubscribe;
-    const dialog = modal({ title: notifications ? t('Notificações') : 'Próximos alarmes e lembretes', trapFocus: true,
+    const dialog = modal({ title: notifications ? t('Notificações') : t('Próximos alarmes e lembretes'), trapFocus: true,
       onClose() { unsubscribe?.(); focusHandle(); } });
     const list = h('div', { class: 'activity-dialog-list' });
-    const mark = textButton('Marcar todas como lidas', () => readNotifications());
+    const mark = textButton(t('Marcar todas como lidas'), () => readNotifications());
     function renderList() {
       const items = notifications ? activityState().notifications : activityAlarms();
       mark.disabled = !items.some((entry) => !entry.read);
       list.replaceChildren(...(items.length ? items.map((entry) => alarmRow(entry, notifications, dialog.close)) :
-        [blank(notifications ? 'Nenhuma notificação.' : 'Nenhum alarme ou lembrete agendado.')]));
+        [blank(notifications ? t('Nenhuma notificação.') : t('Nenhum alarme ou lembrete agendado.'))]));
     }
     unsubscribe = bus.on('activity:changed', renderList);
     dialog.body.append(notifications ? mark : null, list);
@@ -503,7 +510,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
     const state = activityState();
     const unread = state.notifications.filter((entry) => !entry.read).length;
     dock.dataset.unread = String(unread > 0);
-    handle.title = unread ? 'Painel do workspace · ' + unread + ' não lidas' : 'Painel do workspace';
+    handle.title = unread ? t('Painel do workspace · {count} não lidas', { count: unread }) : t('Painel do workspace');
     if (!open || favoriteDrag) return;
     const favoriteScroll = $('.activity-page-list', panel)?.scrollTop || 0;
     const current = activityPage(ws.board?.id);
@@ -515,7 +522,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
     const focus = active && panel.contains(active) ? active.dataset.focus : null;
     const modeButton = api.mcpActivity && h('button', {
       type: 'button', class: 'activity-text-btn', dataset: { focus: 'mcp-mode' },
-      'aria-label': mcpMode ? 'Voltar ao painel do workspace' : 'Ver atividade do MCP',
+      'aria-label': mcpMode ? t('Voltar ao painel do workspace') : t('Ver atividade do MCP'),
       onClick() {
         mcpMode = !mcpMode;
         render();
@@ -525,7 +532,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
     if (workspacePicker) workspacePicker.hidden = mcpMode;
     if (mcpMode) {
       const heading = h('div', { class: 'activity-panel-head' },
-        h('h2', { id: 'activity-title' }, 'Atividade MCP'), modeButton);
+        h('h2', { id: 'activity-title' }, t('Atividade MCP')), modeButton);
       const previousHeading = $('.activity-panel-head', panel);
       if (previousHeading) previousHeading.replaceWith(heading);
       else panel.prepend(heading);
@@ -542,8 +549,9 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
           panel.querySelector('.activity-rename')?.focus({ preventScroll: true });
         } }),
       current && h('button', { type: 'button', class: 'activity-icon-btn activity-star',
-        'aria-pressed': String(currentStarred), title: currentStarred ? 'Desfavoritar página atual' : 'Favoritar página atual',
-        'aria-label': currentStarred ? 'Desfavoritar página atual' : 'Favoritar página atual',
+        'aria-pressed': String(currentStarred),
+        title: currentStarred ? t('Desfavoritar página atual') : t('Favoritar página atual'),
+        'aria-label': currentStarred ? t('Desfavoritar página atual') : t('Favoritar página atual'),
         dataset: { focus: 'current' }, html: icon('star', 18), onClick: () => toggleFavorite(current.id) }), modeButton);
     if (workspacePicker) {
       workspaceName.textContent = ws.settings.name;
@@ -552,15 +560,15 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
     const previousHeading = $('.activity-panel-head', panel);
     if (previousHeading) previousHeading.replaceWith(heading);
     else panel.prepend(heading);
-    sections.replaceChildren(section('Recentes', null, h('div', { class: 'activity-recent-list' },
+    sections.replaceChildren(section(t('Recentes'), null, h('div', { class: 'activity-recent-list' },
         recent.length ? recent.map((page) => pageRow(page, state.favorites.includes(page.id), 'r')) :
-          blank('Nenhuma página visitada.'))),
-      section('Favoritas', null, favoritesList(starred)),
-      section('Últimos 21 dias', textButton('Ver heatmap', () => { setOpen(false); heatDialog(focusHandle); }), recentHeat(state.days)),
-      section('Notificações', textButton(unread ? `Ver todas (${unread})` : 'Ver todas', () => listDialog('notifications')),
-        state.notifications.length ? state.notifications.slice(0, 2).map((item) => alarmRow(item, true)) : blank('Nenhuma notificação.')),
-      section('Próximos alarmes', alarms.length > 3 ? textButton('Ver todos', () => listDialog('alarms')) : null,
-        alarms.length ? alarms.slice(0, 3).map((item) => alarmRow(item)) : blank('Nenhum alarme ou lembrete agendado.')));
+          blank(t('Nenhuma página visitada.')))),
+      section(t('Favoritas'), null, favoritesList(starred)),
+      section(t('Últimos 21 dias'), textButton(t('Ver heatmap'), () => { setOpen(false); heatDialog(focusHandle); }), recentHeat(state.days)),
+      section(t('Notificações'), textButton(unread ? t('Ver todas ({count})', { count: unread }) : t('Ver todas'), () => listDialog('notifications')),
+        state.notifications.length ? state.notifications.slice(0, 2).map((item) => alarmRow(item, true)) : blank(t('Nenhuma notificação.'))),
+      section(t('Próximos alarmes'), alarms.length > 3 ? textButton(t('Ver todos'), () => listDialog('alarms')) : null,
+        alarms.length ? alarms.slice(0, 3).map((item) => alarmRow(item)) : blank(t('Nenhum alarme ou lembrete agendado.'))));
     $('.activity-page-list', panel).scrollTop = favoriteScroll;
     if (focus && !$('.modal-back')) {
       const target = [...panel.querySelectorAll('[data-focus]')].find((element) => element.dataset.focus === focus);

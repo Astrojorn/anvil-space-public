@@ -33,7 +33,7 @@ function deadline(day, clock) {
 }
 
 export const alarmCard = {
-  type: 'alarm', label: 'Alarme', icon: 'bell', size: { w: 310, h: 116 }, minSize: { w: 190, h: 102 },
+  type: 'alarm', label: t('Alarme'), icon: 'bell', size: { w: 310, h: 116 }, minSize: { w: 190, h: 102 },
   mount(host, _, ctx) {
     const { h } = ctx;
     let shownIcon, down, choosing = false;
@@ -67,7 +67,7 @@ export const alarmCard = {
       if (!card || !ctx.isActive() || ctx.readOnly || choosing) return;
       choosing = true;
       openIconPicker({
-        title: 'Ícone do alarme', fallback: 'bell',
+        title: t('Ícone do alarme'), fallback: 'bell',
         target: { path: ctx.boardPath, title: card.body || t('Alarme ou lembrete'), icon: alarmIcon(card) },
         onClose() {
           choosing = false;
@@ -95,14 +95,14 @@ export const alarmCard = {
           shownIcon = iconKey;
           iconButton.replaceChildren(boardIconGlyph({ path: ctx.boardPath, icon }, 'bell'));
         }
-        iconButton.title = icon ? 'Alterar ícone do alarme' : 'Adicionar ícone ao alarme';
+        iconButton.title = icon ? t('Alterar ícone do alarme') : t('Adicionar ícone ao alarme');
         iconButton.setAttribute('aria-label', iconButton.title);
         iconButton.disabled = Boolean(ctx.readOnly);
-        label.textContent = card.props.alarmMode === 'reminder' ? 'Lembrete' : 'Alarme';
-        title.textContent = card.body || 'Sem título';
+        label.textContent = card.props.alarmMode === 'reminder' ? t('Lembrete') : t('Alarme');
+        title.textContent = card.body || t('Sem título');
         const at = alarmDate(card);
         const { day, clock } = alarmFields(card);
-        time.textContent = !Number.isFinite(at) ? 'Definir data ou hora' :
+        time.textContent = !Number.isFinite(at) ? t('Definir data ou hora') :
           (!day && clock ? clock : dateLabel(at, !clock));
         time.disabled = Boolean(ctx.readOnly);
       },
@@ -114,16 +114,16 @@ export const alarmCard = {
           ctrl.editing = false;
           time.focus({ preventScroll: true });
         } });
-        const field = h('input', { class: 'field', value: card.body, maxlength: 120, placeholder: 'Ex. Revisar o planejamento' });
+        const field = h('input', { class: 'field', value: card.body, maxlength: 120, placeholder: t('Ex. Revisar o planejamento') });
         const scheduled = alarmDate(card);
         const original = alarmFields(card);
         const fresh = !Number.isFinite(scheduled) && card.props.alarmSchedule !== 'none';
         const useDay = h('input', { type: 'checkbox', checked: fresh || Boolean(original.day) });
         const useClock = h('input', { type: 'checkbox', checked: fresh || Boolean(original.clock) });
-        const day = h('input', { class: 'field', type: 'date', value: original.day || nowParts().date, 'aria-label': 'Data' });
-        const clock = h('input', { class: 'field', type: 'time', value: original.clock, 'aria-label': 'Hora' });
-        const mode = h('select', { class: 'field' }, h('option', { value: 'alarm' }, 'Alarme com som'),
-          h('option', { value: 'reminder' }, 'Lembrete silencioso'));
+        const day = h('input', { class: 'field', type: 'date', value: original.day || nowParts().date, 'aria-label': t('Data') });
+        const clock = h('input', { class: 'field', type: 'time', value: original.clock, 'aria-label': t('Hora') });
+        const mode = h('select', { class: 'field' }, h('option', { value: 'alarm' }, t('Alarme com som')),
+          h('option', { value: 'reminder' }, t('Lembrete silencioso')));
         mode.value = card.props.alarmMode === 'reminder' ? 'reminder' : 'alarm';
         const hint = h('p', { class: 'muted small alarm-schedule-hint', role: 'status' });
         function updateSchedule() {
@@ -131,9 +131,9 @@ export const alarmCard = {
           day.disabled = !useDay.checked;
           clock.required = useClock.checked;
           clock.disabled = !useClock.checked;
-          hint.textContent = useDay.checked && !useClock.checked ? 'O aviso dispara no início do dia escolhido.' :
-            !useDay.checked && useClock.checked ? 'O aviso dispara uma vez na próxima ocorrência da hora escolhida.' :
-            !useDay.checked && !useClock.checked ? 'Sem agendamento.' : '';
+          hint.textContent = useDay.checked && !useClock.checked ? t('O aviso dispara no início do dia escolhido.') :
+            !useDay.checked && useClock.checked ? t('O aviso dispara uma vez na próxima ocorrência da hora escolhida.') :
+            !useDay.checked && !useClock.checked ? t('Sem agendamento.') : '';
         }
         useDay.addEventListener('change', updateSchedule);
         useClock.addEventListener('change', updateSchedule);
@@ -145,7 +145,7 @@ export const alarmCard = {
           const nextClock = useClock.checked ? clock.value : '';
           const unchanged = original.day === nextDay && original.clock === nextClock && Number.isFinite(scheduled);
           const value = unchanged ? card.props.alarmAt : deadline(nextDay, nextClock);
-          if (!value && (nextDay || nextClock)) { hint.textContent = 'Confira a data e a hora informadas.'; return; }
+          if (!value && (nextDay || nextClock)) { hint.textContent = t('Confira a data e a hora informadas.'); return; }
           ctx.setBody(field.value.trim());
           ctx.setProp('alarmMode', mode.value);
           ctx.setProp('alarmAt', value);
@@ -158,9 +158,9 @@ export const alarmCard = {
         } },
         h('label', {}, t('Título'), field),
         h('div', { class: 'alarm-schedule' },
-          h('div', {}, h('label', { class: 'alarm-toggle' }, useDay, 'Usar data'), day),
-          h('div', {}, h('label', { class: 'alarm-toggle' }, useClock, 'Usar hora'), clock)),
-        hint, h('label', {}, 'Tipo', mode),
+          h('div', {}, h('label', { class: 'alarm-toggle' }, useDay, t('Usar data')), day),
+          h('div', {}, h('label', { class: 'alarm-toggle' }, useClock, t('Usar hora')), clock)),
+        hint, h('label', {}, t('Tipo'), mode),
         h('div', { class: 'modal-actions' },
           h('button', { type: 'button', class: 'btn', onClick: dialog.close }, t('Cancelar')),
           h('button', { type: 'submit', class: 'btn primary' }, t('Salvar'))));

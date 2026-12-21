@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { api } from '../core/api.js';
 import { inlineUrl } from '../core/inline-format.js';
 import { mediaPath } from '../core/media.js';
@@ -10,15 +11,15 @@ const imageLine = (alt, ref) => '![' + label(alt) + '](' + ref + ')';
 const linkLine = (text, url) => '[' + label(text) + '](' + url + ')';
 
 export const outlineCommands = [
-  { id: 'link', label: 'Link', icon: 'link' },
-  { id: 'bookmark', label: 'Bookmark', icon: 'bookmark', alias: 'favorito prévia preview' },
-  { id: 'image', label: 'Imagem', icon: 'image', alias: 'foto galeria upload' },
-  { id: 'code', label: 'Bloco de código', icon: 'code', alias: 'code codeblock codigo' },
+  { id: 'link', label: t('Link'), icon: 'link' },
+  { id: 'bookmark', label: t('Bookmark'), icon: 'bookmark', alias: 'favorito prévia preview' },
+  { id: 'image', label: t('Imagem'), icon: 'image', alias: 'foto galeria upload' },
+  { id: 'code', label: t('Bloco de código'), icon: 'code', alias: 'code codeblock codigo' },
 ];
 
 export async function outlineImageFiles(files, workspace) {
   const lines = [];
-  for (const file of files) lines.push(imageLine(file.name || 'Imagem', await workspace.saveAsset(file)));
+  for (const file of files) lines.push(imageLine(file.name || t('Imagem'), await workspace.saveAsset(file)));
   return lines;
 }
 
@@ -26,17 +27,17 @@ export async function createOutlineContent(command, workspace) {
   if (command === 'code') return ['~~~\n\n~~~'];
   if (command === 'image') {
     const choice = await openImageGallery();
-    if (choice?.image) return [imageLine(choice.image.name || 'Imagem', await galleryMedia(choice.image))];
+    if (choice?.image) return [imageLine(choice.image.name || t('Imagem'), await galleryMedia(choice.image))];
     if (!choice?.files) return [];
     const images = choice.files.filter(workspace.isImageFile);
-    if (!images.length) throw new Error('Escolha um arquivo de imagem válido.');
+    if (!images.length) throw new Error(t('Escolha um arquivo de imagem válido.'));
     return outlineImageFiles(images, workspace);
   }
   const bookmark = command === 'bookmark';
-  const value = await askText(bookmark ? 'Adicionar bookmark' : 'Adicionar link', { placeholder: 'https://…', okLabel: 'Inserir' });
+  const value = await askText(bookmark ? t('Adicionar bookmark') : t('Adicionar link'), { placeholder: 'https://…', okLabel: t('Inserir') });
   if (!value) return [];
   const url = inlineUrl(value, true);
-  if (!url || (bookmark && !/^https?:/.test(url))) throw new Error('Insira um endereço ' + (bookmark ? 'HTTP ou HTTPS.' : 'válido.'));
+  if (!url || (bookmark && !/^https?:/.test(url))) throw new Error(bookmark ? t('Insira um endereço HTTP ou HTTPS.') : t('Insira um endereço válido.'));
   const domain = new URL(url).hostname || url;
   if (!bookmark) return [linkLine(value === url ? domain : value, url)];
 
@@ -72,10 +73,10 @@ export const isOutlineMedia = (text) => Boolean(parseImage(text) || parseBookmar
 export function renderOutlineMedia(text, ctx, leaseFor, onReady) {
   const own = parseImage(text);
   const showImage = (image, decorative = false) => {
-    const el = h('img', { class: 'outline-embed-image', alt: decorative ? '' : image.alt || 'Imagem', loading: 'lazy',
-      draggable: 'false', onLoad: onReady, onError: () => { el.replaceWith(h('span', { class: 'muted' }, image.alt || 'Imagem indisponível')); } });
+    const el = h('img', { class: 'outline-embed-image', alt: decorative ? '' : image.alt || t('Imagem'), loading: 'lazy',
+      draggable: 'false', onLoad: onReady, onError: () => { el.replaceWith(h('span', { class: 'muted' }, image.alt || t('Imagem indisponível'))); } });
     leaseFor(image.ref).then((asset) => { if (asset) el.src = asset.url; }).catch(() => {
-      el.replaceWith(h('span', { class: 'muted' }, image.alt || 'Imagem indisponível'));
+      el.replaceWith(h('span', { class: 'muted' }, image.alt || t('Imagem indisponível')));
     });
     return el;
   };
@@ -95,7 +96,7 @@ let nextMenuId = 0;
 
 export function mountOutlineCommands(input, scroll, select) {
   const list = h('div', { id: 'outline-command-' + ++nextMenuId, class: 'menu outline-command-menu',
-    role: 'listbox', 'aria-label': 'Inserir no documento' });
+    role: 'listbox', 'aria-label': t('Inserir no documento') });
   let choices = [], index = 0, dismissed;
   const events = new AbortController();
   const { signal } = events;

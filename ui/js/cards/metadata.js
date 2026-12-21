@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { api } from '../core/api.js';
 import { tagEntries } from '../core/tags.js';
 import { isCardLocked } from '../core/format.js';
@@ -11,7 +12,7 @@ const keepButtonKey = (event) => {
 const locked = (ctx) => isCardLocked(ctx.card) || !ctx.isActive();
 
 export const rating = {
-  type: 'rating', label: 'Estrelas', icon: 'star', size: { w: 234, h: 56 }, minSize: { w: 210, h: 52 },
+  type: 'rating', label: t('Estrelas'), icon: 'star', size: { w: 234, h: 56 }, minSize: { w: 210, h: 52 },
   create: () => ({ body: '0' }),
   mount(el, _card, ctx) {
     function set(value) {
@@ -23,12 +24,12 @@ export const rating = {
     const score = () => Math.max(0, Math.min(5, Number(ctx.card.body) || 0));
     const stars = Array.from({ length: 5 }, (_, i) => h('button', {
       class: 'rating-star', type: 'button', 'data-no-drag': '',
-      'aria-label': i === 0 ? '1 estrela' : (i + 1) + ' estrelas',
+      'aria-label': i === 0 ? t('1 estrela') : t('{count} estrelas', { count: i + 1 }),
       html: icon('star', 20), onKeyDown: keepButtonKey, onClick: () => set(i + 1),
     }));
     const reset = h('button', { class: 'rating-reset', type: 'button', 'data-no-drag': '',
-      onKeyDown: keepButtonKey, title: 'Zerar avaliação', 'aria-label': 'Zerar avaliação', onClick: () => set(0) });
-    el.append(h('div', { class: 'rating-row', role: 'group', 'aria-label': 'Avaliação de 0 a 5' }, stars, reset));
+      onKeyDown: keepButtonKey, title: t('Zerar avaliação'), 'aria-label': t('Zerar avaliação'), onClick: () => set(0) });
+    el.append(h('div', { class: 'rating-row', role: 'group', 'aria-label': t('Avaliação de 0 a 5') }, stars, reset));
     function update() {
       const value = score();
       stars.forEach((button, i) => {
@@ -46,24 +47,24 @@ export const rating = {
 
 let nextList = 0;
 export const tag = {
-  type: 'tag', label: 'Tag ou menção', icon: 'hash', size: { w: 266, h: 56 }, minSize: { w: 188, h: 52 },
+  type: 'tag', label: t('Tag ou menção'), icon: 'hash', size: { w: 266, h: 56 }, minSize: { w: 188, h: 52 },
   mount(el, _card, ctx) {
     let prefix = '#', results = [], selection = -1, generation = 0, editing = -1, readOnly = false;
     const id = 'label-results-' + ++nextList;
     const pills = h('span', { class: 'tag-pills' });
     const overflow = h('button', { type: 'button', class: 'tag-overflow', 'data-no-drag': '', hidden: true,
-      'aria-label': 'Mostrar todas as marcações', title: 'Mostrar todas as marcações',
+      'aria-label': t('Mostrar todas as marcações'), title: t('Mostrar todas as marcações'),
       html: icon('more', 15), onKeyDown: keepButtonKey, onClick: () => edit() });
     const trigger = h('button', { type: 'button', class: 'tag-pill', 'data-no-drag': '',
-      'aria-label': 'Editar tag ou menção', onKeyDown: keepButtonKey, onClick: () => edit() }, pills);
+      'aria-label': t('Editar tag ou menção'), onKeyDown: keepButtonKey, onClick: () => edit() }, pills);
     const input = h('input', { class: 'field', maxlength: 100, autocomplete: 'off', role: 'combobox',
-      'aria-label': 'Tag ou menção', 'aria-controls': id, 'aria-expanded': 'false', 'aria-autocomplete': 'list' });
+      'aria-label': t('Tag ou menção'), 'aria-controls': id, 'aria-expanded': 'false', 'aria-autocomplete': 'list' });
     const list = h('div', { id, class: 'tag-suggestions', hidden: true, role: 'listbox' });
-    const modes = ['#', '@'].map((value) => h('button', { type: 'button', 'aria-label': value === '#' ? 'Tag' : 'Menção',
+    const modes = ['#', '@'].map((value) => h('button', { type: 'button', 'aria-label': value === '#' ? t('Tag') : t('Menção'),
       onClick() { prefix = value; input.focus(); updateResults(); } }, value));
-    const saved = h('div', { class: 'tag-saved', 'aria-label': 'Marcações do bloco' });
-    const apply = h('button', { type: 'submit', class: 'tag-apply', title: 'Adicionar marcação',
-      'aria-label': 'Adicionar marcação', html: icon('plus', 16) });
+    const saved = h('div', { class: 'tag-saved', 'aria-label': t('Marcações do bloco') });
+    const apply = h('button', { type: 'submit', class: 'tag-apply', title: t('Adicionar marcação'),
+      'aria-label': t('Adicionar marcação'), html: icon('plus', 16) });
     const entry = h('div', { class: 'tag-entry' }, h('div', { class: 'tag-modes' }, modes), input, apply, list);
     const editor = h('form', { class: 'tag-editor', hidden: true, 'data-no-drag': '', onSubmit(event) {
       event.preventDefault();
@@ -110,7 +111,7 @@ export const tag = {
       paint();
       suggest.cancel();
       generation++;
-      input.placeholder = prefix === '@' ? 'Adicionar menção' : 'Adicionar tag';
+      input.placeholder = prefix === '@' ? t('Adicionar menção') : t('Adicionar tag');
       if (label()) suggest(generation);
     }
     function edit() {
@@ -130,8 +131,8 @@ export const tag = {
       const value = tagEntries(ctx.card.body)[index] || '';
       prefix = value.startsWith('@') ? '@' : '#';
       input.value = value.slice(1);
-      input.placeholder = prefix === '@' ? 'Adicionar menção' : 'Adicionar tag';
-      apply.title = index < 0 ? 'Adicionar marcação' : 'Salvar alteração';
+      input.placeholder = prefix === '@' ? t('Adicionar menção') : t('Adicionar tag');
+      apply.title = index < 0 ? t('Adicionar marcação') : t('Salvar alteração');
       apply.setAttribute('aria-label', apply.title);
       apply.innerHTML = icon(index < 0 ? 'plus' : 'todo', 16);
       input.focus();
@@ -144,9 +145,9 @@ export const tag = {
       saved.replaceChildren(...entries.map((value, index) => h('div', { class: 'tag-saved-row' },
         readOnly ? h('span', { class: 'tag-saved-value' }, value)
           : h('button', { type: 'button', class: 'tag-saved-value', onClick: () => prepare(index),
-            'aria-label': 'Editar ' + value }, value),
-        !readOnly && h('button', { type: 'button', class: 'tag-remove', title: 'Remover ' + value,
-          'aria-label': 'Remover ' + value, html: icon('x', 15), onClick() {
+            'aria-label': t('Editar {value}', { value }) }, value),
+        !readOnly && h('button', { type: 'button', class: 'tag-remove', title: t('Remover {value}', { value }),
+          'aria-label': t('Remover {value}', { value }), html: icon('x', 15), onClick() {
             if (locked(ctx)) return;
             input.focus();
             entries.splice(index, 1);
@@ -154,7 +155,7 @@ export const tag = {
             prepare();
             paintSaved();
           } }))));
-      if (readOnly) saved.append(h('button', { type: 'button', class: 'tag-saved-value', onClick: () => close(true) }, 'Fechar'));
+      if (readOnly) saved.append(h('button', { type: 'button', class: 'tag-saved-value', onClick: () => close(true) }, t('Fechar')));
     }
     function close(focus) {
       generation++;
@@ -186,7 +187,7 @@ export const tag = {
     }
     function update() {
       const entries = tagEntries(ctx.card.body);
-      pills.replaceChildren(...(entries.length ? entries : ['# Tag ou @menção']).map((value) =>
+      pills.replaceChildren(...(entries.length ? entries : [t('# Tag ou @menção')]).map((value) =>
         h('span', { class: 'tag-chip' }, value)));
       trigger.title = entries.join('\n');
       trigger.disabled = locked(ctx);

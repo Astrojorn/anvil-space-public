@@ -1,17 +1,18 @@
 import { api, isTauri } from './core/api.js';
 import { h, writeClipboardText } from './core/util.js';
+import { t } from './i18n.js';
 
 export function mcpSettings() {
-  const section = h('section', {}, h('h3', {}, 'Integração MCP'));
+  const section = h('section', {}, h('h3', {}, t('Integração MCP')));
   if (!isTauri) {
-    section.append(h('p', { class: 'muted' }, 'Disponível no Anvil Space desktop.'));
+    section.append(h('p', { class: 'muted' }, t('Disponível no Anvil Space desktop.')));
     return section;
   }
   const status = h('p', { class: 'muted', role: 'status' });
   const access = h('select', { disabled: true },
-    h('option', { value: 'allowed' }, 'Leitura e edição'),
-    h('option', { value: 'read-only' }, 'Somente leitura'),
-    h('option', { value: 'blocked' }, 'Bloqueado'));
+    h('option', { value: 'allowed' }, t('Leitura e edição')),
+    h('option', { value: 'read-only' }, t('Somente leitura')),
+    h('option', { value: 'blocked' }, t('Bloqueado')));
   const write = h('input', { type: 'checkbox', disabled: true });
   let mode;
   let busy = true;
@@ -21,9 +22,9 @@ export function mcpSettings() {
       const config = await api.mcpConfiguration();
       if (mode === 'allowed' && write.checked) config.args.push('--write');
       await writeClipboardText(render(config));
-      status.textContent = 'Configuração copiada.';
+      status.textContent = t('Configuração copiada.');
     } catch (error) { status.textContent = error.message || String(error); }
-  } }, label);
+  } }, t(label));
   const codex = copy('Copiar configuração Codex', ({ command, args }) => '[mcp_servers.anvil_space]\ncommand = ' + JSON.stringify(command) + '\nargs = ' + JSON.stringify(args) + '\n');
   const others = copy('Copiar configuração Claude / Gemini', (config) => JSON.stringify({ mcpServers: { anvil_space: config } }, null, 2));
 
@@ -41,7 +42,7 @@ export function mcpSettings() {
     try {
       await api.setMcpWorkspaceAccessMode(desired);
       mode = desired;
-      status.textContent = 'Permissão MCP atualizada.';
+      status.textContent = t('Permissão MCP atualizada.');
     } catch (error) {
       status.textContent = error.message || String(error);
     } finally {
@@ -51,10 +52,10 @@ export function mcpSettings() {
   });
 
   section.append(
-    h('p', {}, 'Conecte o workspace aberto a clientes MCP. O servidor usa a pasta deste workspace.'),
-    h('label', { class: 'backup-check' }, 'Acesso MCP neste workspace', access),
-    h('p', { class: 'muted' }, 'A permissão se aplica também a conexões MCP já abertas.'),
-    h('label', { class: 'backup-check' }, write, 'Incluir permissão de edição na configuração copiada'),
+    h('p', {}, t('Conecte o workspace aberto a clientes MCP. O servidor usa a pasta deste workspace.')),
+    h('label', { class: 'backup-check' }, t('Acesso MCP neste workspace'), access),
+    h('p', { class: 'muted' }, t('A permissão se aplica também a conexões MCP já abertas.')),
+    h('label', { class: 'backup-check' }, write, t('Incluir permissão de edição na configuração copiada')),
     h('div', { class: 'backup-controls' }, codex, others),
     status);
   api.mcpWorkspaceAccessMode().then(value => {
