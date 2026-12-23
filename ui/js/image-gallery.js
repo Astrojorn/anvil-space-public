@@ -46,7 +46,7 @@ export async function galleryMedia({ ref, path }) {
   return api.putMedia(new Blob([bytes]), ref.split('.').at(-1).toLowerCase());
 }
 
-export function openImageGallery({ quoteIcon, framed } = {}) {
+export function openImageGallery({ quoteIcon, framed, banner } = {}) {
   return new Promise((resolve) => {
     const anchor = document.activeElement;
     const previews = new Set();
@@ -56,7 +56,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
     let closed = false;
     let selection = null;
     let libraryRequested = false;
-    const dialog = modal({ title: quoteIcon ? t('Ícone do Quote Block') : framed ? t('Adicionar imagem com moldura') : t('Adicionar imagem'),
+    const dialog = modal({ title: banner ? t('Trocar imagem do banner') : quoteIcon ? t('Ícone do Quote Block') : framed ? t('Adicionar imagem com moldura') : t('Adicionar imagem'),
       wide: !quoteIcon, trapFocus: true, className: quoteIcon ? 'image-gallery quote-icon-gallery' : 'image-gallery', onClose() {
       closed = true;
       clearPreviews();
@@ -65,7 +65,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
     } });
     const finish = (value) => { selection = value; dialog.close(); };
     const search = h('input', { type: 'search', class: 'field', placeholder: t('Buscar no acervo…'), 'aria-label': t('Buscar imagens') });
-    const file = h('input', { type: 'file', accept: 'image/*,.jxl', multiple: !quoteIcon, hidden: true, onChange: () => {
+    const file = h('input', { type: 'file', accept: 'image/*,.jxl', multiple: !quoteIcon && !banner, hidden: true, onChange: () => {
       if (file.files.length) acceptFiles([...file.files]);
       file.value = '';
     } });
@@ -84,7 +84,7 @@ export function openImageGallery({ quoteIcon, framed } = {}) {
     const uploadStatus = h('p', { class: 'small err image-upload-status', role: 'status' });
     function acceptFiles(incoming, error = t('Escolha um arquivo de imagem válido.')) {
       const files = incoming.filter(W.isImageFile);
-      if (files.length) finish({ files: quoteIcon ? files.slice(0, 1) : files });
+      if (files.length) finish({ files: quoteIcon || banner ? files.slice(0, 1) : files });
       else uploadStatus.textContent = error;
     }
     const dropZone = h('button', {

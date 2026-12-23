@@ -19,6 +19,12 @@ const styles = [
     teal: '#83b9a4', blue: '#92acc8', purple: '#c6acd9', pink: '#d29ba9',
     topbar: '#20221e', 'sel-bg': '#d3bde1', 'sel-fg': '#201626',
   } },
+  { id: 'field-forge-aurora', name: 'Forja de Campo · Aurora', base: 'dark', palette: {
+    bg: '#131d19', panel: '#1e2c26', card: '#293630', text: '#eeeadd', muted: '#b6bfb1', accent: '#b2c98b',
+    red: '#e38b85', orange: '#e5a16f', yellow: '#dfc078', green: '#99c185',
+    teal: '#7fc4b1', blue: '#8db6d9', purple: '#b8a1da', pink: '#d995b5',
+    topbar: '#101814', 'sel-bg': '#cbb6e1', 'sel-fg': '#261e30',
+  } },
 ];
 
 export const surfaceColors = [

@@ -31,7 +31,7 @@ fn run() -> Result<(), String> {
         .serve(
             io::stdin().lock(),
             io::stdout().lock(),
-            env!("CARGO_PKG_VERSION"),
+            env!("ANVIL_MCP_VERSION"),
         )
         .map_err(|error| error.to_string())
 }

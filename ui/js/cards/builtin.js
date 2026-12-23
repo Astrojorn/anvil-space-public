@@ -420,10 +420,11 @@ const board = {
       },
     });
     referenceButton.append(boardIconGlyph({}, 'link'));
-    if (ctx.card.props.followTitle === 'true') {
+    const followsTitle = ctx.card.props.followTitle === 'true';
+    if (ctx.card.props.target || followsTitle) {
       const titleLine = ctx.h('div', { class: 'ref-title-line' }, title,
         ctx.h('span', { class: 'ref-shortcut-mark', 'aria-hidden': 'true' }, '↗'));
-      el.append(ctx.h('div', { class: 'ref' }, iconButton, ctx.h('div', { class: 'ref-main' }, titleLine, sub), referenceButton));
+      el.append(ctx.h('div', { class: 'ref' }, iconButton, ctx.h('div', { class: 'ref-main' }, titleLine, sub), followsTitle ? referenceButton : null));
     } else {
       el.append(ctx.h('div', { class: 'ref' }, iconButton, ctx.h('div', { class: 'ref-main' }, title, sub)));
     }

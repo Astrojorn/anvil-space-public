@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Anvil Space · Prata</title>
+  <defs>
+    <path id="crown" d="M11.5 345 Q15 336 26 335 L330 307.3 380.7 249.4 Q383 246.3 388 246.3 H880.6 L898.3 265.5 846 323 787 326 727 409 666 475 Q430 588 260 615 L255 599 C290 539 258 502 215 476 L23 359 Q14 354 11.5 345Z"/>
+    <path id="base" d="M53 790 Q54 783 60 781 C123 759 173 733 211 690 L232 656 753 523 735 552 C646 658 727 727 879 782 Q886 785 884 793 Q883 796 880 796 H58 Q52 796 53 790Z"/>
+    <path id="trail" d="M209 539 C131 600 125 647 255 621 C377 596.6 535 528 703 445 L816 389 815 497 C591 589 319 671 187 669 C72 667.25 97 609 209 539Z"/>
+    <path id="star" d="M822 229 L857 341 Q868 377 904 388 L1015 422.7 904 457.4 Q868 468.4 857 504.4 L822 616.4 787 504.4 Q776 468.4 740 457.4 L629 422.7 740 388 Q776 377 787 341Z"/>
+    <mask id="clear-star" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="white"/>
+      <use xlink:href="#star" fill="black" stroke="black" stroke-linejoin="round" stroke-width="46"/>
+    </mask>
+    <mask id="clear-trail" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="white"/>
+      <use xlink:href="#trail" fill="black" stroke="black" stroke-linejoin="round" stroke-width="46"/>
+    </mask>
+
+    <linearGradient id="silver" x1=".15" y1=".1" x2=".6" y2="1">
+      <stop stop-color="#bfbfc1"/><stop offset=".48" stop-color="#f9f9fa"/><stop offset="1" stop-color="#97979b"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#aaa"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <clipPath id="top"><use xlink:href="#crown"/></clipPath>
+    <clipPath id="bottom"><use xlink:href="#base"/></clipPath>
+    <clipPath id="spark"><use xlink:href="#star"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="206" fill="#0B0B0C"/>
+  <g transform="translate(51.200 51.200) scale(0.9)" fill="#fff">
+    <g mask="url(#clear-star)">
+      <g mask="url(#clear-trail)">
+        <use xlink:href="#crown" fill="url(#silver)"/>
+        <use xlink:href="#base" fill="url(#pearl)"/>
+        <g clip-path="url(#top)">
+          <path fill="#99999b" d="M0 343L447 354 249 610H0Z"/>
+          <path fill="#d7d7d9" d="M0 344L330 307 447 354 407 363Z"/>
+          <path fill="#fff" d="M381 242L447 354 900 286V225Z"/>
+          <path fill="#c2c2c6" d="M330 307L381 242 447 354Z"/>
+        </g>
+        <g clip-path="url(#bottom)">
+          <path fill="#88888b" d="M370 798L754 520H910V800Z"/>
+          <path fill="#66666b" d="M527 686L754 520H891V786Z"/>
+        </g>
+      </g>
+      <use xlink:href="#trail"/>
+    </g>
+    <use xlink:href="#star"/>
+    <g clip-path="url(#spark)">
+      <path fill="#cbcbcf" d="M822 229Q822 336 826 377Q829 416 870 419L1015 422.7V228Z"/>
+      <path fill="#e0e0e2" d="M629 422.7Q716 422.7 775 427Q815 429 818 469Q822 516 822 617H628Z"/>
+    </g>
+  </g>
+</svg>

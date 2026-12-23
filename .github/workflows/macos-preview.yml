@@ -1,0 +1,49 @@
+name: macOS universal preview (experimental)
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  universal:
+    if: github.repository == 'Astrojorn/anvil-space-public' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/v'))
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      TAURI_REV: 77f29fef14494f67ea9050cf93b0c18fd39f40e0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Prepare Rust and the experimental Tauri CLI (tauri-apps/tauri#16470)
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          rustc -Vv
+          xcodebuild -version
+          cargo install --git https://github.com/tauri-apps/tauri --rev "$TAURI_REV" \
+            --locked --root "$RUNNER_TEMP/cli" tauri-cli
+          echo "$RUNNER_TEMP/cli/bin" >> "$GITHUB_PATH"
+      - name: Build the universal app and disk image
+        run: |
+          set -euo pipefail
+          test "$(command -v cargo-tauri)" = "$RUNNER_TEMP/cli/bin/cargo-tauri"
+          cargo-tauri tauri --version
+          cargo-tauri tauri build --ci --target universal-apple-darwin --bundles app,dmg -- --locked
+          git diff --exit-code HEAD -- Cargo.lock
+      - name: Check both copies and package the preview
+        run: bash scripts/macos-preview.sh
+      - name: Record checksums
+        run: cat target/macos-preview/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anvil-Space-macOS-universal
+          path: target/macos-preview/*
+          if-no-files-found: error
+          compression-level: 0

@@ -5,17 +5,44 @@ import { t } from './i18n.js';
 import * as W from './core/workspace.js';
 import { editRange } from './cards/note-editor.js';
 
+import { inlineEmojis, rememberEmoji } from './emoji-picker.js';
+import { t } from './i18n.js';
+
 let nextId = 0;
 
-function unfinishedLink(input) {
+function unfinishedToken(input) {
   if (input.selectionStart !== input.selectionEnd) return null;
   const before = input.value.slice(0, input.selectionStart);
   const lines = before.split('\n');
-  const match = /\[\[([^\[\]]*)$/.exec(lines.at(-1));
+  const link = /\[\[([^\[\]]*)$/.exec(lines.at(-1));
+  const match = link || /::([\p{L}\p{M}\d_+-]{0,48})$/u.exec(lines.at(-1));
   if (!match || markdownCodeLines(lines).at(-1)) return null;
   if ((lines.at(-1).slice(0, match.index).match(/`/g)?.length || 0) % 2) return null;
+  if (!link) return { emoji: true, start: before.length - match[0].length, end: before.length, query: match[1].replaceAll('_', ' ') };
   const end = before.length + (input.value.slice(before.length, before.length + 2) === ']]' ? 2 : 0);
   return { start: before.length - match[0].length, end, query: match[1].trim() };
+}
+
+// Textareas do not expose a DOM range. Measure the insertion point at the
+// editor's layout width, then account for canvas zoom and internal scrolling.
+function caretBounds(input) {
+  const rect = input.getBoundingClientRect();
+  if (!input.offsetWidth) return rect;
+  const style = getComputedStyle(input);
+  const probe = h('div');
+  for (const prop of ['font', 'lineHeight', 'letterSpacing', 'textAlign', 'padding', 'whiteSpace',
+    'wordBreak', 'overflowWrap', 'tabSize', 'direction']) probe.style[prop] = style[prop];
+  Object.assign(probe.style, { position: 'fixed', visibility: 'hidden', pointerEvents: 'none',
+    left: '0', top: '0', boxSizing: 'border-box', width: input.clientWidth + 'px' });
+  const marker = h('span', {}, '\u200b');
+  probe.append(input.value.slice(0, input.selectionStart), marker, input.value.slice(input.selectionStart));
+  document.body.append(probe);
+  const scale = rect.width / input.offsetWidth;
+  const left = rect.left + (input.clientLeft + marker.offsetLeft - input.scrollLeft) * scale;
+  const top = rect.top + (input.clientTop + marker.offsetTop - input.scrollTop) * scale;
+  const bottom = top + marker.offsetHeight * scale;
+  probe.remove();
+  return { left, top, bottom };
 }
 
 export function enhancePageLinks(input) {
@@ -24,7 +51,10 @@ export function enhancePageLinks(input) {
     'aria-label': t('Páginas para vincular'), 'data-no-drag': '' });
   input.setAttribute('aria-autocomplete', 'list');
 
+  const localEscape = input.hasAttribute('data-escape-local');
   function close() {
+    if (!localEscape && list.isConnected) input.removeAttribute('data-escape-local');
+    token = null;
     list.remove();
     input.removeAttribute('aria-controls');
     input.removeAttribute('aria-activedescendant');
@@ -32,10 +62,18 @@ export function enhancePageLinks(input) {
 
   function place() {
     if (!list.isConnected) return;
-    const rect = input.getBoundingClientRect();
+    const rect = token?.emoji ? caretBounds(input) : input.getBoundingClientRect();
     const width = Math.min(360, window.innerWidth - 24);
     list.style.width = `${width}px`;
     list.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
+    if (token?.emoji) {
+      const height = list.offsetHeight;
+      const below = rect.bottom + 6;
+      const top = below + height > innerHeight - 8 && rect.top > height + 8 ? rect.top - height - 6 : below;
+      list.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + 'px';
+      list.style.bottom = 'auto';
+      return;
+    }
     const below = window.innerHeight - rect.bottom;
     if (below < 220 && rect.top > below) {
       list.style.top = 'auto';
@@ -47,8 +85,14 @@ export function enhancePageLinks(input) {
   }
 
   function choose(page) {
-    const current = unfinishedLink(input);
-    if (!page || !current) return;
+    const current = unfinishedToken(input);
+    if (!page || !current || current.start !== token?.start || current.query !== token.query) return;
+    if (current.emoji) {
+      close();
+      rememberEmoji(page.emoji);
+      editRange(input, current.start, current.end, page.emoji);
+      return;
+    }
     const title = normalize(page.title);
     const ambiguous = pages.some((other) => other !== page
       && (normalize(other.title) === title || normalize(other.path.at(-1) || '') === title));
@@ -70,13 +114,20 @@ export function enhancePageLinks(input) {
   }
 
   function render() {
-    token = unfinishedLink(input);
+    token = unfinishedToken(input);
     if (!input.isConnected || document.activeElement !== input || !token || token.start === dismissed) {
       close();
       return;
     }
     if (!list.isConnected) document.body.append(list);
+    input.setAttribute('data-escape-local', '');
     input.setAttribute('aria-controls', list.id);
+    list.classList.toggle('inline-emojis', !!token.emoji);
+    list.setAttribute('aria-label', token.emoji ? t('Inserir emoji') : 'Páginas para vincular');
+    if (token.emoji) {
+      renderEmojis(token);
+      return;
+    }
     const query = normalize(token.query);
     results = (pages || []).filter(({ title, path }) => normalize(`${title} /${W.boardDir(path)}`).includes(query))
       .slice(0, 12);
@@ -95,26 +146,53 @@ export function enhancePageLinks(input) {
     }).catch(() => { pages = []; render(); });
   }
 
-  input.addEventListener('input', () => {
-    if (!unfinishedLink(input)) dismissed = undefined;
+  async function renderEmojis(request) {
+    results = [];
+    selected = 0;
+    if (!list.childElementCount) {
+      list.append(h('div', { class: 'page-suggestion-status', role: 'status' }, t('Carregando…')));
+      place();
+    }
+    let entries;
+    try { entries = await inlineEmojis(request.query); }
+    catch { if (token === request) close(); return; }
+    if (token !== request || document.activeElement !== input) return;
+    results = entries;
+    list.replaceChildren(...entries.map((entry, i) => h('div', {
+      class: 'board-emoji-option', role: 'option', id: `${list.id}-${i}`,
+      title: entry.name, 'aria-label': entry.name, onPointerdown: event => event.preventDefault(),
+      onClick: () => choose(entry),
+    }, entry.emoji)));
+    if (!entries.length) list.append(h('div', { class: 'page-suggestion-status', role: 'status' }, t('Nenhum emoji encontrado.')));
+    place();
+    mark();
+  }
+
+  input.addEventListener('input', event => {
+    if (event.isComposing) return;
+    if (!unfinishedToken(input)) dismissed = undefined;
     render();
   });
   input.addEventListener('click', render);
   input.addEventListener('keyup', (event) => {
-    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) render();
+    if (['Home', 'End'].includes(event.key) || (!token?.emoji && ['ArrowLeft', 'ArrowRight'].includes(event.key))) render();
   });
+  input.addEventListener('scroll', place);
   input.addEventListener('blur', close);
   input.addEventListener('keydown', (event) => {
     if (!list.isConnected || event.isComposing) return;
     const { key } = event;
-    if (key !== 'Escape' && (!results.length || !['ArrowDown', 'ArrowUp', 'Enter', 'Tab'].includes(key))) return;
+    const horizontal = token?.emoji && (key === 'ArrowLeft' || key === 'ArrowRight');
+    if (key !== 'Escape' && (!results.length || (!horizontal && !['ArrowDown', 'ArrowUp', 'Enter', 'Tab'].includes(key)))) return;
     if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (key === 'Escape') { dismissed = token?.start; close(); }
     else if (key === 'Enter' || key === 'Tab') choose(results[selected]);
     else {
-      selected = (selected + (key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
+      const step = token.emoji && !horizontal ? 8 : 1;
+      const delta = key === 'ArrowDown' || key === 'ArrowRight' ? step : -step;
+      selected = (selected + delta % results.length + results.length) % results.length;
       mark();
     }
   }, true);

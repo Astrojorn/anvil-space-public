@@ -158,11 +158,12 @@ function table(rows, fields, { sourceColumn, editable, name, widths, actions }) 
   };
   setMinimum();
   const headers = columns.map((field, index) => {
-    const title = field.id === NAME.id ? field.name : fieldLabel(field);
+    const name = field.id === NAME.id ? t(NAME.name) : field.name;
+    const title = field.id === NAME.id ? name : fieldLabel(field);
     const mark = propertyTypeMarks[field.type];
     const label = h('span', { class: 'db-column-label' },
       h('span', { class: 'db-column-mark', 'aria-hidden': 'true', html: mark.icon ? icon(mark.icon, 13) : undefined },
-        mark.glyph), h('span', {}, field.name));
+        mark.glyph), h('span', {}, name));
     const size = sizes[index];
     const grip = columnGrip(field, () => size.width, (width) => {
       intrinsicWidth += width - size.width;

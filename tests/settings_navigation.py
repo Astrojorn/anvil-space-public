@@ -96,6 +96,47 @@ def check_settings_navigation(page, version='Modo navegador', capture=None):
         const {api} = await import('/js/core/api.js');
         api.openUrl = url => { window.testFeedbackUrl = url; };
     }""")
+    shortcuts = nav.get_by_role('button', name='Atalhos', exact=True)
+    shortcuts.click()
+    field = pane.get_by_role('searchbox', name='Buscar atalho')
+    results = pane.locator('.shortcut-settings .key:visible')
+    field.fill('copiar selecao')
+    expect(results).to_have_count(1)
+    expect(results).to_contain_text('Ctrl+C')
+    field.fill('control + z')
+    expect(results).to_have_count(1)
+    expect(results).to_contain_text('Desfazer')
+    field.fill('F2')
+    expect(results).to_have_count(1)
+    field.fill('xyz987')
+    expect(pane.get_by_text('Nenhum atalho encontrado.')).to_be_visible()
+    detect = pane.get_by_role('button', name='Detectar teclas')
+    detect.click()
+    page.keyboard.press('Control+Shift+z')
+    expect(field).to_have_value('Ctrl+Shift+Z')
+    expect(results).to_have_count(1)
+    expect(results).to_contain_text('Refazer')
+    detect.click()
+    page.keyboard.press('Control+f')
+    expect(field).to_have_value('Ctrl+F')
+    expect(field).to_be_focused()
+
+    def wheel_at_bottom(deltas):
+        pane.evaluate("""(el, deltas) => {
+          el.scrollTop = el.scrollHeight;
+          for (const deltaY of deltas) {
+            el.dispatchEvent(new WheelEvent('wheel', {deltaY, cancelable:true}));
+          }
+        }""", deltas)
+
+    wheel_at_bottom([600] * 5)
+    expect(shortcuts).to_have_attribute('aria-current', 'location')
+    field.press('Escape')
+    expect(field).to_have_value('')
+    wheel_at_bottom([900, 120])
+    expect(shortcuts).to_have_attribute('aria-current', 'location')
+    wheel_at_bottom([120])
+    expect(shortcuts).not_to_have_attribute('aria-current', 'location')
     nav.get_by_role('button', name='Sobre', exact=True).click()
     dialog.get_by_role('button', name='Enviar feedback', exact=True).click()
     assert page.evaluate('window.testFeedbackUrl') == 'https://github.com/Astrojorn/anvil-space-public/issues/new/choose'

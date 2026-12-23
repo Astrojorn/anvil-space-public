@@ -3,6 +3,9 @@ import { h, icon } from './core/util.js';
 
 const WHEEL_GESTURE_PAUSE_MS = 240;
 const CATEGORY_SCROLL_DISTANCE = 96;
+// Require a fresh, deliberate gesture at either end of the shortcuts list.
+const SHORTCUT_PAUSE_MS = 460;
+const SHORTCUT_DISTANCE = 240;
 
 const normalizeSearch = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 
@@ -54,7 +57,9 @@ export function mountSettingsNavigation(dialog, content, initialIndex, onSection
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || !event.deltaY
         || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     const direction = Math.sign(event.deltaY);
-    if (event.timeStamp - lastWheel >= WHEEL_GESTURE_PAUSE_MS) {
+    const shortcuts = entries[current]?.section.matches('.shortcut-settings');
+    const pause = shortcuts ? SHORTCUT_PAUSE_MS : WHEEL_GESTURE_PAUSE_MS;
+    if (event.timeStamp - lastWheel >= pause) {
       scrolledInGesture = false;
       pageTurned = false;
       edgeDistance = 0;
@@ -79,9 +84,14 @@ export function mountSettingsNavigation(dialog, content, initialIndex, onSection
     event.preventDefault();
     // Keep inertia from the scroll that reached the edge on the current category.
     if (scrolledInGesture) return;
+    if (shortcuts && entries[current].section.matches('[data-filtered], :has(.shortcut-search [aria-pressed=true])')) {
+      edgeDistance = 0;
+      return;
+    }
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? content.clientHeight : 1;
-    edgeDistance += Math.abs(event.deltaY) * unit;
-    if (edgeDistance < CATEGORY_SCROLL_DISTANCE) return;
+    const distance = Math.abs(event.deltaY) * unit;
+    edgeDistance += shortcuts ? Math.min(distance, 80) : distance;
+    if (edgeDistance < (shortcuts ? SHORTCUT_DISTANCE : CATEGORY_SCROLL_DISTANCE)) return;
     for (let i = current + direction; i >= 0 && i < entries.length; i += direction) {
       if (entries[i].button.hidden) continue;
       goTo(i, true);

@@ -44,6 +44,25 @@ export function rememberEmoji(value) {
   catch { /* atalhos recentes dependem de armazenamento local */ }
 }
 
+// Share the lazy local catalog and ranking with the inline editor.
+function matchesFor(entries, input) {
+  const term = plainText(input);
+  const words = term.split(/\s+/);
+  const matches = entries.filter(({ emoji, search }) => emoji === input || words.every(word => search.includes(word)));
+  const preferred = term === 'coracao' || term === 'heart' ? '❤️' : input;
+  const exact = matches.findIndex(({ emoji, name }) => emoji === preferred || plainText(name) === term);
+  if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
+  return matches;
+}
+
+let inlineEntries;
+export async function inlineEmojis(query) {
+  if (!inlineEntries) inlineEntries = [...(await loadCatalog()).values()].flat();
+  if (query) return matchesFor(inlineEntries, query).slice(0, 64);
+  const recent = recentEmojis().map(value => inlineEntries.find(entry => entry.emoji === value)).filter(Boolean);
+  return [...new Set([...recent, ...inlineEntries.slice(0, 48)])].slice(0, 48);
+}
+
 function isSingleEmoji(value) {
   return /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(value)
     && [...new Intl.Segmenter().segment(value)].length === 1;
@@ -101,11 +120,7 @@ export function createEmojiPicker(onChoose, current) {
       return;
     }
     if (input) {
-      const term = plainText(input);
-      const words = term.split(/\s+/);
-      const matches = [...lookup.values()].filter(({ emoji, search }) => emoji === input || words.every((word) => search.includes(word)));
-      const exact = matches.findIndex(({ emoji, name }) => emoji === input || plainText(name) === term);
-      if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
+      const matches = matchesFor([...lookup.values()], input);
       results.replaceChildren(matches.length ? section(t('Resultados'), matches) : h('p', { class: 'muted', role: 'status' }, t('Nenhum emoji encontrado.')));
       return;
     }

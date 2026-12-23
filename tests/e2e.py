@@ -883,8 +883,12 @@ def check_header_layout(page):
     def center_offset():
         return crumbs.evaluate('el => Math.abs(el.getBoundingClientRect().left + el.offsetWidth / 2 - innerWidth / 2)')
 
-    check('abas, Workspace e grafo compartilham a barra superior',
-          page.locator('#topbar .top-left > .ws-btn + .graph-toggle + .top-sep + #board-tabs').count() == 1)
+    check('abas ficam entre os controles e o caminho', page.evaluate('''() => {
+        const [bar, tabs, path, canvas] = ['#topbar', '#tab-strip', '#board-path', '#viewport']
+            .map(s => document.querySelector(s).getBoundingClientRect());
+        return bar.bottom === tabs.top && tabs.bottom === path.top && path.bottom === canvas.top
+            && !!document.querySelector('#tab-strip > #board-tabs + .board-tab-add');
+    }'''))
     check('breadcrumb curto fica no centro da janela', center_offset() < 1)
     page.evaluate("""async () => {
         const W = await import('/js/core/workspace.js');
@@ -921,6 +925,123 @@ def check_header_layout(page):
     page.set_viewport_size({'width': 1440, 'height': original_size['height']})
     check('breadcrumb permanece centralizado ao ampliar a janela', center_offset() < 1)
     page.set_viewport_size(original_size)
+
+
+def check_workspace_menu(page):
+    path = r'\\?\D:\Projetos\\' + 'pasta-muito-longa-' * 12 + r'\Sound Atlas'
+    label = 'Biblioteca de projetos ' * 10
+    page.evaluate("""([path, name]) => {
+      localStorage.setItem('anvil.workspaceName:' + path, name);
+      localStorage.setItem('tela:config', '---\\ntela: 1\\n---\\n' +
+        Array.from({length: 14}, (_, i) => '- ' + path + (i || '')).join('\\n'));
+    }""", [path, label])
+    page.locator('.ws-btn').click()
+    menu = page.locator('.workspace-menu')
+    row = menu.locator('.workspace-recent').first
+    expect(row.locator('.ml')).to_have_text(label.strip())
+    expect(row.locator('.mh')).to_have_text(path[4:])
+    assert path[4:] in row.get_attribute('title')
+    for width, height in [(1112, 681), (640, 420), (360, 400)]:
+        page.set_viewport_size({'width': width, 'height': height})
+        page.wait_for_function("""() => {
+          const menu = document.querySelector('.workspace-menu'), r = menu.getBoundingClientRect();
+          return r.right <= innerWidth && r.bottom <= innerHeight && menu.scrollWidth <= menu.clientWidth;
+        }""")
+        assert menu.evaluate('el => el.scrollHeight > el.clientHeight')
+        assert row.locator('.ml').bounding_box()['width'] > 170
+    page.set_viewport_size({'width': 1112, 'height': 681})
+    menu.locator('.workspace-current').click()
+    field = page.locator('.modal-box input')
+    field.fill('  Meu projeto  ')
+    field.press('Enter')
+    expect(page.locator('.ws-name')).to_have_text('Meu projeto')
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    expect(page.locator('.ws-name')).to_have_text('Meu projeto')
+
+
+def check_workspace_rename(page):
+    check_workspace_menu(page)
+    page.get_by_role('button', name='Configurações', exact=True).click()
+    page.locator('.workspace-rename button').click()
+    field = page.locator('.modal-box').last.locator('input')
+    field.fill('  Campo de teste  ')
+    field.press('Enter')
+    expect(page.locator('.workspace-rename span')).to_have_text('Campo de teste')
+    expect(page.locator('.ws-name')).to_have_text('Campo de teste')
+    page.reload()
+    page.locator('#app.ready').wait_for()
+    expect(page.locator('.ws-name')).to_have_text('Campo de teste')
+    page.evaluate('''async () => {
+        const {api} = await import('/js/core/api.js');
+        const W = await import('/js/core/workspace.js');
+        const source = await api.readText('workspace.md');
+        await api.writeText('workspace.md', source.replaceAll('Campo de teste', 'Novo nome externo'));
+        await W.checkExternalChange(true);
+        await W.saveSettings({showGrid: false});
+    }''')
+    expect(page.locator('.ws-name')).to_have_text('Novo nome externo')
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    expect(page.locator('.ws-name')).to_have_text('Novo nome externo')
+
+
+def check_visit_navigation(page):
+    back, forward = [page.locator('.visit-nav button').nth(i) for i in range(2)]
+    check('histórico começa vazio', back.is_disabled() and forward.is_disabled())
+    page.evaluate('''async () => {
+        const W = await import('/js/core/workspace.js');
+        await W.openBoard(['first']);
+        await W.openBoard(['second']);
+    }''')
+    for button, target in [(back, 'first'), (forward, 'second'), (back, 'first')]:
+        button.click()
+        page.wait_for_function('''async name =>
+            (await import('/js/core/workspace.js')).ws.path[0] === name''', arg=target)
+    page.evaluate('''async () => {
+        const W = await import('/js/core/workspace.js');
+        await W.openBoard(['third']);
+    }''')
+    check('nova visita descarta o próximo Space', forward.is_disabled() and back.is_enabled())
+
+
+def check_space_copy(page):
+    page.evaluate('''async () => {
+        const W = await import('/js/core/workspace.js');
+        await W.openBoard(['copy-test']);
+        const ref = await W.createChildBoard('Origem');
+        await W.setBoardIcon([...W.ws.path, ref], {emoji:'🪐'});
+        W.addCard({id:'source', type:'board', x:96, y:96, w:240, h:96, body:'Origem', props:{ref}});
+        W.commit('preparar cópia');
+        await W.flush();
+    }''')
+    source = page.locator('.card[data-id="source"]')
+    source.click(position={'x': 100, 'y': 62})
+    page.keyboard.press('Control+c')
+    message = page.locator('#toasts .toast').last.inner_text()
+    page.mouse.move(670, 350)
+    page.keyboard.press('Control+v')
+    alias = page.locator('.card[data-type="board"]:not([data-id="source"])')
+    alias.wait_for()
+    assert message == 'Space copiado como referência.'
+    assert source.locator('.ref-shortcut-mark').count() == 0
+    for reopen in (False, True):
+        if reopen:
+            page.evaluate("async () => (await import('/js/core/workspace.js')).flush()")
+            page.reload()
+            page.wait_for_selector('#app.ready')
+        alias.locator('.ref-shortcut-mark').wait_for()
+        assert alias.locator('.ref-shortcut-mark').inner_text() == '↗'
+        alias.locator('.board-card-icon').filter(has_text='🪐').wait_for()
+        assert page.evaluate('''async () => {
+            const W = await import('/js/core/workspace.js');
+            const owner = W.findCard('source');
+            const copy = W.ws.board.cards.find(c => c.type === 'board' && c.id !== owner.id);
+            const target = await W.resolveBoardReference(owner, W.ws.path);
+            return !!target.id && copy.props.targetId === target.id && !copy.props.ref;
+        }''')
+    alias.dblclick(position={'x':100, 'y':62})
+    page.wait_for_function("async () => (await import('/js/core/workspace.js')).boardDir() === 'copy-test/origem'")
 
 
 def check_objects(page):
@@ -1153,6 +1274,53 @@ def check_workspace_screens_and_trash_policy(page):
           and not settings.get_by_role('switch', name='Mostrar grade').count())
     page.keyboard.press('Escape')
     check('fechar Configurações retorna o foco à engrenagem', gear.evaluate('el => document.activeElement === el'))
+
+
+def check_inline_emoji(page):
+    page.evaluate("""async () => {
+        const W = await import('/js/core/workspace.js');
+        const C = await import('/js/canvas.js');
+        await W.openBoard(['emoji-inline']);
+        Object.assign(C.view, {x: 40, y: 60, zoom: 1});
+        C.applyView();
+    }""")
+    page.mouse.dblclick(411, 300)
+    editor = page.locator('.note-editor .card-editor')
+    editor.wait_for()
+    options = page.locator('.inline-emojis [role=option]')
+    editor.fill('Antes  depois')
+    editor.evaluate('el => el.setSelectionRange(6, 6)')
+    page.keyboard.type('::')
+    expect(options.first).to_be_visible()
+    editor.press('ArrowRight')
+    expect(options.nth(1)).to_have_attribute('aria-selected', 'true')
+    page.keyboard.type('foguete')
+    expect(options.first).to_have_text('🚀')
+    editor.press('Enter')
+    expect(editor).to_have_value('Antes 🚀 depois')
+    editor.press('End')
+    page.keyboard.type(' ::coracao')
+    expect(options.first).to_have_text('❤️')
+    options.first.click()
+    expect(editor).to_be_focused()
+    expect(editor).to_have_value('Antes 🚀 depois ❤️')
+    page.keyboard.type(' ::')
+    expect(options.first).to_have_text('❤️')
+    editor.press('Escape')
+    expect(options).to_have_count(0)
+    expect(editor).to_be_focused()
+    expect(editor).to_have_value('Antes 🚀 depois ❤️ ::')
+    page.keyboard.type(' `std::')
+    expect(options).to_have_count(0)
+    page.keyboard.type('` ::rocket')
+    expect(options.first).to_have_text('🚀')
+    editor.press('Tab')
+    expect(editor).to_have_value('Antes 🚀 depois ❤️ :: `std::` 🚀')
+    page.keyboard.type(' [[')
+    expect(page.locator('.page-suggestion').first).to_be_visible()
+    editor.press('Escape')
+    editor.press('Escape')
+    expect(page.locator('.card[data-type=note]').first).to_contain_text('Antes 🚀 depois ❤️')
 
 
 def check_note_shortcuts_and_zoom(page):
@@ -1633,7 +1801,7 @@ def check_direct_text_editing(page):
     body = card.locator('.card-body')
     body.hover()
     page.mouse.wheel(0, 90)
-    page.wait_for_function("el => el.scrollTop > 0", arg=body.element_handle())
+    page.wait_for_timeout(160)
     check('a roda revela o restante do texto longo durante a edição', body.evaluate('el => el.scrollTop') > 0)
     editor.press('Escape')
 
@@ -1941,6 +2109,165 @@ def check_card_conversion(page):
           and fills_view() and image_transform() == positioned)
     check('reabrir o app restaura o alinhamento do título',
           card.locator('h1').evaluate('el => getComputedStyle(el).textAlign') == 'right')
+
+def check_space_icon_packs(page):
+    page.evaluate("""async () => {
+      const W = await import('/js/core/workspace.js');
+      await W.openBoard(['packs']);
+      await W.setBoardIcon(['packs'], {emoji:'🌙'});
+      await W.openBoard(['packs','child']);
+      await W.setBoardIcon(['packs','child'], {emoji:'🚀'});
+      W.addCard({id:'banner-icons', type:'banner', x:120, y:0, w:620, h:180, props:{}});
+      W.commit();
+    }""")
+    badge = page.locator('.banner-space-icon')
+    expect(page.locator('.crumb .tab-icon')).to_have_text(['🌙', '🚀'])
+    expect(badge).to_have_text('🚀')
+    box = page.locator('.card[data-type=banner]').bounding_box()
+    seal = badge.bounding_box()
+    assert abs(seal['x'] + seal['width']/2 - box['x'] - box['width']/2) < 1
+    assert seal['y'] < box['y'] + box['height'] < seal['y'] + seal['height']
+    page.locator('.board-tab.active .board-tab-icon').click()
+    page.locator('#board-icon-pack-tab').click()
+    page.locator('#board-icon-packs input[type=file]').first.set_input_files([
+        {'name':'sol.svg', 'mimeType':'image/svg+xml',
+         'buffer':b'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="26" fill="gold"/></svg>'},
+        {'name':'lua.svg','mimeType':'image/svg+xml',
+         'buffer':b'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path fill="lime" d="M0 0h32v32H0z"/></svg>'}])
+    expect(page.locator('.pack-grid button')).to_have_count(2)
+    page.locator('.pack-library input').fill('sol')
+    expect(page.locator('.pack-grid button')).to_have_count(1)
+    page.locator('.pack-grid button').click()
+    expect(badge.locator('img')).to_be_visible()
+    img = badge.locator('img').bounding_box()
+    for axis, dimension in [('x', 'width'), ('y', 'height')]:
+        assert abs(img[axis] + img[dimension]/2 - seal[axis] - seal[dimension]/2) < 1
+    expect(page.locator('.crumb.current img')).to_be_visible()
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    expect(badge.locator('img')).to_be_visible()
+    page.locator('.board-tab.active .board-tab-icon').click()
+    page.locator('#board-icon-pack-tab').click()
+    expect(page.locator('.pack-grid button')).to_have_count(2)
+    page.locator('.pack-library .btn').click()
+    page.keyboard.press('Escape')
+    expect(page.locator('.pack-grid button')).to_have_count(2)
+    page.locator('.pack-library .btn').click()
+    page.locator('.pack-confirm .btn.primary').click()
+    expect(page.locator('.pack-grid button')).to_have_count(0)
+    expect(page.locator('.pack-library')).to_be_hidden()
+    page.keyboard.press('Escape')
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    expect(page.locator('.crumb.current img')).to_be_visible()
+    expect(badge.locator('img')).to_be_visible()
+    page.evaluate("async () => (await import('/js/core/workspace.js')).saveSettings({showBannerIcon:false})")
+    expect(badge).to_have_count(0)
+    expect(page.locator('.crumb.current img')).to_be_visible()
+
+
+def check_banner_menu(page):
+    artwork = Image.new('RGB', (1200, 800), '#355c66')
+    artwork.paste('#d8996c', (0, 0, 500, 800))
+    image = BytesIO()
+    artwork.save(image, 'PNG')
+    page.evaluate("""async data => {
+      const W = await import('/js/core/workspace.js');
+      const C = await import('/js/canvas.js');
+      const {api} = await import('/js/core/api.js');
+      await W.openBoard(['banner-menu']);
+      await W.setBoardIcon(W.ws.path, {emoji:'🌙'});
+      await api.writeB64('banner-menu/assets/color.png', data);
+      W.addCard({id:'testbanner',type:'banner',x:80,y:0,w:600,h:150,
+        props:{src:'assets/color.png',crop:'0.1,0.1,0.9,0.9',bannerPosition:'0.5,0.25'}});
+      W.commit();
+      Object.assign(C.view,{x:0,y:0,zoom:1});
+      C.applyView();
+    }""", base64.b64encode(image.getvalue()).decode())
+    banner = page.locator('.card[data-type=banner]')
+    badge = banner.locator('.banner-space-icon')
+    expect(badge).to_be_visible()
+    def option(name):
+        banner.dblclick(position={'x': 110, 'y': 60})
+        page.get_by_role('menuitem', name=name, exact=True).click()
+    hint = banner.locator('.banner-edit-hint')
+    page.mouse.move(10, 10)
+    expect(hint).to_be_hidden()
+    banner.hover(position={'x': 120, 'y': 50})
+    expect(hint).to_be_visible()
+    handle = banner.locator('.banner-reframe')
+    assert hint.bounding_box()['x'] + hint.bounding_box()['width'] < handle.bounding_box()['x']
+    page.locator('.crumb.current').click()
+    page.get_by_role('menuitem', name='Alterar ícone da página…', exact=True).click()
+    page.get_by_label('Buscar emojis').fill('foguete')
+    page.locator('.board-emoji-option').first.click()
+    expect(badge).to_have_text('🚀')
+    option('Ocultar ícone neste banner')
+    expect(badge).to_have_count(0)
+    expect(page.locator('.crumb.current .tab-icon')).to_have_text('🚀')
+    option('Mostrar ícone neste banner')
+    expect(badge).to_be_visible()
+    option('Alterar emoji ou ícone')
+    emoji = page.get_by_label('Buscar emojis')
+    emoji.fill('foguete')
+    page.locator('.board-emoji-option').first.click()
+    expect(badge).to_have_text('🚀')
+    for element in [badge, badge.locator('.tab-icon')]:
+        r, b = element.bounding_box(), banner.bounding_box()
+        assert abs(r['x'] + r['width']/2 - b['x'] - b['width']/2) < 1
+    option('Recortar banner')
+    stage = page.locator('.crop-stage')
+    size = page.locator('.crop-dimensions')
+    expect(size).to_have_text('960 × 240 px')
+    shade = stage.locator('.crop-shade')
+    assert abs((shade.bounding_box()['y'] - stage.bounding_box()['y']) / stage.bounding_box()['height'] - .225) < .005
+    stage.locator('.crop-handle').first.press('ArrowRight')
+    expect(size).to_have_text('948 × 237 px')
+    before = shade.bounding_box()
+    page.mouse.move(before['x']+40, before['y']+20)
+    page.mouse.down()
+    page.mouse.move(before['x']+40, before['y']+55, steps=5)
+    page.mouse.up()
+    assert shade.bounding_box()['y'] > before['y'] + 30
+    top = shade.evaluate("el => parseFloat(el.style.top)")
+    page.get_by_role('button', name='Aplicar recorte').click()
+    page.evaluate("async () => (await import('/js/core/workspace.js')).flush()")
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    option('Recortar banner')
+    expect(size).to_have_text('948 × 237 px')
+    assert abs(shade.evaluate("el => parseFloat(el.style.top)") - top) < .01
+    page.get_by_role('button', name='Restaurar original').click()
+    expect(size).to_have_text('1200 × 300 px')
+    page.get_by_role('button', name='Cancelar').click()
+    option('Recortar banner')
+    expect(size).to_have_text('948 × 237 px')
+    page.keyboard.press('Escape')
+    new = BytesIO()
+    Image.new('RGB', (900, 600), '#55bbaa').save(new, 'PNG')
+    file = {'name': 'nova.png', 'mimeType': 'image/png', 'buffer': new.getvalue()}
+    upload = page.locator('.image-gallery input[type=file]')
+    option('Recortar banner')
+    page.locator('.crop-change').click()
+    upload.set_input_files(file)
+    expect(size).to_have_text('900 × 225 px')
+    page.get_by_role('button', name='Cancelar', exact=True).click()
+    option('Recortar banner')
+    expect(size).to_have_text('948 × 237 px')
+    page.keyboard.press('Escape')
+    option('Trocar imagem do banner')
+    upload.set_input_files(file)
+    expect(size).to_have_text('900 × 225 px')
+    page.get_by_role('button', name='Aplicar banner', exact=True).click()
+    expect(size).to_have_count(0)
+    page.evaluate("async () => (await import('/js/core/workspace.js')).flush()")
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    expect(badge).to_have_text('🚀')
+    option('Recortar banner')
+    expect(size).to_have_text('900 × 225 px')
+    page.keyboard.press('Escape')
+
 
 def check_banner_colors(page):
     artwork = Image.new('RGB', (240, 128), '#262626')
@@ -4128,8 +4455,12 @@ def run():
         (check_stack_dividers,),
         (check_tab_and_frame_colors,),
         (check_header_layout,),
+        (check_workspace_rename,),
+        (check_visit_navigation,),
+        (check_space_copy,),
         (check_objects,),
         (check_workspace_screens_and_trash_policy,),
+        (check_inline_emoji,),
         (check_note_shortcuts_and_zoom,),
         (check_note_list_layout,),
         (check_text_and_note_lists,),
@@ -4156,6 +4487,8 @@ def run():
         (check_frame_title,),
         (check_animated_banners,),
         (check_media_during_navigation,),
+        (check_space_icon_packs,),
+        (check_banner_menu,),
         (check_banner_colors,),
         (check_page_suggestions,),
         (check_media_and_recovery,),

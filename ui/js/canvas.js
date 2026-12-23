@@ -14,6 +14,8 @@ import { applyCardBorder, borderColorOptions, cardBorderColor, PAGE_BORDER_STYLE
 import * as W from './core/workspace.js';
 import * as O from './core/objects.js';
 import { ws } from './core/workspace.js';
+import { visibleBannerCrop } from './cards/banner.js';
+import { boardIconGlyph, editBoardIcon } from './board-dialogs.js';
 import { cardTypes, tools } from './core/registry.js';
 import { modal, menu } from './dialogs.js';
 import { galleryMedia, openImageGallery } from './image-gallery.js';
@@ -434,7 +436,32 @@ function positionNode(n, card) {
   else if (n.band) placeBannerBand(n.band, card.x, card.y, card.w, card.h);
 }
 
+function bannerIconVisible(card) {
+  return card.props.bannerIcon == null ? ws.settings.showBannerIcon : card.props.bannerIcon === 'true';
+}
+
+function syncBannerIcon(node, card) {
+  const icon = !ws.syncedDraft && bannerIconVisible(card) && ws.icons.at(-1);
+  if (node.bannerIcon === icon) return;
+  node.bannerIcon = icon;
+  node.el.querySelector('.banner-space-icon')?.remove();
+  if (icon) node.el.append(h('div', { class: 'banner-space-icon', 'aria-hidden': 'true' },
+    boardIconGlyph({ path: ws.path, icon })));
+}
+
+function refreshBannerIcons() {
+  if (!bannerLimit) return;
+  for (const card of ws.board.cards) {
+    const node = nodes.get(card.id);
+    if (card.type === 'banner' && node) syncBannerIcon(node, card);
+  }
+}
+
 function syncNode(n, card, force = false) {
+  if (card.type === 'banner') {
+    n.el.style.setProperty('--badge-size', Math.min(96, card.h * .44) + 'px');
+    syncBannerIcon(n, card);
+  }
   positionNode(n, card);
   const s = n.el.style;
   const width = `${card.w}px`, height = `${card.h}px`;
@@ -735,7 +762,10 @@ function setClipboard(cut, event) {
     event.clipboardData.setData('text/plain', marker);
   } else writeClipboardText(marker).catch(() => {});
   markSelection();
-  toast(cut ? t('Recortado. Cole na página de destino.') : t('Copiado.'));
+  if (cut) return toast('Recortado. Cole na página de destino.');
+  const hasSpace = ws.board.cards.some(c => selection.has(c.id) && c.type === 'board' && (c.props.ref || c.props.target));
+  if (!hasSpace) return toast(t('Copiado.'));
+  toast(only ? t('Space copiado como referência.') : t('Seleção copiada. Os Spaces serão colados como referências.'));
 }
 
 async function pasteObjects(path, at, entry = clipboard) {
@@ -827,21 +857,51 @@ function conversionMenu(anchor, card, up = false) {
 
 const isImageCard = (card) => isImageType(card?.type);
 
-function cropCardImage(card) {
-  if (!isImageCard(card) || !card.props.src || ws.objectBusy) return;
+async function chooseBannerImage() {
+  const choice = await openImageGallery({ banner: true });
+  if (!choice) return null;
+  const file = choice.files?.[0];
+  if (file) {
+    if (W.isJpegXL(file)) {
+      const src = await W.saveAsset(file);
+      return { ...await W.acquireBannerAsset(src), store: () => ({ src, assetName: file.name }) };
+    }
+    const url = URL.createObjectURL(file);
+    return { url, release: () => URL.revokeObjectURL(url),
+      store: async () => ({ src: await W.saveAsset(file), assetName: file.name }) };
+  }
+  const { image } = choice;
+  return { ...await W.acquireBannerAsset(image.ref, image.path),
+    store: async () => ({ src: await galleryMedia(image), assetName: image.name }) };
+}
+
+function cropCardImage(card, preview = null) {
+  if (!isImageCard(card) || (!card.props.src && !preview) || ws.objectBusy || W.findCard(card.id) !== card) {
+    preview?.release();
+    return;
+  }
   const board = ws.board;
   const { id, type, props: { src, crop } } = card;
-  editImageCrop(W.acquireBannerAsset(src), crop, (value, img) => {
+  editImageCrop(preview || W.acquireBannerAsset(src), crop, async (value, img, store) => {
     if (board !== ws.board || ws.objectBusy) return;
     const current = W.findCard(id);
     if (current?.type !== type || current.props.src !== src) return;
     const adjust = type !== 'banner' && (value !== (current.props.crop || '') || (value && !current.props.cropBaseSize));
-    if (value === (current.props.crop || '') && !adjust) return;
+    if (store) {
+      const replacement = await W.trackBoardTask(Promise.resolve().then(store));
+      if (board !== ws.board || W.findCard(id) !== current || current.props.src !== src) return;
+      current.props.src = replacement.src;
+      if (replacement.assetName) current.props.assetName = replacement.assetName;
+      else delete current.props.assetName;
+      delete current.props.cropBaseSize;
+    } else if (value === (current.props.crop || '') && !adjust && !(type === 'banner' && current.props.bannerPosition)) return;
+    if (type === 'banner') delete current.props.bannerPosition;
     if (adjust) resizeForImageCrop(current, value, img, cardTypes.get(type).minSize);
     if (value) current.props.crop = value;
     else delete current.props.crop;
-    W.commit('recortar imagem');
-  });
+    W.commit(store ? 'trocar imagem do banner' : 'recortar imagem');
+  }, type === 'banner' ? (img, reset) => visibleBannerCrop(img, reset ? { ...card, props: {} } : card) : null,
+  type === 'banner' ? chooseBannerImage : null);
 }
 
 async function copyCardImage(card) {
@@ -2370,6 +2430,29 @@ function onPointerDown(e) {
   startMarquee(e);
 }
 
+function bannerMenu(card, anchor, event) {
+  const visible = bannerIconVisible(card);
+  const space = { path: ws.path, title: ws.board.title, icon: ws.icons.at(-1) };
+  menu(anchor, [
+    { label: t('Alterar emoji ou ícone'), icon: 'image', run: () => editBoardIcon(space, anchor) },
+    { label: visible ? t('Ocultar ícone neste banner') : t('Mostrar ícone neste banner'),
+      icon: visible ? 'x' : 'check', run() {
+        if (W.findCard(card.id) !== card || ws.objectBusy) return;
+        if (!visible === ws.settings.showBannerIcon) delete card.props.bannerIcon;
+        else card.props.bannerIcon = String(!visible);
+        W.commit('visibilidade do ícone do banner');
+      } },
+    { sep: true },
+    { label: t('Trocar imagem do banner'), icon: 'image', async run() {
+      try {
+        const preview = await chooseBannerImage();
+        if (preview) cropCardImage(card, preview);
+      } catch (error) { toast(error.message || String(error), 'error'); }
+    } },
+    { label: t('Recortar banner'), icon: 'crop', disabled: !card.props.src, run: () => cropCardImage(card) },
+  ], { point: { x: event.clientX, y: event.clientY }, keyboard: true, className: 'banner-menu' });
+}
+
 function onDblClick(e) {
   if (state.tool === 'arrow' && LINE_TOOLS[state.lineVariant].curved) { finishCurveDraft(); return; }
   if (state.tool !== 'select') return;
@@ -2383,7 +2466,8 @@ function onDblClick(e) {
   const target = e.target.closest('.card[data-id]');
   const card = target && W.findCard(target.dataset.id);
   if (isImageCard(card) && !e.target.closest('.resize, [data-no-drag]')) {
-    cropCardImage(card);
+    if (card.type === 'banner' && !ws.syncedDraft) bannerMenu(card, target, e);
+    else cropCardImage(card);
     return;
   }
   if (e.target.closest('.card, [data-arrow], textarea, input')) return;
@@ -2628,7 +2712,8 @@ export function initCanvas() {
     } catch (error) { toast(error.message || String(error), 'error'); }
   });
   bus.on('objects:busy', (busy) => { els.viewport.inert = busy; updateSelBar(); });
-  bus.on('settings:changed', () => { applyView(); });
+  bus.on('board:icon-changed', refreshBannerIcons);
+  bus.on('settings:changed', () => { refreshBannerIcons(); applyView(); });
   bus.on('registry:changed', () => { if (ws.board) { /* novos tipos valem na próxima abertura de board */ } });
   setTool('select');
 }

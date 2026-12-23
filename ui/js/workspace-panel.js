@@ -1,7 +1,7 @@
 import { t, interfaceLanguage } from './i18n.js';
 import { h, $, icon, nowParts, toast } from './core/util.js';
 import { bus } from './core/bus.js';
-import { checkExternalChange, readRecents, ws } from './core/workspace.js';
+import { checkExternalChange, readRecents, workspaceLabel, ws } from './core/workspace.js';
 import { activityState, activityPage, activityAlarms, alarmSource, toggleFavorite, moveFavorite, readNotifications, dateLabel } from './core/activity.js';
 import { modal } from './dialogs.js';
 import { api } from './core/api.js';
@@ -359,6 +359,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
       glyph('folder'), workspaceName, glyph('down', 14)),
     workspaceRows,
     h('div', { class: 'activity-workspace-actions' },
+      textButton(t('Renomear workspace…'), workspaces.rename),
       textButton(t('Novo workspace…'), workspaces.create),
       textButton(t('Abrir pasta…'), workspaces.pick)));
 
@@ -376,7 +377,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
         catch (error) { toast(error.message || String(error), 'error'); }
       },
     }, glyph('folder'), h('span', { class: 'activity-row-name' },
-      path.split(/[\\/]/).filter(Boolean).at(-1) || path))));
+      workspaceLabel(path)))));
   });
 
   function clearFavoriteDrop() {
