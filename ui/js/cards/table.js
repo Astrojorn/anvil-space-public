@@ -19,7 +19,7 @@ export const tableCard = {
     let editor;
     let closeAxisMenu;
     let cancelDrag;
-    const grid = h('table', { class: 'table-grid', 'aria-label': 'Tabela editável' });
+    const grid = h('table', { class: 'table-grid', 'aria-label': t('Tabela editável') });
     const scroller = h('div', { class: 'table-scroll', 'data-table-scroll': true }, grid);
     let pointer;
     let hoveredCell;
@@ -53,7 +53,7 @@ export const tableCard = {
     const labelFor = (axis) => axis === 'row' ? 'linha' : 'coluna';
     const entries = (axis) => axis === 'row' ? model.rows : model.columns;
 
-    const add = (axis) => control('table-add table-add-' + axis, 'Adicionar ' + labelFor(axis), {
+    const add = (axis) => control('table-add table-add-' + axis, t(axis === 'row' ? 'Adicionar linha' : 'Adicionar coluna'), {
       html: icon('plus', 11),
       onClick() {
         const index = entries(axis).length;
@@ -91,7 +91,7 @@ export const tableCard = {
       const cell = view.parentElement;
       const value = model.rows[row].cells[col];
       const input = h('textarea', {
-        class: 'table-cell-editor', 'aria-label': 'Editar linha ' + (row + 1) + ', coluna ' + (col + 1),
+        class: 'table-cell-editor', 'aria-label': t('Editar linha {row}, coluna {column}', { row: row + 1, column: col + 1 }),
         rows: 1, spellcheck: false,
       });
       input.value = value;
@@ -148,7 +148,7 @@ export const tableCard = {
       const noun = labelFor(axis);
       const copy = (position, from) => insertTableAxis(model, axis, position, from);
       const action = (label, glyph, mutate, options) => ({
-        label, glyph, ...options, run: () => {
+        label: t(label), glyph, ...options, run: () => {
           change(label.toLowerCase(), mutate);
           const controls = grid.querySelectorAll('.table-' + axis + '-grip');
           controls[Math.min(index, controls.length - 1)]?.focus({ preventScroll: true });
@@ -156,30 +156,30 @@ export const tableCard = {
       });
       const active = entries(axis)[index].color;
       closeAxisMenu = menu(anchor, [
-        { header: (axis === 'row' ? 'Linha ' : 'Coluna ') + (index + 1) },
+        { header: t(axis === 'row' ? 'Linha {number}' : 'Coluna {number}', { number: index + 1 }) },
         action(axis === 'row' ? 'Inserir linha acima' : 'Inserir coluna à esquerda', '+', () => copy(index)),
         action(axis === 'row' ? 'Inserir linha abaixo' : 'Inserir coluna à direita', '+', () => copy(index + 1)),
-        action('Duplicar ' + noun, '⧉', () => copy(index + 1, index)),
+        action(axis === 'row' ? 'Duplicar linha' : 'Duplicar coluna', '⧉', () => copy(index + 1, index)),
         { sep: true },
         action(axis === 'row' ? 'Mover para cima' : 'Mover para a esquerda', axis === 'row' ? '↑' : '←',
           () => moveTableAxis(model, axis, index, index - 1), { disabled: index === 0 }),
         action(axis === 'row' ? 'Mover para baixo' : 'Mover para a direita', axis === 'row' ? '↓' : '→',
           () => moveTableAxis(model, axis, index, index + 1), { disabled: index === entries(axis).length - 1 }),
         { sep: true },
-        { header: 'Cor da ' + noun },
+        { header: t(axis === 'row' ? 'Cor da linha' : 'Cor da coluna') },
         { swatches: tableColors.map(([value, label]) => ({
-          label, color: value ? 'var(--c-' + value + ')' : '', active: active === value,
+          label: t(label), color: value ? 'var(--c-' + value + ')' : '', active: active === value,
           run: () => {
             change('alterar cor da ' + noun, () => { entries(axis)[index].color = value; });
             grid.querySelectorAll('.table-' + axis + '-grip')[index]?.focus({ preventScroll: true });
           },
         })) },
         { sep: true },
-        action('Limpar ' + noun, '⌫', () => {
+        action(axis === 'row' ? 'Limpar linha' : 'Limpar coluna', '⌫', () => {
           if (axis === 'row') model.rows[index].cells.fill('');
           else for (const item of model.rows) item.cells[index] = '';
         }),
-        { label: 'Excluir ' + noun, icon: 'trash', className: 'table-menu-delete', disabled: entries(axis).length === 1,
+        { label: t(axis === 'row' ? 'Excluir linha' : 'Excluir coluna'), icon: 'trash', className: 'table-menu-delete', disabled: entries(axis).length === 1,
           run: () => {
             change('excluir ' + noun, () => removeTableAxis(model, axis, index));
             grid.querySelectorAll('.table-' + axis + '-grip')[Math.min(index, entries(axis).length - 1)]?.focus({ preventScroll: true });
@@ -278,8 +278,8 @@ export const tableCard = {
     }
 
     function grip(axis, index) {
-      const noun = labelFor(axis);
-      const button = control('table-grip table-' + axis + '-grip', 'Mover ou editar ' + noun + ' ' + (index + 1), {
+      const button = control('table-grip table-' + axis + '-grip',
+        t(axis === 'row' ? 'Mover ou editar linha {number}' : 'Mover ou editar coluna {number}', { number: index + 1 }), {
         'aria-haspopup': 'menu',
         onPointerdown: (event) => startDrag(event, button, axis, index),
         onClick(event) { if (!event.detail) openAxisMenu(button, axis, index); },
@@ -296,14 +296,14 @@ export const tableCard = {
       if (ctx.readOnly) return;
       const value = model.rows[row].cells[col];
       closeAxisMenu = menu(anchor, [
-        { label: 'Editar célula', icon: 'text', run: () => editCell(anchor.querySelector('.table-cell-value'), row, col) },
-        { label: 'Copiar célula', icon: 'copy', disabled: !value,
+        { label: t('Editar célula'), icon: 'text', run: () => editCell(anchor.querySelector('.table-cell-value'), row, col) },
+        { label: t('Copiar célula'), icon: 'copy', disabled: !value,
           run: () => writeClipboardText(value).catch((error) => ctx.toast(error.message, 'error')) },
-        { label: 'Limpar célula', icon: 'trash', disabled: !value,
+        { label: t('Limpar célula'), icon: 'trash', disabled: !value,
           run: () => change('limpar célula da tabela', () => { model.rows[row].cells[col] = ''; }) },
         { sep: true },
-        { label: 'Ações da linha…', icon: 'outline', run: () => openAxisMenu(anchor, 'row', row) },
-        { label: 'Ações da coluna…', icon: 'table', run: () => openAxisMenu(anchor, 'column', col) },
+        { label: t('Ações da linha…'), icon: 'outline', run: () => openAxisMenu(anchor, 'row', row) },
+        { label: t('Ações da coluna…'), icon: 'table', run: () => openAxisMenu(anchor, 'column', col) },
       ], { keyboard: true, className: 'table-axis-menu', point });
     }
 
@@ -327,7 +327,7 @@ export const tableCard = {
           const col = model.columns[x];
           const view = h('div', {
             class: 'table-cell-value', role: 'button', tabindex: '0', 'data-no-drag': true,
-            'aria-label': 'Editar linha ' + (y + 1) + ', coluna ' + (x + 1),
+            'aria-label': t('Editar linha {row}, coluna {column}', { row: y + 1, column: x + 1 }),
             html: renderTextLines(value),
             onClick(event) {
               if (!event.target.closest('a')) editCell(view, y, x);

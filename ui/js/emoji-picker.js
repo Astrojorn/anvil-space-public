@@ -1,18 +1,19 @@
+import { t } from './i18n.js';
 import { h, icon } from './core/util.js';
 
 const RECENT_KEY = 'tela:recent-emojis:v1';
 const CATEGORIES = [
-  ['recent', 'Recentes', ''],
-  ['Smileys & Emotion', 'Rostos e emoções', '😀'],
-  ['People & Body', 'Pessoas e corpo', '👋'],
-  ['Animals & Nature', 'Animais e natureza', '🐾'],
-  ['Food & Drink', 'Comida e bebida', '🍎'],
-  ['Travel & Places', 'Viagens e lugares', '🚆'],
-  ['Activities', 'Atividades', '⚽'],
-  ['Objects', 'Objetos', '💡'],
-  ['Symbols', 'Símbolos', '🔣'],
-  ['Flags', 'Bandeiras', '🏳️'],
-  ['Component', 'Tons de pele e cabelo', '✋🏽'],
+  ['recent', t('Recentes'), ''],
+  ['Smileys & Emotion', t('Rostos e emoções'), '😀'],
+  ['People & Body', t('Pessoas e corpo'), '👋'],
+  ['Animals & Nature', t('Animais e natureza'), '🐾'],
+  ['Food & Drink', t('Comida e bebida'), '🍎'],
+  ['Travel & Places', t('Viagens e lugares'), '🚆'],
+  ['Activities', t('Atividades'), '⚽'],
+  ['Objects', t('Objetos'), '💡'],
+  ['Symbols', t('Símbolos'), '🔣'],
+  ['Flags', t('Bandeiras'), '🏳️'],
+  ['Component', t('Tons de pele e cabelo'), '✋🏽'],
 ];
 const DEFAULT_CATEGORY = CATEGORIES[1][0];
 const plainText = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
@@ -21,7 +22,7 @@ let catalogRequest;
 function loadCatalog() {
   catalogRequest ??= fetch(new URL('../data/emoji-catalog.json', import.meta.url))
     .then((response) => {
-      if (!response.ok) throw new Error('Catálogo indisponível.');
+      if (!response.ok) throw new Error(t('Catálogo indisponível.'));
       return response.json();
     })
     .then(({ groups }) => new Map(Object.entries(groups).map(([group, entries]) => [group,
@@ -64,9 +65,9 @@ function navigateGrid(event) {
 }
 
 export function createEmojiPicker(onChoose, current) {
-  const query = h('input', { class: 'field', type: 'search', placeholder: 'Buscar ou colar um emoji', 'aria-label': 'Buscar emojis' });
+  const query = h('input', { class: 'field', type: 'search', placeholder: t('Buscar ou colar um emoji'), 'aria-label': t('Buscar emojis') });
   const results = h('div', { class: 'emoji-results', 'aria-busy': 'true' });
-  const categoryBar = h('div', { class: 'emoji-categories', role: 'group', 'aria-label': 'Categorias de emojis' });
+  const categoryBar = h('div', { class: 'emoji-categories', role: 'group', 'aria-label': t('Categorias de emojis') });
   const view = h('div', { class: 'emoji-picker' }, query, results, categoryBar);
   let selected = DEFAULT_CATEGORY;
   let catalog;
@@ -78,7 +79,7 @@ export function createEmojiPicker(onChoose, current) {
       entries.length ? h('div', { class: 'board-emoji-grid', onKeydown: navigateGrid }, entries.map(({ emoji, name }, i) => h('button', {
         class: 'board-emoji-option', type: 'button', tabindex: i === 0 ? 0 : -1,
         title: name, 'aria-label': name, 'aria-pressed': String(emoji === current), onClick: () => onChoose(emoji),
-      }, emoji))) : h('p', { class: 'muted small' }, 'Nenhum emoji usado ainda.'));
+      }, emoji))) : h('p', { class: 'muted small' }, t('Nenhum emoji usado ainda.')));
   }
 
   const categoryButtons = new Map(CATEGORIES.map(([key, label, emoji]) => [key, h('button', {
@@ -95,7 +96,7 @@ export function createEmojiPicker(onChoose, current) {
     for (const [key, button] of categoryButtons) button.setAttribute('aria-pressed', String(!input && key === selected));
     results.scrollTop = 0;
     if (!catalog) {
-      const message = failed ? 'O catálogo não abriu. Cole um emoji e pressione Enter.' : 'Carregando emojis…';
+      const message = failed ? t('O catálogo não abriu. Cole um emoji e pressione Enter.') : t('Carregando emojis…');
       results.replaceChildren(h('p', { class: 'muted', role: 'status' }, message));
       return;
     }
@@ -105,13 +106,13 @@ export function createEmojiPicker(onChoose, current) {
       const matches = [...lookup.values()].filter(({ emoji, search }) => emoji === input || words.every((word) => search.includes(word)));
       const exact = matches.findIndex(({ emoji, name }) => emoji === input || plainText(name) === term);
       if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
-      results.replaceChildren(matches.length ? section('Resultados', matches) : h('p', { class: 'muted', role: 'status' }, 'Nenhum emoji encontrado.'));
+      results.replaceChildren(matches.length ? section(t('Resultados'), matches) : h('p', { class: 'muted', role: 'status' }, t('Nenhum emoji encontrado.')));
       return;
     }
     const recent = recentEmojis().map((emoji) => lookup.get(emoji) || { emoji, name: emoji });
     const group = CATEGORIES.find(([key]) => key === selected);
     results.replaceChildren(...[
-      (selected === 'recent' || (selected === DEFAULT_CATEGORY && recent.length)) ? section('Recentes', recent) : null,
+      (selected === 'recent' || (selected === DEFAULT_CATEGORY && recent.length)) ? section(t('Recentes'), recent) : null,
       selected !== 'recent' ? section(group[1], catalog.get(selected) || []) : null,
     ].filter(Boolean));
   }

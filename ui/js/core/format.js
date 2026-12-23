@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from '../i18n.js';
 
 // format.js — leitura e escrita do formato .md do Tela.
 // Módulo puro (sem DOM, sem Tauri): roda no navegador e no Node (testes).
@@ -215,7 +216,7 @@ function fenceFor(body) {
 }
 
 /** @returns {Board & {id: string, created: string}} */
-export function newBoard(title = 'Sem título') {
+export function newBoard(title = t('Sem título')) {
   return {
     id: uid('b'),
     title,
@@ -266,6 +267,7 @@ function boardFromFields(meta) {
   const { tela, kind, id, title, created, ...extra } = meta;
   return {
     id: id || uid('b'),
+    // Legacy files must have the same fallback in every interface language.
     title: title !== undefined ? String(title) : 'Sem título',
     created: created || new Date().toISOString(),
     intro: '',

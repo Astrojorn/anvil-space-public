@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { bus } from '../core/bus.js';
 import { editorSource } from '../core/editor-source.js';
 import { alignLine, formatInlineSelection, inlineSelectionRange, inlineUrl, readAlignedLine, selectedLines, selectionInlineStyles } from '../core/inline-format.js';
@@ -20,11 +21,12 @@ const presets = [
 ];
 
 function palette(label, field, apply, onOpen, focusEditor) {
+  const title = t(label);
   const isBackground = field === 'background';
   const dark = document.documentElement.dataset.theme === 'dark';
   const shade = (isBackground ? 3 : 1) + Number(dark);
-  const choices = [[isBackground ? 'Sem cor de fundo' : 'Cor padrão da fonte', undefined],
-    ...presets.map((preset) => [preset[0], preset[shade]])];
+  const choices = [[t(isBackground ? 'Sem cor de fundo' : 'Cor padrão da fonte'), undefined],
+    ...presets.map((preset) => [t(preset[0]), preset[shade]])];
   const buttons = choices.map(([name, color]) => h('button', {
     type: 'button', class: `text-format-swatch${color ? '' : ' text-format-default'}`,
     title: name, 'aria-label': name, 'aria-pressed': 'false',
@@ -32,13 +34,13 @@ function palette(label, field, apply, onOpen, focusEditor) {
     onClick: () => apply({ [field]: color }),
   }));
   let customColor = presets[0][shade];
-  const picker = colorEditor({ label: `Cor personalizada · ${label}`, value: customColor,
+  const picker = colorEditor({ label: t('Cor personalizada · {label}', { label: title }), value: customColor,
     onApply: (color) => apply({ [field]: color }),
   });
   picker.el.hidden = true;
   const custom = h('button', {
-    type: 'button', class: 'text-format-custom', title: `Escolher cor personalizada · ${label}`,
-    'aria-label': `Cor personalizada · ${label}`, 'aria-expanded': 'false',
+    type: 'button', class: 'text-format-custom', title: t('Escolher cor personalizada · {label}', { label: title }),
+    'aria-label': t('Cor personalizada · {label}', { label: title }), 'aria-expanded': 'false',
     onClick() {
       if (!picker.el.hidden) { focusEditor(); close(); return; }
       picker.el.hidden = false;
@@ -52,8 +54,8 @@ function palette(label, field, apply, onOpen, focusEditor) {
     custom.setAttribute('aria-expanded', 'false');
   }
   return {
-    el: h('div', { class: 'text-format-palette', role: 'group', 'aria-label': isBackground ? 'Cor de fundo' : 'Cor da fonte' },
-      h('span', {}, label), h('div', { class: 'text-format-swatches' }, buttons, custom), picker.el),
+    el: h('div', { class: 'text-format-palette', role: 'group', 'aria-label': t(isBackground ? 'Cor de fundo' : 'Cor da fonte') },
+      h('span', {}, title), h('div', { class: 'text-format-swatches' }, buttons, custom), picker.el),
     close,
     update(value) {
       for (const [i, button] of buttons.entries()) button.setAttribute('aria-pressed', String(value === choices[i][1]));
@@ -67,28 +69,28 @@ export function enhanceTextFormat(input, { onLeave, visualEditor, dock, heading,
   let current = {};
   let visible = false;
   const bold = h('button', {
-    class: 'sb-btn text-format-bold', type: 'button', title: 'Negrito', 'aria-label': 'Negrito',
+    class: 'sb-btn text-format-bold', type: 'button', title: t('Negrito'), 'aria-label': t('Negrito'),
     onClick: () => apply({ bold: !current.bold }),
   }, 'B');
   const italic = h('button', {
-    class: 'sb-btn text-format-italic', type: 'button', title: 'Itálico', 'aria-label': 'Itálico',
+    class: 'sb-btn text-format-italic', type: 'button', title: t('Itálico'), 'aria-label': t('Itálico'),
     onClick: () => apply({ italic: !current.italic }),
   }, 'I');
   const caseButton = h('button', {
-    class: 'sb-btn text-format-case', type: 'button', title: 'Alternar maiúsculas e minúsculas',
-    'aria-label': 'Alternar maiúsculas e minúsculas', onClick: toggleCase,
+    class: 'sb-btn text-format-case', type: 'button', title: t('Alternar maiúsculas e minúsculas'),
+    'aria-label': t('Alternar maiúsculas e minúsculas'), onClick: toggleCase,
   }, 'Aa');
   const link = h('button', {
-    class: 'sb-btn text-format-link', type: 'button', title: 'Editar link (Ctrl+K)',
+    class: 'sb-btn text-format-link', type: 'button', title: t('Editar link (Ctrl+K)'),
     'aria-expanded': 'false', onClick: () => form.hidden ? openLink() : closeLink(),
   }, h('span', { html: icon('link', 17), 'aria-hidden': 'true' }), 'Link');
   const address = h('input', {
     class: 'field', type: 'text', inputmode: 'url', placeholder: 'https://…',
-    spellcheck: 'false', 'aria-label': 'Endereço do link',
+    spellcheck: 'false', 'aria-label': t('Endereço do link'),
     onInput: () => address.setCustomValidity(''),
   });
   const unlink = h('button', {
-    type: 'button', class: 'sb-btn', title: 'Remover link', 'aria-label': 'Remover link',
+    type: 'button', class: 'sb-btn', title: t('Remover link'), 'aria-label': t('Remover link'),
     html: icon('x', 17), onClick: () => apply({ url: undefined }),
   });
   const form = h('form', {
@@ -97,31 +99,31 @@ export function enhanceTextFormat(input, { onLeave, visualEditor, dock, heading,
       event.preventDefault();
       const url = inlineUrl(address.value, true);
       if (!url && address.value.trim()) {
-        address.setCustomValidity('Use um endereço http, https ou mailto válido.');
+        address.setCustomValidity(t('Use um endereço http, https ou mailto válido.'));
         address.reportValidity();
         return;
       }
       apply({ url: url || undefined });
     },
   }, address,
-  h('button', { type: 'submit', class: 'btn primary', title: 'Salvar link', 'aria-label': 'Salvar link', html: icon('check', 17) }),
+  h('button', { type: 'submit', class: 'btn primary', title: t('Salvar link'), 'aria-label': t('Salvar link'), html: icon('check', 17) }),
   unlink);
   const focusEditor = () => input.focus({ preventScroll: true });
   const foreground = palette('Fonte', 'color', apply, () => background.close(), focusEditor);
   const background = palette('Fundo', 'background', apply, () => foreground.close(), focusEditor);
   const alignment = Object.entries(TEXT_ALIGNMENTS).map(([align, label]) => [align, h('button', {
-    class: 'sb-btn', type: 'button', title: label, 'aria-label': label,
+    class: 'sb-btn', type: 'button', title: t(label), 'aria-label': t(label),
     html: icon(`align-${align}`, 17), onClick: () => apply({ align }),
   })]);
   const h3 = heading && h('button', {
-    class: 'sb-btn', type: 'button', title: 'Título H3', 'aria-label': 'Título H3',
+    class: 'sb-btn', type: 'button', title: t('Título H3'), 'aria-label': t('Título H3'),
     onClick() { focusEditor(); heading.toggle(); refresh(); },
   }, 'H3');
   const bar = h('div', {
-    class: dock ? 'text-format-bar docked' : 'text-format-bar', role: 'group', 'aria-label': 'Formatação do texto', hidden: true,
+    class: dock ? 'text-format-bar docked' : 'text-format-bar', role: 'group', 'aria-label': t('Formatação do texto'), hidden: true,
     'data-escape-local': '',
   }, h('div', { class: 'text-format-actions' }, bold, italic, caseButton, link, h3,
-    h('div', { class: 'sb-group text-format-alignment', role: 'group', 'aria-label': 'Alinhamento da seleção' },
+    h('div', { class: 'sb-group text-format-alignment', role: 'group', 'aria-label': t('Alinhamento da seleção') },
       alignment.map(([, button]) => button))), foreground.el, background.el, form);
   const ownsFocus = (target) => target === input || (target instanceof Node && bar.contains(target));
   const selectionRange = () => inlineSelectionRange(input.value, input.selectionStart, input.selectionEnd);

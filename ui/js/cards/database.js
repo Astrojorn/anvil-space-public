@@ -22,9 +22,9 @@ import { choiceTag, closeDatabasePicker, databasePicker } from './database-optio
 const PAGE_SIZE = 40;
 const minimum = { w: 264, h: 172 };
 const sizes = [
-  { label: 'Pequeno', w: 480, h: 300 },
-  { label: 'Médio', w: 720, h: 440 },
-  { label: 'Grande', w: 1040, h: 640 },
+  { label: t('Pequeno'), w: 480, h: 300 },
+  { label: t('Médio'), w: 720, h: 440 },
+  { label: t('Grande'), w: 1040, h: 640 },
 ];
 const checkedKey = String(true);
 const run = (task) => (...args) => Promise.resolve().then(() => task(...args)).catch(databaseError);
@@ -41,20 +41,20 @@ function button(label, run, { glyph, primary, compact, ...rest } = {}) {
 
 function cell(row, property, actions) {
   const focusKey = { 'data-db-focus': cellKey(row, property.id) };
-  const recordName = row.record.name || 'Sem nome';
+  const recordName = row.record.name || t('Sem nome');
   const context = { onContextMenu: (event) => actions.cellMenu(event, row, property) };
   if (property.id === NAME.id) {
     return h('th', { scope: 'row', ...context }, h('div', { class: 'db-cell-actions' },
       h('button', { class: 'db-cell db-record-link', type: 'button', ...focusKey, title: recordName,
         onClick: (event) => actions.edit(event.currentTarget, row, NAME) }, recordName),
-      button(`Abrir registro ${recordName}`, () => actions.open(row), { glyph: 'external', compact: true, class: 'db-mini db-open-record' })));
+      button(t('Abrir registro {name}', { name: recordName }), () => actions.open(row), { glyph: 'external', compact: true, class: 'db-mini db-open-record' })));
   }
   const field = fieldById(row.database.data, property.id);
   if (!field) return h('td', context, h('span', { class: 'db-cell db-muted' }, '—'));
   const value = row.value(field.id);
   if (field.type === 'checkbox') {
     return h('td', { class: 'db-boolean', ...context }, h('input', { type: 'checkbox', checked: value === true, ...focusKey,
-      'aria-label': `${field.name} · ${recordName}`,
+      'aria-label': t('{field} · {record}', { field: field.name, record: recordName }),
       onChange: (event) => {
         const control = event.target;
         const current = control.checked;
@@ -64,7 +64,7 @@ function cell(row, property, actions) {
       } }));
   }
   let display = propertyText(value) || '—';
-  if (field.type === 'relation' && !propertyText(value) && rawValue(row.record, field).length) display = 'Registro indisponível';
+  if (field.type === 'relation' && !propertyText(value) && rawValue(row.record, field).length) display = t('Registro indisponível');
   const style = field.type === 'number' || typeof value === 'number' ? ' db-numeric' : '';
   const tags = [value].flat().filter((item) => typeof item === 'string' && item);
   const isPicker = isChoiceField(field) || field.type === 'relation';
@@ -72,17 +72,17 @@ function cell(row, property, actions) {
     ? h('span', { class: 'db-tags' }, tags.map((item) => choiceTag(field, item))) : display;
   const editor = h('button', { class: `db-cell${isPicker && tags.length ? ' db-cell-tags' : ''}`, type: 'button', title: display, ...focusKey,
     'aria-expanded': isPicker ? 'false' : undefined,
-    'aria-label': `${field.name} · ${recordName}: ${display}`,
+    'aria-label': t('{field} · {record}: {value}', { field: field.name, record: recordName, value: display }),
     onClick: (event) => actions.edit(event.currentTarget, row, field),
   }, content);
   return h('td', { class: style.trim(), ...context },
     field.type === 'rollup' ? h('span', { class: 'db-cell', title: display }, display)
       : field.type === 'url' && safeUrl(value) ? h('div', { class: 'db-cell-actions' }, editor,
-        button(`Abrir endereço de ${recordName}`, () => api.openUrl(value).catch(databaseError),
+        button(t('Abrir endereço de {name}', { name: recordName }), () => api.openUrl(value).catch(databaseError),
           { glyph: 'external', compact: true, class: 'db-mini db-open-record' })) : editor);
 }
 
-const sourceField = { id: '$source', name: 'Base de dados', type: 'text' };
+const sourceField = { id: '$source', name: t('Base de dados'), type: 'text' };
 const minColumn = (field) => field.id === NAME.id ? 104 : 76;
 const maxColumn = 720;
 
@@ -105,7 +105,7 @@ function columnGrip(field, getWidth, apply, actions) {
   };
   const grip = h('span', { class: 'db-column-grip', role: 'separator', 'aria-orientation': 'vertical',
     tabindex: '0', 'data-no-drag': '', 'data-db-focus': `width/${field.id}`,
-    'aria-label': `Redimensionar coluna ${field.name}`, 'aria-valuemin': minColumn(field),
+    'aria-label': t('Redimensionar coluna {field}', { field: field.name }), 'aria-valuemin': minColumn(field),
     'aria-valuemax': maxColumn, 'aria-valuenow': getWidth(),
     onPointerDown: (event) => {
       if (event.button !== 0) return;
@@ -173,13 +173,13 @@ function table(rows, fields, { sourceColumn, editable, name, widths, actions }) 
     return h('th', { scope: 'col',
       onContextMenu: (event) => actions.columnMenu(event, editable, field),
     }, editable && field.id !== NAME.id && field !== sourceField
-      ? h('button', { type: 'button', class: 'db-cell', title, 'aria-label': `Editar propriedade ${field.name}`,
+      ? h('button', { type: 'button', class: 'db-cell', title, 'aria-label': t('Editar propriedade {field}', { field: field.name }),
         'data-db-focus': `column/${field.id}`, onClick: actions.property(editable, field) }, label)
       : h('span', { class: 'db-cell', title }, label), grip);
   });
   headers.push(h('td', { class: 'db-filler', 'aria-hidden': 'true' }));
   if (editable) headers.push(h('th', { scope: 'col', class: 'db-add-column' },
-    button('Adicionar propriedade', actions.addProperty(editable),
+    button(t('Adicionar propriedade'), actions.addProperty(editable),
       { glyph: 'plus', compact: true, 'data-db-focus': 'add-column', 'aria-haspopup': 'menu' })));
   grid.append(
     h('colgroup', {}, sizes.map(({ col }) => col), h('col'), editable && h('col', { style: { width: '37px' } })),
@@ -203,7 +203,7 @@ function kanban(rows, group, sourceColumn, move, actions) {
     groups.get(key).push(row);
   }
   let dragging;
-  const name = (key) => group?.type === 'checkbox' ? (key === checkedKey ? 'Marcada' : 'Desmarcada') : key || (group ? 'Sem opção' : 'Registros');
+  const name = (key) => group?.type === 'checkbox' ? (key === checkedKey ? t('Marcada') : t('Desmarcada')) : key || (group ? t('Sem opção') : t('Registros'));
   return h('div', { class: 'db-board' }, [...groups].map(([key, cards]) => {
     const column = h('section', { class: 'db-lane', 'aria-label': name(key), onDragOver: (event) => {
       if (!dragging) return;
@@ -234,7 +234,7 @@ function kanban(rows, group, sourceColumn, move, actions) {
         dragging = null;
         for (const lane of event.target.closest('.db-board')?.querySelectorAll('.db-drop') || []) lane.classList.remove('db-drop');
       },
-    }, h('strong', {}, row.record.name || 'Sem nome'), sourceColumn && h('span', { class: 'db-muted' }, row.database.data.name))));
+    }, h('strong', {}, row.record.name || t('Sem nome')), sourceColumn && h('span', { class: 'db-muted' }, row.database.data.name))));
     return column;
   }));
 }
@@ -251,7 +251,7 @@ function gallery(rows, actions, covers) {
     }).catch(() => {});
     return h('button', { type: 'button', class: 'db-gallery-record', 'data-db-focus': cellKey(row, NAME.id),
       onClick: () => actions.open(row), onContextMenu: (event) => actions.cellMenu(event, row, NAME) },
-    img, h('strong', {}, row.record.name || 'Sem nome'), h('span', { class: 'db-muted' }, row.database.data.name));
+    img, h('strong', {}, row.record.name || t('Sem nome')), h('span', { class: 'db-muted' }, row.database.data.name));
   }));
 }
 
@@ -310,14 +310,14 @@ function mountDatabase(host, initial, ctx) {
   const kind = h('span', { class: 'db-icon db-kind', 'aria-hidden': 'true', html: icon(linked ? 'link' : 'table', 19) });
   const toolbar = h('div', { class: 'db-toolbar', 'data-no-drag': '' });
   const controls = h('div', { class: 'db-controls' });
-  const views = h('div', { class: 'db-views', 'data-no-drag': '', role: 'group', 'aria-label': 'Visualizações' });
-  const search = h('input', { class: 'db-search', type: 'search', placeholder: 'Buscar registros…', 'aria-label': 'Buscar registros' });
+  const views = h('div', { class: 'db-views', 'data-no-drag': '', role: 'group', 'aria-label': t('Visualizações') });
+  const search = h('input', { class: 'db-search', type: 'search', placeholder: t('Buscar registros…'), 'aria-label': t('Buscar registros') });
   const count = h('span', { class: 'db-count' });
   const scroll = h('div', { class: 'db-scroll', 'data-no-drag': '', tabindex: '0',
-    role: 'region', 'aria-label': 'Registros' });
+    role: 'region', 'aria-label': t('Registros') });
   const scrollArea = h('div', { class: 'db-scroll-area' }, scroll);
   const dots = createScrollDots(scrollArea, [scroll], {
-    label: 'dos registros', railClass: 'db-scroll-rail', dotClass: 'db-scroll-dot',
+    label: t('dos registros'), railClass: 'db-scroll-rail', dotClass: 'db-scroll-dot',
   });
   const resize = new ResizeObserver(dots.refresh);
   resize.observe(scroll);
@@ -325,17 +325,17 @@ function mountDatabase(host, initial, ctx) {
   const pagination = h('div', { class: 'db-pagination' });
   const footer = h('footer', { class: 'db-footer', 'data-no-drag': '' }, count, pagination);
   const header = h('header', { class: 'db-header' }, kind, title);
-  const blockName = linked ? 'consulta de dados' : 'base de dados';
+  const blockName = linked ? t('consulta de dados') : t('base de dados');
   const grip = h('button', { class: 'card-grip-top', type: 'button',
-    title: 'Selecionar ou mover o bloco', 'aria-label': `Selecionar bloco de ${blockName}`,
+    title: t('Selecionar ou mover o bloco'), 'aria-label': t('Selecionar bloco de {type}', { type: blockName }),
     onKeyDown(event) {
       if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
     },
     onClick(event) { if (!event.detail) ctx.selectCard(); },
   });
-  const leftEdge = h('div', { class: 'card-grip-left', 'aria-hidden': 'true', title: 'Selecionar ou mover o bloco' });
-  const size = button('Tamanho do bloco', chooseSize, { glyph: 'size', compact: true, 'aria-haspopup': 'menu' });
-  const autoExpand = button('Expansão automática', () => {
+  const leftEdge = h('div', { class: 'card-grip-left', 'aria-hidden': 'true', title: t('Selecionar ou mover o bloco') });
+  const size = button(t('Tamanho do bloco'), chooseSize, { glyph: 'size', compact: true, 'aria-haspopup': 'menu' });
+  const autoExpand = button(t('Expansão automática'), () => {
     ctx.setProp('databaseAutoExpand', ctx.card?.props.databaseAutoExpand === 'false' ? undefined : 'false');
     ctx.commit('alternar expansão automática');
     syncExpansion();
@@ -343,7 +343,7 @@ function mountDatabase(host, initial, ctx) {
   }, { glyph: 'grow', compact: true, class: 'db-button db-auto-expand', 'aria-pressed': 'true' });
   header.append(h('div', { class: 'db-header-actions db-context-action' }, size, autoExpand));
   const warning = h('div', { class: 'db-expansion-warning', role: 'status', hidden: true },
-    'Erro: expansão automática em conflito com objetos.');
+    t('Erro: expansão automática em conflito com objetos.'));
   const cardElement = host.closest('.card');
   cardElement?.append(warning);
   const dock = h('div', { class: 'db-dock', 'data-no-drag': '', hidden: true });
@@ -393,7 +393,7 @@ function mountDatabase(host, initial, ctx) {
             ctx.setProp('databaseAutoExpand', 'false');
             ctx.commit('tamanho do bloco de dados');
             syncExpansion();
-          } else ctx.toast('Mova o bloco de dados para abrir espaço para esse tamanho.');
+          } else ctx.toast(t('Mova o bloco de dados para abrir espaço para esse tamanho.'));
           size.focus({ preventScroll: true });
         },
       };
@@ -445,7 +445,7 @@ function mountDatabase(host, initial, ctx) {
       event.stopPropagation();
       close();
     } }, h('header', { class: 'db-pane-head' }, h('h3', {}, label),
-      button(old ? 'Voltar ao registro' : 'Fechar painel', close, { glyph: old ? 'left' : 'x', compact: true })), body);
+      button(old ? t('Voltar ao registro') : t('Fechar painel'), close, { glyph: old ? 'left' : 'x', compact: true })), body);
     panels.push({ mode, el });
     root.dataset.panel = mode;
     scrollArea.inert = toolbar.inert = views.inert = true;
@@ -462,7 +462,7 @@ function mountDatabase(host, initial, ctx) {
     if (!title.isConnected || panels.length) return;
     stopCell?.();
     stopCell = inlineInput(title, {
-      value: data.name, label: 'Nome da base de dados', focusBack: event?.currentTarget,
+      value: data.name, label: t('Nome da base de dados'), focusBack: event?.currentTarget,
       done: ended, required: true, save: (name) => {
         if (name.trim()) return save((next) => { next.name = name.trim(); }, 'renomear base de dados');
       },
@@ -475,7 +475,7 @@ function mountDatabase(host, initial, ctx) {
     const anchor = event.currentTarget;
     ctx.itemContext(event, (point) => {
       if (field.id === sourceField.id) {
-        menu(anchor, [{ label: 'Configurar origem', icon: 'link', run: run(setQuery) }], { keyboard: true, point });
+        menu(anchor, [{ label: t('Configurar origem'), icon: 'link', run: run(setQuery) }], { keyboard: true, point });
         return;
       }
       const sort = (direction) => run(() => save((next) => {
@@ -485,17 +485,17 @@ function mountDatabase(host, initial, ctx) {
       menu(anchor, [
         { header: field.name },
         ...(source && field.id !== NAME.id ? [
-          { label: 'Editar propriedade', icon: 'gear', run: () => {
+          { label: t('Editar propriedade'), icon: 'gear', run: () => {
             anchor.querySelector('button')?.focus({ preventScroll: true });
             return gridActions.property(source, field)();
           } },
         ] : []),
-        { label: 'Ordenar crescente', glyph: '↑', run: sort('asc') },
-        { label: 'Ordenar decrescente', glyph: '↓', run: sort('desc') },
+        { label: t('Ordenar crescente'), glyph: '↑', run: sort('asc') },
+        { label: t('Ordenar decrescente'), glyph: '↓', run: sort('desc') },
         ...(data.view.sort.some((order) => order.field === field.id)
-          ? [{ label: 'Remover ordenação', icon: 'x', run: sort() }] : []),
+          ? [{ label: t('Remover ordenação'), icon: 'x', run: sort() }] : []),
         ...(field.id !== NAME.id ? [
-          { label: 'Ocultar propriedade', icon: 'x', run: run(() => save((next) => {
+          { label: t('Ocultar propriedade'), icon: 'x', run: run(() => save((next) => {
             if (!next.view.hidden.includes(field.id)) next.view.hidden.push(field.id);
           }, 'ocultar propriedade')) },
         ] : []),
@@ -513,22 +513,22 @@ function mountDatabase(host, initial, ctx) {
       const control = anchor.querySelector('[data-db-focus]');
       const editValue = () => gridActions.edit(control, row, field);
       menu(anchor, isName ? [
-        { header: record.name || 'Sem nome' },
-        { label: 'Abrir registro', icon: 'external', run: () => showRecord(row) },
-        ...(control ? [{ label: 'Renomear registro', icon: 'text', run: editValue }] : []),
-        { label: 'Duplicar registro', icon: 'copy', run: run(async () => {
+        { header: record.name || t('Sem nome') },
+        { label: t('Abrir registro'), icon: 'external', run: () => showRecord(row) },
+        ...(control ? [{ label: t('Renomear registro'), icon: 'text', run: editValue }] : []),
+        { label: t('Duplicar registro'), icon: 'copy', run: run(async () => {
           const text = record.topicId ? (await W.readTopic(record.topicId)).text : record.content || '';
           const topicId = await W.createTopic(record.name, text);
           await editDatabase(row.database.id, (next) => {
             const original = next.records.find(({ id }) => id === record.id);
-            if (!original) throw new Error('Este registro foi removido.');
+            if (!original) throw new Error(t('Este registro foi removido.'));
             const copy = { ...structuredClone(original), id: newRecord().id, topicId };
             delete copy.content;
             next.records.push(copy);
           }, 'duplicar registro');
         }) },
-        { label: 'Excluir registro', icon: 'trash', run: run(() => {
-          if (confirm(`Excluir “${record.name || 'Sem nome'}” desta base?`)) {
+        { label: t('Excluir registro'), icon: 'trash', run: run(() => {
+          if (confirm(t('Excluir “{name}” desta base?', { name: record.name || t('Sem nome') }))) {
             return editDatabase(row.database.id, (next) => {
               next.records = next.records.filter(({ id }) => id !== record.id);
             }, 'excluir registro');
@@ -536,11 +536,11 @@ function mountDatabase(host, initial, ctx) {
         }) },
       ] : [
         { header: property.name },
-        { label: field?.type === 'checkbox' ? 'Alternar caixa de seleção' : 'Editar valor', icon: 'text',
+        { label: field?.type === 'checkbox' ? t('Alternar caixa de seleção') : t('Editar valor'), icon: 'text',
           disabled: !control || !field || field.type === 'rollup',
           run: () => field.type === 'checkbox' ? control.click() : editValue() },
-        { label: 'Copiar valor', icon: 'copy', disabled: !value, run: run(() => writeClipboardText(value)) },
-        { label: 'Limpar valor', icon: 'x',
+        { label: t('Copiar valor'), icon: 'copy', disabled: !value, run: run(() => writeClipboardText(value)) },
+        { label: t('Limpar valor'), icon: 'x',
           disabled: !field || field.type === 'rollup' || !Object.hasOwn(record.values, property.id),
           run: run(() => editRecord(row.database.id, record.id, { values: { [property.id]: undefined } })) },
       ], { keyboard: true, point });
@@ -566,7 +566,7 @@ function mountDatabase(host, initial, ctx) {
       if (isChoiceField(field) || field.type === 'relation') {
         const tags = isChoiceField(field);
         const target = tags ? null : catalog.get(field.target);
-        const names = new Map((target?.data.records || []).map(({ id, name }) => [id, name || 'Sem nome']));
+        const names = new Map((target?.data.records || []).map(({ id, name }) => [id, name || t('Sem nome')]));
         stopCell = databasePicker(anchor, {
           field, selected: field.type === 'select' ? before ? [before] : [] : before, target, onClose: ended,
           save: (operation) => saveRecordChoice(row.database.id, row.record.id, field.id, operation),
@@ -576,12 +576,12 @@ function mountDatabase(host, initial, ctx) {
           editProperty: tags ? () => configureProperty(row.database, field) : null,
           open: target ? (id) => openRecord(target.id, id).catch(databaseError) : null,
           onChange: (selected, local) => {
-            const labels = tags ? selected : selected.map((id) => names.get(id) || 'Registro indisponível');
+            const labels = tags ? selected : selected.map((id) => names.get(id) || t('Registro indisponível'));
             const display = labels.join(', ') || '—';
             anchor.replaceChildren(labels.length
               ? h('span', { class: 'db-tags' }, labels.map((name) => choiceTag(local, name))) : display);
             anchor.title = display;
-            anchor.setAttribute('aria-label', `${field.name} · ${row.record.name || 'Sem nome'}: ${display}`);
+            anchor.setAttribute('aria-label', t('{field} · {record}: {value}', { field: field.name, record: row.record.name || t('Sem nome'), value: display }));
             anchor.classList.toggle('db-cell-tags', !!labels.length);
           },
         });
@@ -589,7 +589,7 @@ function mountDatabase(host, initial, ctx) {
         const title = field.id === NAME.id;
         stopCell = inlineInput(anchor, {
           type: ['date', 'number', 'url'].includes(field.type) ? field.type : 'text', value: before,
-          label: title ? 'Nome do registro' : field.name, required: title, done: ended,
+          label: title ? t('Nome do registro') : field.name, required: title, done: ended,
           save: (next) => {
             const change = title ? { name: next.trim() } : { values: { [field.id]: next } };
             if (!title || change.name) return editRecord(row.database.id, row.record.id, change);
@@ -606,7 +606,7 @@ function mountDatabase(host, initial, ctx) {
     const trigger = event.currentTarget;
     if (sources.length === 1) { compose(sources[0], trigger); return; }
     menu(trigger, [
-      { header: 'Adicionar registro em' },
+      { header: t('Adicionar registro em') },
       ...[...sources].sort((a, b) => byName(a.data, b.data)).map((source) => ({
         label: databaseLabel(source), icon: 'table', run: () => compose(source, trigger),
       })),
@@ -617,7 +617,7 @@ function mountDatabase(host, initial, ctx) {
     const grid = scroll.firstElementChild;
     if (!grid) return;
     stopCell?.();
-    const input = h('input', { class: 'field', placeholder: 'Nome do novo registro', 'aria-label': 'Nome do novo registro', required: true });
+    const input = h('input', { class: 'field', placeholder: t('Nome do novo registro'), 'aria-label': t('Nome do novo registro'), required: true });
     const record = newRecord();
     const close = (restoreFocus = true) => {
       if (draft?.input !== input) return;
@@ -629,8 +629,8 @@ function mountDatabase(host, initial, ctx) {
       queueFit();
       refresh();
     };
-    const submit = h('button', { class: 'db-button db-primary', type: 'submit', title: 'Adicionar registro',
-      'aria-label': 'Adicionar registro', html: icon('check', 15) });
+    const submit = h('button', { class: 'db-button db-primary', type: 'submit', title: t('Adicionar registro'),
+      'aria-label': t('Adicionar registro'), html: icon('check', 15) });
     const form = h('form', { class: 'db-compose-form', onSubmit: async (event) => {
       event.preventDefault();
       const name = input.value.trim();
@@ -652,7 +652,7 @@ function mountDatabase(host, initial, ctx) {
         event.stopPropagation();
         close();
       }
-    } }, input, submit, button('Cancelar novo registro', () => { if (!submit.disabled) close(); }, { glyph: 'x', compact: true }));
+    } }, input, submit, button(t('Cancelar novo registro'), () => { if (!submit.disabled) close(); }, { glyph: 'x', compact: true }));
     const isTable = grid.tagName === 'TABLE';
     const entry = isTable ? h('tr', { class: 'db-draft-row' },
       h('td', { colspan: grid.tHead.rows[0].cells.length }, form)) : h('div', { class: 'db-draft-lane' }, form);
@@ -715,13 +715,13 @@ function mountDatabase(host, initial, ctx) {
     }
     const hasCriteria = search.value.trim() || view.filters.some((filter) => fields.some(({ id }) => filter.field === id));
     if (!sources.length) {
-      showMessage(data.source ? 'A base de origem está indisponível.' : data.property
-        ? 'Nenhuma base usa a propriedade selecionada.' : 'Escolha a origem para mostrar registros.');
+      showMessage(data.source ? t('A base de origem está indisponível.') : data.property
+        ? t('Nenhuma base usa a propriedade selecionada.') : t('Escolha a origem para mostrar registros.'));
     } else if (!rows.length) {
-      showMessage(hasCriteria ? 'Nenhum registro corresponde à consulta.' : 'Nenhum registro ainda.');
+      showMessage(hasCriteria ? t('Nenhum registro corresponde à consulta.') : t('Nenhum registro ainda.'));
     } else showMessage('');
-    count.textContent = last ? `${first + 1}–${first + visible.length} de ${rows.length} registros`
-      : `${rows.length} ${rows.length === 1 ? 'registro' : 'registros'}`;
+    count.textContent = last ? t('{start}–{end} de {total} registros', { start: first + 1, end: first + visible.length, total: rows.length })
+      : rows.length === 1 ? t('{count} registro', { count: rows.length }) : t('{count} registros', { count: rows.length });
     const step = (direction) => () => {
       draft?.close(false);
       page += direction;
@@ -730,8 +730,8 @@ function mountDatabase(host, initial, ctx) {
       pagination.querySelector('button:not(:disabled)')?.focus();
     };
     pagination.replaceChildren(...(last ? [
-      button('Página anterior', step(-1), { glyph: 'left', compact: true, disabled: !page }),
-      button('Próxima página', step(1), { glyph: 'right', compact: true, disabled: page >= last }),
+      button(t('Página anterior'), step(-1), { glyph: 'left', compact: true, disabled: !page }),
+      button(t('Próxima página'), step(1), { glyph: 'right', compact: true, disabled: page >= last }),
     ] : []));
     dots.refresh();
     queueFit();
@@ -747,7 +747,7 @@ function mountDatabase(host, initial, ctx) {
   function paintViews() {
     const selected = document.activeElement?.dataset.dbView;
     const previous = views.querySelector('[aria-pressed="true"]')?.dataset.dbView;
-    const add = button('Adicionar visualização', (event) => menu(event.currentTarget, Object.entries(VIEW_LAYOUTS).map(([layout, name]) => ({
+    const add = button(t('Adicionar visualização'), (event) => menu(event.currentTarget, Object.entries(VIEW_LAYOUTS).map(([layout, name]) => ({
       label: name, icon: layout === 'gallery' ? 'image' : layout === 'board' ? 'board' : 'table',
       run: run(() => save((next) => {
         const names = new Set(next.views.map((view) => view.name));
@@ -769,12 +769,12 @@ function mountDatabase(host, initial, ctx) {
         event.preventDefault();
         event.stopPropagation();
         menu({ x: event.clientX, y: event.clientY }, [
-          { label: 'Editar visualização', icon: 'gear', run: run(() => configureView(surface, view, fields,
+          { label: t('Editar visualização'), icon: 'gear', run: run(() => configureView(surface, view, fields,
             (updated) => save((next) => {
               next.views = next.views.map((item) => item.id === updated.id ? updated : item);
               if (next.view.id === updated.id) next.view = updated;
             }, 'configurar visualização'))) },
-          { label: 'Excluir visualização', icon: 'trash', disabled: data.views.length < 2,
+          { label: t('Excluir visualização'), icon: 'trash', disabled: data.views.length < 2,
             run: run(() => save((next) => {
               if (next.views.length < 2) return;
               if (next.view.id === view.id) selectDatabaseView(next, next.views.find((item) => item.id !== view.id).id);
@@ -793,9 +793,9 @@ function mountDatabase(host, initial, ctx) {
     data = linked ? readQuery(card) : catalog.get(card.id)?.data;
     if (!data) {
       showConflict(false);
-      title.textContent = linked ? 'Consulta de dados' : 'Base de dados';
+      title.textContent = linked ? t('Consulta de dados') : t('Base de dados');
       scrollArea.hidden = toolbar.hidden = views.hidden = footer.hidden = true;
-      showMessage('Este bloco contém dados inválidos. Confira o arquivo Markdown da página.');
+      showMessage(t('Este bloco contém dados inválidos. Confira o arquivo Markdown da página.'));
       return;
     }
     if (linked && data.property) {
@@ -806,12 +806,12 @@ function mountDatabase(host, initial, ctx) {
         ...field, options: [...new Set(sources.flatMap(({ data }) => fieldById(data, field.id).options || []))],
       } : field)];
       const sharedField = fields.find(({ id }) => id === data.property);
-      titleText = data.name || sharedField?.name || 'Consulta de dados';
+      titleText = data.name || sharedField?.name || t('Consulta de dados');
     } else {
       const source = catalog.get(linked ? data.source : card.id);
       sources = source ? [source] : [];
       fields = [NAME, ...(source?.data.properties || [])];
-      titleText = linked ? data.name || source?.data.name || 'Consulta de dados' : data.name;
+      titleText = linked ? data.name || source?.data.name || t('Consulta de dados') : data.name;
     }
     title.textContent = titleText;
     title.title = titleText;
@@ -823,16 +823,16 @@ function mountDatabase(host, initial, ctx) {
     if (!sources.length) showConflict(false);
     const currentFocus = controls.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : '';
     const buttons = [
-      linked ? button('Configurar origem', run(setQuery), { glyph: 'link', compact: !!sources.length }) : null,
-      linked && source ? button('Ir para a base de origem', openSource,
+      linked ? button(t('Configurar origem'), run(setQuery), { glyph: 'link', compact: !!sources.length }) : null,
+      linked && source ? button(t('Ir para a base de origem'), openSource,
         { glyph: 'external', compact: true, class: 'db-button db-context-action' }) : null,
-      linked ? null : button('Renomear base de dados', editTitle,
+      linked ? null : button(t('Renomear base de dados'), editTitle,
         { glyph: 'text', compact: true, class: 'db-button db-context-action' }),
-      sources.length ? button('Configurar visualização', settings, { glyph: 'gear', compact: true }) : null,
+      sources.length ? button(t('Configurar visualização'), settings, { glyph: 'gear', compact: true }) : null,
       source && data.view.layout !== 'table'
-        ? button('Adicionar propriedade', gridActions.addProperty(source),
+        ? button(t('Adicionar propriedade'), gridActions.addProperty(source),
           { glyph: 'plus', compact: true, 'data-db-focus': 'add-column', 'aria-haspopup': 'menu' }) : null,
-      sources.length ? button('Novo registro', addRecord, { glyph: 'plus', primary: true }) : null,
+      sources.length ? button(t('Novo registro'), addRecord, { glyph: 'plus', primary: true }) : null,
     ].filter(Boolean);
     controls.replaceChildren(...buttons);
     buttons.find((item) => currentFocus && item.getAttribute('aria-label') === currentFocus)?.focus({ preventScroll: true });
@@ -857,7 +857,7 @@ function mountDatabase(host, initial, ctx) {
       }
     });
   }
-  title.textContent = linked ? 'Consulta de dados' : (readDatabase(card)?.name || 'Base de dados');
+  title.textContent = linked ? t('Consulta de dados') : (readDatabase(card)?.name || t('Base de dados'));
   const off = bus.on('databases:changed', refresh);
   const offLayout = bus.on('board:changed', queueFit);
   refresh();
@@ -882,7 +882,7 @@ function mountDatabase(host, initial, ctx) {
 function createDataBlock(data, label) {
   return () => {
     // Grupos sincronizados são armazenados fora da árvore de páginas do workspace.
-    if (isSyncedPath(ws.path)) throw new Error(`Crie ${label} numa página do workspace.`);
+    if (isSyncedPath(ws.path)) throw new Error(t('Crie {item} numa página do workspace.', { item: label }));
     return { body: databaseBody(data()), edit: false };
   };
 }
@@ -890,5 +890,5 @@ function createDataBlock(data, label) {
 const definition = {
   icon: 'table', size: { w: 624, h: 336 }, minSize: minimum, mount: mountDatabase,
 };
-export const database = { ...definition, type: 'database', label: t('Base de dados'), create: createDataBlock(newDatabase, 'a base de dados') };
-export const databaseQuery = { ...definition, type: 'database-query', label: t('Consulta de dados'), icon: 'link', create: createDataBlock(newQuery, 'a consulta') };
+export const database = { ...definition, type: 'database', label: t('Base de dados'), create: createDataBlock(newDatabase, t('a base de dados')) };
+export const databaseQuery = { ...definition, type: 'database-query', label: t('Consulta de dados'), icon: 'link', create: createDataBlock(newQuery, t('a consulta')) };

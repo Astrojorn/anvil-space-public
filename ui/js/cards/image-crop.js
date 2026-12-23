@@ -27,7 +27,7 @@ export const imageInset = (type) => type === 'image-frame' ? 2 + IMAGE_FRAME_MAT
 export const imageFrameHeader = ({ type, props }) => type === 'image-frame' && props.imageTitle?.trim() ? 34 : 0;
 
 const FULL_IMAGE = [0, 0, 1, 1];
-const CORNERS = ['superior esquerdo', 'superior direito', 'inferior esquerdo', 'inferior direito'];
+const CORNERS = [t('superior esquerdo'), t('superior direito'), t('inferior esquerdo'), t('inferior direito')];
 
 export function readImageCrop(value) {
   const edges = String(value || '').split(',').map(Number);
@@ -93,7 +93,7 @@ export async function editImageCrop(asset, savedCrop, apply) {
   dialog.body.append(status, h('div', { class: 'modal-actions' }, cancel));
   cancel.focus();
 
-  const img = h('img', { alt: 'Imagem original', draggable: 'false' });
+  const img = h('img', { alt: t('Imagem original'), draggable: 'false' });
   try {
     lease = await asset;
     if (!dialog.el.isConnected) { lease.release(); return; }
@@ -101,7 +101,7 @@ export async function editImageCrop(asset, savedCrop, apply) {
     await img.decode();
     if (!img.naturalWidth || !img.naturalHeight) throw new Error();
   } catch {
-    status.textContent = 'Não foi possível abrir a imagem.';
+    status.textContent = t('Não foi possível abrir a imagem.');
     return;
   }
   if (!dialog.el.isConnected) return;
@@ -110,10 +110,10 @@ export async function editImageCrop(asset, savedCrop, apply) {
   let gesture;
   const minX = Math.max(1 / img.naturalWidth, .0001), minY = Math.max(1 / img.naturalHeight, .0001);
   const instructions = h('p', { id: 'crop-instructions', class: 'crop-status' },
-    'Arraste para selecionar a área que quer manter. Ajuste pelos cantos ou use as setas com um canto em foco.');
+    t('Arraste para selecionar a área que quer manter. Ajuste pelos cantos ou use as setas com um canto em foco.'));
   const shade = h('div', { class: 'crop-shade', 'aria-hidden': 'true' });
   const handles = CORNERS.map((corner, index) => h('button', {
-    type: 'button', class: 'crop-handle', dataset: { corner: index }, 'aria-label': `Ajustar canto ${corner}`,
+    type: 'button', class: 'crop-handle', dataset: { corner: index }, 'aria-label': t('Ajustar canto {corner}', { corner }),
     onKeydown(event) {
       const step = event.shiftKey ? .05 : .01;
       const dx = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');

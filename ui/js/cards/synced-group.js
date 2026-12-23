@@ -1,4 +1,5 @@
 import { bus } from '../core/bus.js';
+import { t } from '../i18n.js';
 import { blockBounds } from '../core/groups.js';
 import { hasLineHead, isCurved, isLineSmooth, worldLinePoints } from '../core/lines.js';
 import { isCardLocked } from '../core/format.js';
@@ -16,16 +17,16 @@ import { paintLine } from './line.js';
 const SVG = 'http://www.w3.org/2000/svg';
 
 export const syncedGroup = {
-  type: 'synced', label: 'Grupo sincronizado', icon: 'sync',
+  type: 'synced', label: t('Grupo sincronizado'), icon: 'sync',
   size: { w: 336, h: 216 }, minSize: { w: 212, h: 110 },
   mount(host, _, ctx) {
     const { h, icon } = ctx;
-    const label = h('span', { class: 'synced-label' }, 'Grupo sincronizado');
+    const label = h('span', { class: 'synced-label' }, t('Grupo sincronizado'));
     const edit = h('button', {
       type: 'button', class: 'synced-edit', 'data-no-drag': '', disabled: true,
       onClick: () => openEditor(), onKeydown(event) { if (event.key === 'Enter' || event.key === ' ') event.stopPropagation(); },
-    }, 'Editar blocos');
-    const status = h('p', { class: 'synced-status', role: 'status' }, 'Carregando blocos…');
+    }, t('Editar blocos'));
+    const status = h('p', { class: 'synced-status', role: 'status' }, t('Carregando blocos…'));
     const lines = document.createElementNS(SVG, 'svg');
     lines.classList.add('synced-lines');
     const bands = h('div', { class: 'synced-bands', 'aria-hidden': 'true' });
@@ -181,9 +182,9 @@ export const syncedGroup = {
           node.ctrl.resized?.(card);
         }
       }
-      label.textContent = board.title || 'Grupo sincronizado';
+      label.textContent = board.title || t('Grupo sincronizado');
       edit.disabled = false;
-      status.textContent = 'Grupo vazio';
+      status.textContent = t('Grupo vazio');
       status.hidden = members.length > 0;
       content.hidden = false;
       const minimum = syncedMinimum(bounds);
@@ -202,7 +203,7 @@ export const syncedGroup = {
         if (turn !== revision) return;
         content.hidden = true;
         status.hidden = false;
-        status.textContent = 'Grupo sincronizado indisponível';
+        status.textContent = t('Grupo sincronizado indisponível');
         edit.disabled = true;
         bus.emit('synced:rendered');
       }
@@ -247,7 +248,7 @@ export const syncedGroup = {
         clearMembers();
         content.hidden = true;
         status.hidden = false;
-        status.textContent = 'Carregando blocos…';
+        status.textContent = t('Carregando blocos…');
         edit.disabled = true;
         activeId = ctx.card.props.syncId;
         load();

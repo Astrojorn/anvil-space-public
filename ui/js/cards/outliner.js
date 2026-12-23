@@ -28,13 +28,13 @@ function chooseTopic() {
   const root = workspace.ws.root;
   return new Promise((resolve) => {
     let choice = null;
-    const dialog = modal({ title: 'Adicionar bloco Tópicos', trapFocus: true, onClose: () => resolve(choice) });
-    const search = element('input', { class: 'field', type: 'search', 'aria-label': 'Buscar tópicos', placeholder: 'Buscar tópicos' });
-    const list = element('div', { class: 'topic-picker-list', 'aria-label': 'Tópicos existentes' });
+    const dialog = modal({ title: t('Adicionar bloco Tópicos'), trapFocus: true, onClose: () => resolve(choice) });
+    const search = element('input', { class: 'field', type: 'search', 'aria-label': t('Buscar tópicos'), placeholder: t('Buscar tópicos') });
+    const list = element('div', { class: 'topic-picker-list', 'aria-label': t('Tópicos existentes') });
     const create = element('button', { class: 'btn primary', type: 'button', onClick: async () => {
       create.disabled = true;
       try {
-        const title = 'Novos tópicos';
+        const title = t('Novos tópicos');
         choice = { id: await workspace.createTopic(title), title, fresh: true };
         dialog.close();
       } catch (error) {
@@ -42,9 +42,9 @@ function chooseTopic() {
         list.textContent = error.message || String(error);
         create.disabled = false;
       }
-    } }, 'Criar tópico novo');
+    } }, t('Criar tópico novo'));
     dialog.body.append(create, search, list);
-    list.textContent = 'Carregando tópicos…';
+    list.textContent = t('Carregando tópicos…');
     search.focus();
     workspace.listTopics().then((topics) => {
       if (root !== workspace.ws.root) return dialog.close();
@@ -54,8 +54,8 @@ function chooseTopic() {
         list.replaceChildren(...visible.map((topic) => element('button', { type: 'button', class: 'btn', onClick: () => {
           choice = topic;
           dialog.close();
-        } }, topic.title || 'Tópico sem título')));
-        if (!visible.length) list.textContent = 'Nenhum tópico encontrado.';
+        } }, topic.title || t('Tópico sem título'))));
+        if (!visible.length) list.textContent = t('Nenhum tópico encontrado.');
       }
       search.addEventListener('input', render);
       render();
@@ -73,20 +73,20 @@ export const doc = {
 
   mount(host, _, ctx) {
     const { h, icon, workspace: W } = ctx;
-    const title = h('input', { class: 'outline-doc-title', 'aria-label': t('Título do bloco Tópicos'), spellcheck: 'false', 'data-no-drag': '', placeholder: 'Novos tópicos' });
+    const title = h('input', { class: 'outline-doc-title', 'aria-label': t('Título do bloco Tópicos'), spellcheck: 'false', 'data-no-drag': '', placeholder: t('Novos tópicos') });
     const expand = h('button', { class: 'outline-doc-action', type: 'button', title: t('Expandir para leitura'),
       'aria-label': t('Expandir para leitura'), html: icon('fit', 17), onClick: expandDocument, 'data-no-drag': '' });
     const size = h('button', { class: 'outline-doc-action outline-doc-size', type: 'button',
-      'aria-label': 'Tamanho do bloco Tópicos', 'aria-haspopup': 'menu', title: 'Tamanho do bloco Tópicos',
-      'data-no-drag': '', onClick: chooseSize }, 'Tamanho');
+      'aria-label': t('Tamanho do bloco Tópicos'), 'aria-haspopup': 'menu', title: t('Tamanho do bloco Tópicos'),
+      'data-no-drag': '', onClick: chooseSize }, t('Tamanho'));
     const status = h('span', { class: 'outline-doc-status', role: 'status' });
     const tail = h('button', { class: 'outline-doc-tail', type: 'button', onClick: () => addTopic(),
-      'aria-label': 'Escrever novo tópico', 'data-no-drag': '' },
+      'aria-label': t('Escrever novo tópico'), 'data-no-drag': '' },
     h('span', { 'aria-hidden': 'true' }, '•'), h('span', {}, t('Escreva aqui…')));
     const grip = h('button', { class: 'outline-card-grip card-grip-top', type: 'button',
-      title: 'Selecionar ou mover o bloco Tópicos', 'aria-label': 'Selecionar bloco Tópicos',
+      title: t('Selecionar ou mover o bloco Tópicos'), 'aria-label': t('Selecionar bloco Tópicos'),
       onKeydown: keepButtonActivation, onClick(event) { if (!event.detail) ctx.selectCard(); } });
-    const leftEdge = h('div', { class: 'outline-card-edge card-grip-left', 'aria-hidden': 'true', title: 'Selecionar ou mover o bloco Tópicos' });
+    const leftEdge = h('div', { class: 'outline-card-edge card-grip-left', 'aria-hidden': 'true', title: t('Selecionar ou mover o bloco Tópicos') });
     const list = h('ul', { class: 'outline-topics', 'aria-label': t('Lista de tópicos') });
     const tree = h('div', { class: 'outline-topic-tree' }, list);
     const threads = mountOutlineThreads(tree);
@@ -94,7 +94,7 @@ export const doc = {
       'aria-label': t('Conteúdo do bloco Tópicos'), 'data-no-drag': '' }, tree, tail);
     const area = h('div', { class: 'outline-doc-area' }, scroll);
     const dots = createScrollDots(area, [scroll], {
-      label: 'dos tópicos', railClass: 'outline-doc-rail', dotClass: 'outline-scroll-dot',
+      label: t('dos tópicos'), railClass: 'outline-doc-rail', dotClass: 'outline-scroll-dot',
     });
     const shell = h('div', { class: 'outline-doc' }, h('header', { class: 'outline-doc-head' },
       h('span', { class: 'outline-doc-icon', html: icon('doc', 17), 'aria-hidden': 'true' }), !ctx.embedded && title, status, !ctx.embedded && size, expand),
@@ -127,7 +127,7 @@ export const doc = {
     const readonly = () => Boolean(ctx.readOnly || W.ws.syncedDraft);
     const visibleHere = () => !destroyed && host.isConnected && ctx.isActive();
     const topicEditable = () => visibleHere() && !readonly() && !loading && !loadError && !W.ws.objectBusy;
-    const getName = () => title.value.trim() || 'Novos tópicos';
+    const getName = () => title.value.trim() || t('Novos tópicos');
 
     const presetSize = (key) => documentPreset(key, { width: viewport.clientWidth, height: viewport.clientHeight });
 
@@ -137,10 +137,10 @@ export const doc = {
       menu(size, Object.entries(documentSizes).map(([key, { label }]) => {
         const preset = presetSize(key);
         return {
-          label, hint: preset.w + ' × ' + preset.h, active: card.props.docSize === key,
+          label: t(label), hint: preset.w + ' × ' + preset.h, active: card.props.docSize === key,
           run() {
             if (!ctx.resizeToFit(preset)) {
-              ctx.toast('Mova o bloco Tópicos para abrir espaço para esse tamanho.', 'info');
+              ctx.toast(t('Mova o bloco Tópicos para abrir espaço para esse tamanho.'), 'info');
               size.focus({ preventScroll: true });
               return;
             }
@@ -180,10 +180,10 @@ export const doc = {
         const changed = !record || file !== nextFile || doc.text !== saved?.text;
         file = nextFile;
         record = doc;
-        lastTitle = (topicId ? doc.title || card.body : card.body || doc.title) || 'Novos tópicos';
+        lastTitle = (topicId ? doc.title || card.body : card.body || doc.title) || t('Novos tópicos');
         saved = { title: lastTitle, text: doc.text };
         loading = loadError = false;
-        status.textContent = readonly() ? 'Leitura' : '';
+        status.textContent = readonly() ? t('Leitura') : '';
         updateControls();
         if (changed) {
           rows = parseOutline(doc.text);
@@ -203,7 +203,7 @@ export const doc = {
         if (ticket !== revision || destroyed) return;
         loading = false;
         loadError = true;
-        status.textContent = 'Tópicos indisponíveis';
+        status.textContent = t('Tópicos indisponíveis');
         updateControls();
       });
     }
@@ -234,8 +234,8 @@ export const doc = {
         }
         status.textContent = '';
       }).catch((error) => {
-        status.textContent = 'Falha ao salvar';
-        ctx.toast('Não foi possível salvar o documento. ' + (error.message || error), 'error');
+        status.textContent = t('Falha ao salvar');
+        ctx.toast(t('Não foi possível salvar o documento. {error}', { error: error.message || error }), 'error');
       }).finally(() => { writing = null; }));
     }
 
@@ -296,7 +296,7 @@ export const doc = {
           numberedSiblings.delete(undefined);
         }
         node.fold.hidden = !children;
-        node.fold.setAttribute('aria-label', folded.has(row) ? 'Expandir subtópicos' : 'Recolher subtópicos');
+        node.fold.setAttribute('aria-label', folded.has(row) ? t('Expandir subtópicos') : t('Recolher subtópicos'));
         node.fold.setAttribute('aria-expanded', String(!folded.has(row)));
         if (node.text !== row.text) paintRow(node, row);
         rendered.push(node.el);
@@ -312,8 +312,8 @@ export const doc = {
     }
 
     function mountRow(row) {
-      const bullet = h('button', { class: 'outline-topic-marker', type: 'button', 'aria-label': 'Ações do tópico',
-        title: 'Clique para ver ações · Arraste para mover', 'aria-haspopup': 'menu', 'data-no-drag': '',
+      const bullet = h('button', { class: 'outline-topic-marker', type: 'button', 'aria-label': t('Ações do tópico'),
+        title: t('Clique para ver ações · Arraste para mover'), 'aria-haspopup': 'menu', 'data-no-drag': '',
         onClick: () => topicMenu(row, bullet),
         onKeydown: keepButtonActivation });
       const fold = h('button', { class: 'outline-topic-fold', type: 'button',
@@ -422,8 +422,8 @@ export const doc = {
       }
 
       return h('div', { class: 'menu-inline-panel' },
-        choices('align', 'Posição', [['left', 'Esquerda', 'align-left'], ['center', 'Meio', 'align-center'], ['right', 'Direita', 'align-right']]),
-        choices('width', 'Tamanho', [['auto', 'Auto'], ['25', '25%'], ['50', '50%'], ['75', '75%'], ['100', '100%']]));
+        choices('align', t('Posição'), [['left', t('Esquerda'), 'align-left'], ['center', t('Meio'), 'align-center'], ['right', t('Direita'), 'align-right']]),
+        choices('width', t('Tamanho'), [['auto', t('Auto')], ['25', '25%'], ['50', '50%'], ['75', '75%'], ['100', '100%']]));
     }
 
     function changeTopicStyle(row, anchor, numbered) {
@@ -449,15 +449,15 @@ export const doc = {
       const resize = isOutlineMedia(text) || outlineCode(text);
       menu(anchor, [
         { label: t('Editar tópico'), icon: 'text', run: () => editRow(row) },
-        { label: isNumberedTopic(row) ? 'Usar marcador' : 'Usar número',
+        { label: isNumberedTopic(row) ? t('Usar marcador') : t('Usar número'),
           glyph: isNumberedTopic(row) ? '•' : '1.', run: () => changeTopicStyle(row, anchor, !isNumberedTopic(row)) },
-        { label: row.highlight ? 'Remover destaque' : 'Destacar tópico', icon: 'rectangle',
+        { label: row.highlight ? t('Remover destaque') : t('Destacar tópico'), icon: 'rectangle',
           run: () => changeTopicStyle(row, anchor) },
-        ...(resize ? [{ label: 'Posição e tamanho', icon: 'rectangle', panel: embedLayoutPanel(row) }] : []),
-        { label: 'Mover para cima', disabled: !previous, run: () => moveBranch(row, previous, 'before') },
-        { label: 'Mover para baixo', disabled: !next, run: () => moveBranch(row, next, 'after') },
+        ...(resize ? [{ label: t('Posição e tamanho'), icon: 'rectangle', panel: embedLayoutPanel(row) }] : []),
+        { label: t('Mover para cima'), disabled: !previous, run: () => moveBranch(row, previous, 'before') },
+        { label: t('Mover para baixo'), disabled: !next, run: () => moveBranch(row, next, 'after') },
         { sep: true },
-        { label: 'Excluir tópico', icon: 'trash', run() {
+        { label: t('Excluir tópico'), icon: 'trash', run() {
           const index = rows.indexOf(row);
           if (index < 0) return;
           checkpoint(index);
@@ -585,7 +585,7 @@ export const doc = {
         place(h('div', { class: 'outline-code-preview' },
           h('div', { class: 'outline-code-head' }, picker.el), h('pre', {}, source)));
       } else if (task) {
-        const checkbox = h('input', { type: 'checkbox', 'aria-label': 'Concluir tópico', 'data-no-drag': '',
+        const checkbox = h('input', { type: 'checkbox', 'aria-label': t('Concluir tópico'), 'data-no-drag': '',
           onChange: () => {
             if (!topicEditable()) return;
             checkpoint(rows.indexOf(row));
@@ -600,7 +600,7 @@ export const doc = {
       } else {
         const embedded = renderOutlineMedia(layout.text, ctx, leaseFor, measure);
         if (embedded) place(embedded);
-        else node.view.innerHTML = layout.text ? ctx.md(layout.text) : '<span class="outline-topic-placeholder">Digite um tópico ou /</span>';
+        else node.view.innerHTML = layout.text ? ctx.md(layout.text) : `<span class="outline-topic-placeholder">${t('Digite um tópico ou /')}</span>`;
       }
     }
 

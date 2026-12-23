@@ -2,6 +2,7 @@
 // histórico (desfazer/refazer) e salvamento automático. Tudo vira arquivo .md.
 import { api, isTauri } from './api.js';
 import { bus } from './bus.js';
+import { t } from '../i18n.js';
 import { isSyncedPath, validSyncId } from './groups.js';
 import { nowParts, toast } from './util.js';
 import { isAnimatedImage, makeMotionFrame, mediaPath, mediaReferences } from './media.js';
@@ -14,7 +15,7 @@ import {
 } from './format.js';
 
 export const DEFAULTS = {
-  name: 'Meu espaço de trabalho',
+  name: t('Meu espaço de trabalho'),
   grid: 24,
   snap: true,
   snapCards: true,
@@ -136,7 +137,7 @@ export async function initWorkspace(rootPath) {
   ws.root = info.root;
   try { await recoverStorage(); }
   catch (error) {
-    const failure = new Error(`Não foi possível recuperar os arquivos deste workspace. ${error.message || error}`);
+    const failure = new Error(t('Não foi possível recuperar os arquivos deste workspace. {error}', { error: error.message || error }));
     failure.name = 'StorageRecoveryError';
     throw failure;
   }
@@ -155,23 +156,23 @@ export async function initWorkspace(rootPath) {
 }
 
 async function seedWelcome() {
-  const b = newBoard('Meu canvas');
+  const b = newBoard(t('Meu canvas'));
   b.cards = [
     {
       id: uid('c'), type: 'text', x: 96, y: 96, w: 480, h: 72, props: { size: 'l' },
-      body: 'Bem-vindo ao Anvil Space',
+      body: t('Bem-vindo ao Anvil Space'),
     },
     {
       id: uid('c'), type: 'note', x: 96, y: 192, w: 480, h: 288, props: {},
       body: [
-        'Tudo aqui é salvo em arquivos **.md** na pasta do workspace.',
+        t('Tudo aqui é salvo em arquivos **.md** na pasta do workspace.'),
         '',
-        '- **Dois cliques** no vazio criam uma nota',
-        '- Barra à esquerda (ou **N T B I D F C P A**) cria cards',
-        '- **Ctrl+K** busca · **Ctrl+Z** desfaz · **Ctrl+R** recarrega Anvil Mods',
-        '- Arraste o fundo com o **botão direito** para mover o canvas · **Ctrl+roda** dá zoom',
+        t('- **Dois cliques** no vazio criam uma nota'),
+        t('- Barra à esquerda (ou **N T B I D F C P A**) cria cards'),
+        t('- **Ctrl+K** busca · **Ctrl+Z** desfaz · **Ctrl+R** recarrega Anvil Mods'),
+        t('- Arraste o fundo com o **botão direito** para mover o canvas · **Ctrl+roda** dá zoom'),
         '',
-        '- [ ] Experimente marcar esta tarefa',
+        t('- [ ] Experimente marcar esta tarefa'),
       ].join('\n'),
     },
   ];
@@ -197,7 +198,7 @@ let sessionWrites = Promise.resolve();
 
 function queueNavigation(task, { duringDraft = false } = {}) {
   const result = navigation.then(() => {
-    if (ws.syncedDraft && !duringDraft) throw new Error('Aplique ou cancele a edição do grupo primeiro.');
+    if (ws.syncedDraft && !duringDraft) throw new Error(t('Aplique ou cancele a edição do grupo primeiro.'));
     return task();
   });
   navigation = result.catch(() => {});
@@ -221,13 +222,13 @@ async function saveBeforeBoardChange() {
   do {
     await flushBoardTasks();
     await flush();
-    if (ws.saveState === 'error') throw new Error(ws.saveError || 'Não foi possível salvar a página atual.');
+    if (ws.saveState === 'error') throw new Error(ws.saveError || t('Não foi possível salvar a página atual.'));
   } while (pendingBoardTasks.size || ws.dirty);
 }
 
 export async function flushBeforeAppUpdate() {
   await flushNavigation();
-  if (ws.objectBusy || ws.syncedDraft) throw new Error('Conclua a operação atual antes de atualizar.');
+  if (ws.objectBusy || ws.syncedDraft) throw new Error(t('Conclua a operação atual antes de atualizar.'));
   assertStorageReady();
   await saveBeforeBoardChange();
   await flushTabSession();
@@ -348,14 +349,14 @@ export async function resolveBoardReference(card, from = ws.path) {
   const { ref, target, targetId } = card.props;
   const path = target === '/' ? [] : target ? splitPath(target) : [...from, ref];
   if ((!target && !ref) || !validTabPath(path) || path.some((part, index) => part.startsWith('.') && !(index === 0 && isSyncedPath(path)))) {
-    throw new Error('Página indisponível.');
+    throw new Error(t('Página indisponível.'));
   }
   try {
     const info = await readBoardInfo(path);
     if (!targetId || info.id === targetId) return info;
   } catch (error) { if (!targetId) throw error; }
   const found = (await listBoards()).find((board) => board.id === targetId);
-  if (!found) throw new Error('Página indisponível.');
+  if (!found) throw new Error(t('Página indisponível.'));
   return found;
 }
 
@@ -505,8 +506,8 @@ async function loadBoard(path, { keepHistory = false, existingOnly = false, clos
       const source = await api.readText(file);
       return { board: parseBoard(source), stat, source };
     }
-    if (existingOnly || stat?.is_dir) throw new Error(`Página indisponível: ${file}`);
-    const board = newBoard(path.at(-1) || 'Meu canvas');
+    if (existingOnly || stat?.is_dir) throw new Error(t('Página indisponível: {file}', { file }));
+    const board = newBoard(path.at(-1) || t('Meu canvas'));
     const source = serializeBoard(board);
     await api.writeText(file, source);
     return { board, stat: await api.stat(file), source };
@@ -541,7 +542,7 @@ async function finishBoardLoad({ board, session }) {
 
 export function openBoard(path, options) {
   return queueNavigation(() => {
-    if (isSyncedPath(path)) throw new Error('Abra o editor por uma referência do grupo sincronizado.');
+    if (isSyncedPath(path)) throw new Error(t('Abra o editor por uma referência do grupo sincronizado.'));
     if (ws.board && boardDir() === boardDir(path) && !options?.keepHistory) return { board: ws.board, session: sessionWrites };
     return loadBoard(path, options);
   }).then(finishBoardLoad);
@@ -584,7 +585,7 @@ export function finishSyncedDraft(apply) {
         const current = await api.readText(file);
         if (next === draft.initial) board = parseBoard(current);
         else if (next !== current) {
-          if (current !== draft.source) throw new Error('O grupo foi alterado fora do editor. Cancele e abra a edição novamente.');
+          if (current !== draft.source) throw new Error(t('O grupo foi alterado fora do editor. Cancele e abra a edição novamente.'));
           assertStorageReady();
           await api.writeText(file, next, current);
         }
@@ -635,7 +636,7 @@ export function setBoardIcon(path, { emoji, file }) {
       await flush();
       if (ws.saveState === 'error') {
         ws.board.meta = meta;
-        throw new Error('Não foi possível salvar o ícone no board.');
+        throw new Error(t('Não foi possível salvar o ícone no board.'));
       }
     } else await api.writeText(filename, stringifyFrontmatter(next) + body, source);
 
@@ -832,8 +833,10 @@ export function flush() {
     } catch (e) {
       ws.dirty = true;
       const detail = e?.message || String(e);
-      if (detail.includes('Sua edição continua aberta') && detail !== previousError) toast(detail, 'error');
-      setSaveState('error', detail);
+      const conflict = detail.includes('Sua edição continua aberta');
+      const shown = conflict ? t('O conteúdo mudou em disco. Sua edição continua aberta.') : detail;
+      if (conflict && shown !== previousError) toast(shown, 'error');
+      setSaveState('error', shown);
       log('error', `falha ao salvar ${file}: ${e}`);
     } finally { writingBoard = false; }
   });
@@ -845,7 +848,7 @@ export function renameBoardTitle(title, {
 } = {}) {
   return queueNavigation(async () => {
     if (!ws.board || ws.root !== root || boardDir() !== boardDir(path)) {
-      throw new Error('O Space aberto mudou. Abra a renomeação novamente.');
+      throw new Error(t('O Space aberto mudou. Abra a renomeação novamente.'));
     }
     if (!title || title === originalTitle) return;
     ws.objectBusy = true;
@@ -861,11 +864,11 @@ export function renameBoardTitle(title, {
         // slip between the reads and the two writes.
         const source = await api.readText(file);
         if (originalId && parseFrontmatter(source).meta.id !== originalId) {
-          throw new Error('O Space aberto mudou. Abra a renomeação novamente.');
+          throw new Error(t('O Space aberto mudou. Abra a renomeação novamente.'));
         }
         const latest = source === ws.diskSource ? ws.board : parseBoard(source);
         if (latest.title !== originalTitle && latest.title !== title) {
-          throw new Error('O título do Space mudou em disco. Abra a renomeação novamente.');
+          throw new Error(t('O título do Space mudou em disco. Abra a renomeação novamente.'));
         }
         const renamed = latest.title === title ? source : serializeBoard({ ...latest, title });
         let parentEdit;
@@ -995,7 +998,7 @@ export function editBoardCards(path, edit, label) {
     if (boardDir(path) === boardDir()) {
       if (edit(ws.board.cards) !== false) commit(label);
       await flush();
-      if (ws.saveState === 'error') throw new Error('Não foi possível salvar a página.');
+      if (ws.saveState === 'error') throw new Error(t('Não foi possível salvar a página.'));
       return ws.board;
     }
     assertStorageReady();
@@ -1061,7 +1064,7 @@ async function uniqueName(dir, base, ext = '') {
 }
 
 export async function createChildBoard(title) {
-  if (ws.syncedDraft) throw new Error('Crie páginas fora do editor de grupo.');
+  if (ws.syncedDraft) throw new Error(t('Crie páginas fora do editor de grupo.'));
   const dir = boardDir();
   const folder = await uniqueName(dir, slugify(title));
   const child = newBoard(title);
@@ -1093,7 +1096,7 @@ export async function trashChildBoard(folder) {
 // ---------------------------------------------------------------- documentos (.md avulsos)
 
 export async function createDoc(title) {
-  if (ws.syncedDraft) throw new Error('Crie documentos fora do editor de grupo.');
+  if (ws.syncedDraft) throw new Error(t('Crie documentos fora do editor de grupo.'));
   const dir = join(boardDir(), 'docs');
   const name = await uniqueName(dir, slugify(title), '.md');
   await api.writeText(join(dir, name), serializeDoc({ title, text: '' }));
@@ -1104,7 +1107,7 @@ export async function createDoc(title) {
 const topicDirectory = 'topics';
 export const validTopicId = (id) => /^topic_[a-z0-9]{8}$/.test(id || '');
 export function topicFile(id) {
-  if (!validTopicId(id)) throw new Error('Referência de tópico inválida.');
+  if (!validTopicId(id)) throw new Error(t('Referência de tópico inválida.'));
   return join(topicDirectory, id + '.md');
 }
 
@@ -1198,7 +1201,7 @@ export async function acquireBannerAsset(rel, path = ws.path) {
   const root = ws.root;
   const file = assetFile(rel, path);
   const entry = await api.stat(file);
-  if (ws.root !== root || !entry || entry.is_dir) throw new Error('Imagem indisponível.');
+  if (ws.root !== root || !entry || entry.is_dir) throw new Error(t('Imagem indisponível.'));
   const key = JSON.stringify([root, file, entry.size, entry.mtime]);
   let asset = bannerAssets.get(key);
   if (!asset) {

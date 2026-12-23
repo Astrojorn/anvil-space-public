@@ -1,10 +1,11 @@
 import { centerOf, clipToRect } from './layout.js';
+import { t } from '../i18n.js';
 
 export const LINE_TOOLS = {
-  arrow: { label: 'Seta reta', icon: 'arrow', head: true, curved: false },
-  straight: { label: 'Linha reta', icon: 'line', head: false, curved: false },
-  context: { label: 'Ligação de contexto', icon: 'link', head: false, curved: false, context: true },
-  curve: { label: 'Linha moldável', icon: 'line-curve', head: false, curved: true },
+  arrow: { label: t('Seta reta'), icon: 'arrow', head: true, curved: false },
+  straight: { label: t('Linha reta'), icon: 'line', head: false, curved: false },
+  context: { label: t('Ligação de contexto'), icon: 'link', head: false, curved: false, context: true },
+  curve: { label: t('Linha moldável'), icon: 'line-curve', head: false, curved: true },
 };
 
 export const isLine = (card) => card.type === 'line' || card.type === 'arrow';

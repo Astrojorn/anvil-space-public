@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { t, interfaceLanguage } from './i18n.js';
 import { h, icon, toast } from './core/util.js';
 import { audioMime, isImageType, mediaPath, mediaReferences, mediaSize } from './core/media.js';
 import { audioPlayer } from './cards/audio.js';
@@ -10,10 +10,10 @@ import * as W from './core/workspace.js';
 import * as O from './core/objects.js';
 import { modal } from './dialogs.js';
 
-const pathLabel = (path) => path.length ? `/${W.boardDir(path)}` : 'Raiz do workspace';
+const pathLabel = (path) => path.length ? `/${W.boardDir(path)}` : t('Raiz do workspace');
 const cardLabel = (card) => (card.type === 'audio' && card.props.audioTitle)
   || ((card.type === 'audio' || isImageType(card.type)) && card.props.assetName) || inlinePlainText((card.body || card.props.url || '').trim().split('\n')[0]).slice(0, 140)
-  || cardTypes.get(card.type)?.label || (card.type === 'arrow' ? 'Seta' : card.type);
+  || cardTypes.get(card.type)?.label || (card.type === 'arrow' ? t('Seta') : card.type);
 const errorToast = (error) => toast(error.message || String(error), 'error');
 
 function resultButton(title, detail, graphic, onClick) {
@@ -24,7 +24,7 @@ function resultButton(title, detail, graphic, onClick) {
 
 export function chooseFolder({ title, boards, onChoose, anchor }) {
   const dialog = modal({ title, className: 'object-panel', onClose: () => anchor?.focus() });
-  const search = h('input', { class: 'field', type: 'search', placeholder: 'Buscar página…', 'aria-label': 'Buscar página' });
+  const search = h('input', { class: 'field', type: 'search', placeholder: t('Buscar página…'), 'aria-label': t('Buscar página') });
   const list = h('div', { class: 'object-list' });
   let choices = [];
   const render = () => {
@@ -34,7 +34,7 @@ export function chooseFolder({ title, boards, onChoose, anchor }) {
       dialog.close();
       Promise.resolve(onChoose(board)).catch(errorToast);
     })));
-    if (!filtered.length) list.append(h('p', { class: 'object-empty muted' }, 'Nenhuma página encontrada.'));
+    if (!filtered.length) list.append(h('p', { class: 'object-empty muted' }, t('Nenhuma página encontrada.')));
   };
   search.addEventListener('input', render);
   search.addEventListener('keydown', (event) => {
@@ -42,7 +42,7 @@ export function chooseFolder({ title, boards, onChoose, anchor }) {
   });
   dialog.body.append(search, list);
   search.focus();
-  list.append(h('p', { class: 'object-empty muted', role: 'status' }, 'Carregando páginas…'));
+  list.append(h('p', { class: 'object-empty muted', role: 'status' }, t('Carregando páginas…')));
   Promise.resolve(boards).then((items) => { choices = items; render(); }, (error) => {
     list.replaceChildren(h('p', { class: 'object-empty', role: 'alert' }, error.message || String(error)));
   });
@@ -54,9 +54,9 @@ export function openMoveDialog(source, cards, anchor) {
     .map((card) => [...source, card.props.ref]);
   const boards = W.listBoards().then((items) => items.filter(({ path }) =>
     W.boardDir(path) !== W.boardDir(source) && !folders.some((folder) => W.within(path, folder))));
-  return chooseFolder({ title: 'Mover para página', boards, anchor, onChoose: async ({ path }) => {
+  return chooseFolder({ title: t('Mover para página'), boards, anchor, onChoose: async ({ path }) => {
     await O.transferObjects(source, cards.map(({ id }) => id), path);
-    toast(`Movido para ${pathLabel(path)}.`);
+    toast(t('Movido para {path}.', { path: pathLabel(path) }));
   } });
 }
 
@@ -68,8 +68,8 @@ export async function followFolderLink(target, source, { beforeOpen, anchor, sou
     await W.openBoard(path, { existingOnly: true });
   };
   if (matches.length === 1) await open(matches[0]);
-  else if (matches.length) chooseFolder({ title: 'Abrir página', boards: matches, onChoose: open, anchor });
-  else toast(`Página “${target}” não encontrada.`, 'info');
+  else if (matches.length) chooseFolder({ title: t('Abrir página'), boards: matches, onChoose: open, anchor });
+  else toast(t('Página “{target}” não encontrada.', { target }), 'info');
 }
 
 function confirmPurge(message, action, anchor) {
@@ -83,7 +83,7 @@ function confirmPurge(message, action, anchor) {
   cancel.focus();
 }
 
-const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+const dateFormat = new Intl.DateTimeFormat(interfaceLanguage(), { dateStyle: 'short', timeStyle: 'short' });
 
 const objectSections = [
   ['space', 'Spaces'],
@@ -134,7 +134,7 @@ export function openObjects({ anchor, onLocate, mode = 'active' }) {
     clearPreviews();
     anchor?.focus();
   } });
-  const search = h('input', { class: 'field', type: 'search', placeholder: 'Buscar objetos…', 'aria-label': 'Buscar objetos' });
+  const search = h('input', { class: 'field', type: 'search', placeholder: t('Buscar objetos…'), 'aria-label': t('Buscar objetos') });
   const list = h('div', { class: 'object-list', role: 'tabpanel', id: 'workspace-object-list' });
   const status = h('p', { class: 'muted small object-status', role: 'status' });
   let current = mode;
@@ -286,7 +286,7 @@ export function openObjects({ anchor, onLocate, mode = 'active' }) {
     }
     const label = item.label;
     const type = cardTypes.get(card.type);
-    const detail = `${type?.label || (card.type === 'arrow' ? 'Seta' : card.type)} · ${boardTitle} · ${pathLabel(path)}`;
+    const detail = `${type?.label || (card.type === 'arrow' ? t('Seta') : card.type)} · ${boardTitle} · ${pathLabel(path)}`;
     const ref = card.props.src;
     const preview = ref && ['image', 'audio'].includes(kind) ? thumbnail({ ref, path, label, kind }) : null;
     return h('div', { class: 'object-row' }, preview, resultButton(label, detail, type?.icon || 'note', () => {
@@ -294,7 +294,7 @@ export function openObjects({ anchor, onLocate, mode = 'active' }) {
       Promise.resolve(onLocate(item)).catch(errorToast);
     }), card.type === 'arrow' ? null : h('button', { class: 'object-action', type: 'button', onClick: (event) => {
       openMoveDialog(path, [card], event.currentTarget);
-    } }, 'Mover…'));
+    } }, t('Mover…')));
   }
 
   function trashItems(entry) {
@@ -321,15 +321,15 @@ export function openObjects({ anchor, onLocate, mode = 'active' }) {
 
   function trashRow(item) {
     const { entry, card, label, kind, names, primary, grouped, ref } = item;
-    const entryLabel = grouped ? `${names[0]} e mais ${names.length - 1}` : label;
+    const entryLabel = grouped ? t('{name} e mais {count}', { name: names[0], count: names.length - 1 }) : label;
     const type = card && cardTypes.get(card.type);
     const detail = [type?.label, entry.legacy ? t('Lixeira') : pathLabel(entry.source),
       dateFormat.format(new Date(entry.date))].filter(Boolean).join(' · ');
     const preview = ref && (kind === 'image' || (kind === 'audio' && mediaPath(ref))) ? thumbnail(item) : null;
-    const more = primary && grouped ? h('details', { class: 'object-trash-detail' }, h('summary', {}, 'Ver itens'),
+    const more = primary && grouped ? h('details', { class: 'object-trash-detail' }, h('summary', {}, t('Ver itens')),
       h('ul', {}, names.map((text) => h('li', {}, text)))) : null;
-    const remove = h('button', { class: 'object-action danger', type: 'button', 'aria-label': `Excluir definitivamente ${label}`,
-      onClick: () => confirmPurge(`Excluir definitivamente “${entryLabel}”? Esta ação é irreversível.`,
+    const remove = h('button', { class: 'object-action danger', type: 'button', 'aria-label': t('Excluir definitivamente {label}', { label }),
+      onClick: () => confirmPurge(t('Excluir definitivamente “{label}”? Esta ação é irreversível.', { label: entryLabel }),
         () => run(() => O.purgeObjects(entry)), remove) }, t(grouped ? 'Excluir conjunto' : 'Excluir'));
     const select = h('input', { type: 'checkbox', 'aria-label': `${t('Selecionar')} · ${entryLabel}`,
       dataset: { trashPath: entry.path }, onChange: () => {
@@ -343,7 +343,7 @@ export function openObjects({ anchor, onLocate, mode = 'active' }) {
         html: icon(type?.icon || (kind === 'space' ? 'folder' : kind === 'image' ? 'image' : 'trash'), 18), 'aria-hidden': 'true' }),
       h('div', { class: 'object-label' }, h('strong', {}, label), h('span', {}, detail), more)),
       h('div', { class: 'object-row-actions' }, h('button', {
-        class: 'object-action', type: 'button', 'aria-label': `Restaurar ${label}`, onClick: () => run(() => O.restoreObjects(entry)),
+        class: 'object-action', type: 'button', 'aria-label': t('Restaurar {label}', { label }), onClick: () => run(() => O.restoreObjects(entry)),
       }, t(grouped ? 'Restaurar conjunto' : 'Restaurar')), remove));
   }
 
@@ -414,15 +414,15 @@ export function openObjects({ anchor, onLocate, mode = 'active' }) {
       h('span', { class: 'muted small' }, `${page + 1} / ${pages}`),
       h('button', { type: 'button', class: 'btn', disabled: page >= pages - 1, onClick: () => { page++; list.scrollTop = 0; render(); } }, t('Próxima')),
     ]));
-    if (!entries.length) list.append(h('p', { class: 'object-empty muted' }, term || category ? 'Nenhum objeto encontrado.'
-      : active ? 'Este workspace ainda não tem objetos.' : 'A lixeira está vazia.'));
-    status.textContent = `${entries.length} ${entries.length === 1 ? 'resultado' : 'resultados'}`;
+    if (!entries.length) list.append(h('p', { class: 'object-empty muted' }, term || category ? t('Nenhum objeto encontrado.')
+      : active ? t('Este workspace ainda não tem objetos.') : t('A lixeira está vazia.')));
+    status.textContent = entries.length === 1 ? t('{count} resultado', { count: entries.length }) : t('{count} resultados', { count: entries.length });
     renderTrashSelection();
   }
 
   search.addEventListener('input', () => { selectedTrash.clear(); page = 0; render(); });
   dialog.body.append(h('div', { class: 'object-manager-tools' },
-    h('div', { class: 'object-view-tabs', role: 'tablist', 'aria-label': 'Estado dos objetos' }, toggles), search), filter, trashTools, list, pager, status);
+    h('div', { class: 'object-view-tabs', role: 'tablist', 'aria-label': t('Estado dos objetos') }, toggles), search), filter, trashTools, list, pager, status);
   render();
   search.focus();
   status.textContent = t('Carregando…');

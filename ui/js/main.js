@@ -24,16 +24,16 @@ function registerCoreCommands(tela) {
   cmd('undo', t('Desfazer'), ['Ctrl+Z'], () => W.undo());
   cmd('redo', t('Refazer'), ['Ctrl+Shift+Z', 'Ctrl+Y'], () => W.redo());
   cmd('duplicate', t('Duplicar'), ['Ctrl+D'], () => C.duplicateSelection());
-  cmd('task-next', 'Adicionar tarefa abaixo', ['Ctrl+Enter'], (event) => {
+  cmd('task-next', t('Adicionar tarefa abaixo'), ['Ctrl+Enter'], (event) => {
     if (!event.repeat) C.insertTaskAfter(event.target.closest?.('.card[data-id]')?.dataset.id);
   });
   cmd('select-all', t('Selecionar tudo'), ['Ctrl+A'], () => C.selectAll());
   cmd('delete', t('Apagar seleção'), ['Delete', 'Backspace'], () => C.deleteSelection());
   cmd('search', t('Buscar'), ['Ctrl+K', 'Ctrl+F'], () => openSearch());
-  cmd('tab-picker', 'Abrir seletor de Spaces', ['Ctrl+T'], showTabPicker);
-  cmd('tab-close', 'Fechar aba atual', ['Ctrl+W'], closeCurrentTab);
-  cmd('tab-prev', 'Aba anterior', ['Ctrl+PageUp', 'Ctrl+Shift+Tab'], () => switchTabBy(-1));
-  cmd('tab-next', 'Próxima aba', ['Ctrl+PageDown', 'Ctrl+Tab'], () => switchTabBy(1));
+  cmd('tab-picker', t('Abrir seletor de Spaces'), ['Ctrl+T'], showTabPicker);
+  cmd('tab-close', t('Fechar aba atual'), ['Ctrl+W'], closeCurrentTab);
+  cmd('tab-prev', t('Aba anterior'), ['Ctrl+PageUp', 'Ctrl+Shift+Tab'], () => switchTabBy(-1));
+  cmd('tab-next', t('Próxima aba'), ['Ctrl+PageDown', 'Ctrl+Tab'], () => switchTabBy(1));
   cmd('settings', t('Configurações'), ['Ctrl+,'], () => openSettings());
   cmd('zoom-in', t('Ampliar'), ['Ctrl+='], () => C.zoomBy(1.2));
   cmd('zoom-out', t('Reduzir'), ['Ctrl+-'], () => C.zoomBy(1 / 1.2));
@@ -51,10 +51,11 @@ function registerCoreCommands(tela) {
     await W.flushLogs();
     location.reload();
   });
+  const directions = { left: t('esquerda'), right: t('direita'), up: t('cima'), down: t('baixo') };
   for (const [name, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) {
     const key = `Arrow${name[0].toUpperCase()}${name.slice(1)}`;
-    cmd(`nudge-${name}`, `Mover ${name}`, [key], () => C.nudgeSelection(dx * ws.settings.grid / 2, dy * ws.settings.grid / 2));
-    cmd(`nudge-${name}-big`, `Mover ${name} (grande)`, [`Shift+${key}`], () => C.nudgeSelection(dx * ws.settings.grid * 2, dy * ws.settings.grid * 2));
+    cmd(`nudge-${name}`, t('Mover {direction}', { direction: directions[name] }), [key], () => C.nudgeSelection(dx * ws.settings.grid / 2, dy * ws.settings.grid / 2));
+    cmd(`nudge-${name}-big`, t('Mover {direction} (grande)', { direction: directions[name] }), [`Shift+${key}`], () => C.nudgeSelection(dx * ws.settings.grid * 2, dy * ws.settings.grid * 2));
   }
 }
 
@@ -111,7 +112,7 @@ async function boot() {
     if (e.name === 'StorageRecoveryError') throw e;
     if (!isTauri) throw e;
     const fallback = await api.defaultWorkspace();
-    toast(`Não abriu "${root}" (${e}). Usando ${fallback}.`, 'error', 6000);
+    toast(t('Não abriu "{root}" ({error}). Usando {fallback}.', { root, error: e, fallback }), 'error', 6000);
     await W.initWorkspace(fallback);
   }
   if (isTauri) await W.rememberWorkspace(ws.root).catch((error) => {

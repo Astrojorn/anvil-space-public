@@ -1168,7 +1168,9 @@ code .token.bold { font-weight: 700; }
   color: var(--editor-selection-fg); background-color: var(--editor-selection-bg);
 }
 [data-contrast-text-selection] .visual-editor-decorated > textarea::selection { color: transparent; }
-[data-contrast-text-selection] .visual-editor[data-mirror-selection] > textarea::selection { background-color: transparent; }
+[data-contrast-text-selection] .visual-editor[data-mirror-selection] > textarea::selection {
+  background-color: color-mix(in srgb, var(--accent) 42%, transparent);
+}
 [data-contrast-text-selection] .visual-editor-mirror::highlight(selecao-editor) {
   background-color: var(--editor-selection-bg); color: var(--editor-selection-fg);
 }

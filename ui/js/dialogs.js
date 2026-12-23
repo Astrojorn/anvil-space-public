@@ -62,7 +62,7 @@ export function modal({ title = '', wide = false, full = false, trapFocus = full
   return { el: box, body, close, head: box.firstChild.firstChild };
 }
 
-export function askText(title, { placeholder = '', initial = '', okLabel = 'OK' } = {}) {
+export function askText(title, { placeholder = '', initial = '', okLabel = t('OK') } = {}) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (!done) { done = true; m.close(); resolve(v); } };

@@ -1,4 +1,5 @@
 // util.js — helpers de DOM, ícones, toasts e datas.
+import { t } from '../i18n.js';
 
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -44,7 +45,7 @@ export async function writeClipboardText(text) {
   const field = h('textarea', { readonly: true, tabindex: -1, style: { position: 'fixed', opacity: '0' } }, text);
   document.body.append(field);
   field.select();
-  try { if (!document.execCommand('copy')) throw new Error('Área de transferência indisponível.'); }
+  try { if (!document.execCommand('copy')) throw new Error(t('Área de transferência indisponível.')); }
   finally { field.remove(); focused?.focus?.({ preventScroll: true }); }
 }
 

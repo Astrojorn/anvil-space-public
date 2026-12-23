@@ -1,7 +1,8 @@
 import { applyObjectColor } from '../color-picker.js';
 import { h } from '../core/util.js';
+import { t } from '../i18n.js';
 
-export const RECTANGLE_FILLS = { opaque: 'Opaco', translucent: 'Semitransparente', transparent: 'Transparente' };
+export const RECTANGLE_FILLS = { opaque: t('Opaco'), translucent: t('Semitransparente'), transparent: t('Transparente') };
 export function rectangleFill(card) {
   const { fill, transparent } = card.props;
   if (Object.hasOwn(RECTANGLE_FILLS, fill)) return fill;
@@ -9,7 +10,7 @@ export function rectangleFill(card) {
 }
 
 export const rectangle = {
-  type: 'rectangle', label: 'Retângulo', icon: 'rectangle',
+  type: 'rectangle', label: t('Retângulo'), icon: 'rectangle',
   size: { w: 240, h: 144 }, minSize: { w: 16, h: 16 },
   create: () => ({ edit: false }),
   mount(el, _card, ctx) {
@@ -20,14 +21,14 @@ export const rectangle = {
 };
 
 export const divider = {
-  type: 'divider', label: 'Divisor', icon: 'divider',
+  type: 'divider', label: t('Divisor'), icon: 'divider',
   size: { w: 336, h: 24 }, minSize: { w: 56, h: 24 }, maxSize: { h: 24 },
   create: () => ({ edit: false }),
   mount(el, _card, ctx) {
     const track = ctx.h('div', { class: 'divider-track', 'aria-hidden': 'true' });
     const button = ctx.h('button', {
       class: 'divider-toggle', type: 'button', 'data-no-drag': '',
-      'aria-label': 'Largura infinita', html: ctx.icon('infinity', 16),
+      'aria-label': t('Largura infinita'), html: ctx.icon('infinity', 16),
       onClick: () => {
         ctx.setProp('infinite', dividerIsInfinite(ctx.card) ? 'false' : 'true');
         ctx.commit('ajustar largura do divisor');

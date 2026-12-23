@@ -1,27 +1,28 @@
 import { borderColorHistory, normalizeHex } from '../color-picker.js';
+import { t } from '../i18n.js';
 
 export const PAGE_BORDER_STYLES = {
-  solid: 'Contínua',
-  double: 'Dupla',
-  dashed: 'Tracejada',
-  dotted: 'Pontilhada',
+  solid: t('Contínua'),
+  double: t('Dupla'),
+  dashed: t('Tracejada'),
+  dotted: t('Pontilhada'),
 };
 
 export const PAGE_BORDER_COLORS = [
-  { label: 'Vermelho', value: '#e5645f' },
-  { label: 'Laranja', value: '#e8923f' },
-  { label: 'Amarelo', value: '#d9bd3c' },
-  { label: 'Verde', value: '#4db36b' },
-  { label: 'Turquesa', value: '#3fb5aa' },
-  { label: 'Azul', value: '#5b8def' },
-  { label: 'Roxo', value: '#9a7be8' },
-  { label: 'Rosa', value: '#e56fb0' },
+  { label: t('Vermelho'), value: '#e5645f' },
+  { label: t('Laranja'), value: '#e8923f' },
+  { label: t('Amarelo'), value: '#d9bd3c' },
+  { label: t('Verde'), value: '#4db36b' },
+  { label: t('Turquesa'), value: '#3fb5aa' },
+  { label: t('Azul'), value: '#5b8def' },
+  { label: t('Roxo'), value: '#9a7be8' },
+  { label: t('Rosa'), value: '#e56fb0' },
 ];
 
 const borderTokens = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'amber', 'mint', 'indigo', 'slate'];
 const extraColors = [
-  { label: 'Âmbar', value: '#b98046' }, { label: 'Menta', value: '#82cfaa' },
-  { label: 'Índigo', value: '#777be0' }, { label: 'Ardósia', value: '#8793a7' },
+  { label: t('Âmbar'), value: '#b98046' }, { label: t('Menta'), value: '#82cfaa' },
+  { label: t('Índigo'), value: '#777be0' }, { label: t('Ardósia'), value: '#8793a7' },
 ];
 
 export function borderPalette() {

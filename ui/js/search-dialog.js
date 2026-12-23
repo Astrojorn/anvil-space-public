@@ -47,11 +47,11 @@ export function showSearch(onOpen) {
   const root = W.ws.root;
   const page = W.boardDir();
   const input = h('input', { class: 'field', type: 'search', placeholder: t('Buscar no workspace…'), 'aria-label': t('Texto da busca'), autocomplete: 'off' });
-  const type = filter('Tipo', [['', 'Todos os tipos'], ['page', 'Páginas e cards'], ['document', 'Documentos'], ['log', 'Logs'], ['other', 'Outros arquivos']]);
-  const scope = filter('Onde buscar', [['all', 'Todo o workspace'], ['page', 'Página atual'], ['branch', 'Página e subpáginas']]);
-  const block = filter('Marcação', [['', 'Qualquer bloco'], ['tag', '# Tags'], ['mention', '@ Menções'], ['rating', '★ Estrelas']]);
+  const type = filter(t('Tipo'), [['', t('Todos os tipos')], ['page', t('Páginas e cards')], ['document', t('Documentos')], ['log', t('Logs')], ['other', t('Outros arquivos')]]);
+  const scope = filter(t('Onde buscar'), [['all', t('Todo o workspace')], ['page', t('Página atual')], ['branch', t('Página e subpáginas')]]);
+  const block = filter(t('Marcação'), [['', t('Qualquer bloco')], ['tag', t('# Tags')], ['mention', t('@ Menções')], ['rating', t('★ Estrelas')]]);
   const status = h('div', { class: 'search-status muted small', role: 'status' });
-  const list = h('div', { class: 'results', 'aria-label': 'Resultados da busca' });
+  const list = h('div', { class: 'results', 'aria-label': t('Resultados da busca') });
   dialog.body.append(input, h('div', { class: 'search-filters' }, type.control, scope.control, block.control), status, list);
   let sequence = 0;
 
@@ -73,17 +73,17 @@ export function showSearch(onOpen) {
       if (!current()) return;
       const hits = await api.search(q, 81, options);
       if (!current()) return;
-      status.textContent = hits.length > 80 ? 'Mostrando 80 resultados. Refine a busca para ver outros.'
-        : hits.length === 1 ? '1 resultado' : hits.length ? `${hits.length} resultados` : 'Nada encontrado.';
+      status.textContent = hits.length > 80 ? t('Mostrando 80 resultados. Refine a busca para ver outros.')
+        : hits.length === 1 ? t('1 resultado') : hits.length ? t('{count} resultados', { count: hits.length }) : t('Nada encontrado.');
       list.replaceChildren(...hits.slice(0, 80).map((hit) => h('button', { class: 'result', type: 'button', onClick: () => {
         dialog.close();
         if (root === W.ws.root) Promise.resolve(onOpen(hit)).catch(showError);
-      } }, h('div', { class: 'r-path' }, `${hit.path.replace(/\//g, ' › ')} · linha ${hit.line}`), markedText(hit.text, q),
+      } }, h('div', { class: 'r-path' }, t('{path} · linha {line}', { path: hit.path.replace(/\//g, ' › '), line: hit.line })), markedText(hit.text, q),
       hit.context?.length && h('div', { class: 'r-context' },
         h('span', { class: 'r-context-icon', 'aria-hidden': 'true' }, '↳'),
         hit.context.map((label) => h('span', { class: 'r-context-label' }, label))))));
     } catch (error) {
-      if (current()) status.textContent = `Não foi possível buscar. ${error.message || error}`;
+      if (current()) status.textContent = t('Não foi possível buscar. {error}', { error: error.message || error });
     }
   }
 
@@ -95,7 +95,7 @@ export function showSearch(onOpen) {
     const { q, mode } = criteria();
     const ready = Boolean(mode) || q.length >= 2;
     type.select.disabled = Boolean(mode);
-    status.textContent = ready ? 'Buscando…' : 'Digite para buscar ou use #, @ ou ★.';
+    status.textContent = ready ? t('Buscando…') : t('Digite para buscar ou use #, @ ou ★.');
     if (ready) (immediate ? run : delayed)(turn);
   }
 
@@ -112,24 +112,24 @@ export function showBacklinks(anchor, onOpen) {
   const path = [...W.ws.path];
   const title = W.ws.board.title;
   const controller = new AbortController();
-  const dialog = modal({ title: 'Backlinks', wide: true, className: 'backlinks', onClose: () => { controller.abort(); anchor.focus(); } });
-  const status = h('div', { class: 'search-status muted small', role: 'status' }, 'Buscando menções…');
-  const list = h('div', { class: 'results', 'aria-label': 'Menções à página' });
+  const dialog = modal({ title: t('Backlinks'), wide: true, className: 'backlinks', onClose: () => { controller.abort(); anchor.focus(); } });
+  const status = h('div', { class: 'search-status muted small', role: 'status' }, t('Buscando menções…'));
+  const list = h('div', { class: 'results', 'aria-label': t('Menções à página') });
   dialog.body.append(h('p', { class: 'backlinks-target' }, title), status, list);
   dialog.el.querySelector('.modal-head button').focus();
   list.addEventListener('keydown', (event) => moveInResults(event, list));
 
   findBacklinks(path, controller.signal).then((hits) => {
     if (!dialog.el.isConnected || root !== W.ws.root) return;
-    status.textContent = hits.length === 1 ? '1 origem' : hits.length ? `${hits.length} origens` : 'Nenhuma menção a esta página.';
+    status.textContent = hits.length === 1 ? t('1 origem') : hits.length ? t('{count} origens', { count: hits.length }) : t('Nenhuma menção a esta página.');
     list.replaceChildren(...hits.map((hit) => {
-      const name = hit.title || cardTypes.get(hit.cardType)?.label || 'Card';
+      const name = hit.title || cardTypes.get(hit.cardType)?.label || t('Card');
       return h('button', { class: 'result', type: 'button', onClick: () => {
         dialog.close();
         if (root === W.ws.root) Promise.resolve(onOpen(hit)).catch(showError);
       } }, h('div', { class: 'r-path' }, `${hit.pageTitle} · ${name}`), markedText(hit.excerpt, hit.name));
     }));
   }).catch((error) => {
-    if (dialog.el.isConnected) status.textContent = `Não foi possível buscar backlinks. ${error.message || error}`;
+    if (dialog.el.isConnected) status.textContent = t('Não foi possível buscar backlinks. {error}', { error: error.message || error });
   });
 }

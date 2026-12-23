@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { t } from '../i18n.js';
 import { parseBoard, uid } from './format.js';
 import { blockBounds, validSyncId } from './groups.js';
 import * as W from './workspace.js';
@@ -9,7 +10,7 @@ export const SYNC_REFERENCE = 'tela:sync:';
 export const canSyncCards = (cards) => cards.length > 0 && cards.every(({ type }) => supported.has(type));
 
 export function syncedPath(id) {
-  if (!validSyncId(id)) throw new Error('Referência de grupo sincronizado inválida.');
+  if (!validSyncId(id)) throw new Error(t('Referência de grupo sincronizado inválida.'));
   return [`.${id}`];
 }
 

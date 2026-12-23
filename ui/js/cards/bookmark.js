@@ -13,7 +13,7 @@ function drainPreviewQueue() {
     const { root, workspace, url, resolve, reject, key } = previewQueue.shift();
     fetching++;
     Promise.resolve().then(() => {
-      if (workspace.ws.root !== root) throw new Error('O workspace mudou.');
+      if (workspace.ws.root !== root) throw new Error(t('O workspace mudou.'));
       return api.fetchBookmark(url);
     }).then(resolve, reject).finally(() => {
       fetching--;
@@ -58,7 +58,7 @@ function webAddress(value) {
 }
 
 export const bookmark = {
-  type: 'bookmark', label: 'Bookmark', icon: 'bookmark',
+  type: 'bookmark', label: t('Bookmark'), icon: 'bookmark',
   size: { w: 432, h: 168 }, minSize: { w: 252, h: 144 },
   mount(el, _, ctx) {
     const { h, icon } = ctx;
@@ -67,13 +67,13 @@ export const bookmark = {
     const path = ctx.bookmarkPath || ctx.boardPath || ws.path;
     const input = h('input', {
       type: 'text', class: 'field bookmark-input', inputmode: 'url', placeholder: 'https://site.com',
-      'aria-label': 'Endereço do bookmark', autocomplete: 'off', spellcheck: 'false',
+      'aria-label': t('Endereço do bookmark'), autocomplete: 'off', spellcheck: 'false',
     });
     const titleInput = h('input', {
-      type: 'text', class: 'field bookmark-input', placeholder: 'Título automático',
-      'aria-label': 'Título do bookmark', maxlength: '240',
+      type: 'text', class: 'field bookmark-input', placeholder: t('Título automático'),
+      'aria-label': t('Título do bookmark'), maxlength: '240',
     });
-    const load = h('button', { type: 'submit', class: 'bookmark-button bookmark-load' }, 'Salvar');
+    const load = h('button', { type: 'submit', class: 'bookmark-button bookmark-load' }, t('Salvar'));
     const cancel = h('button', { type: 'button', class: 'bookmark-button', onClick: closeEditor }, t('Cancelar'));
     const form = h('form', { class: 'bookmark-form', 'data-no-drag': '', onSubmit: submit }, input, titleInput,
       h('div', { class: 'bookmark-form-actions' }, load, cancel));
@@ -83,9 +83,9 @@ export const bookmark = {
     const title = h('strong', { class: 'bookmark-title' });
     const description = h('span', { class: 'bookmark-description' });
     const domain = h('span', { class: 'bookmark-domain' });
-    const identity = h('span', { class: 'bookmark-identity' }, 'Bookmark');
-    const limited = h('span', { class: 'bookmark-limited', title: 'O site não disponibilizou os metadados da página.', hidden: true },
-      'Prévia limitada');
+    const identity = h('span', { class: 'bookmark-identity' }, t('Bookmark'));
+    const limited = h('span', { class: 'bookmark-limited', title: t('O site não disponibilizou os metadados da página.'), hidden: true },
+      t('Prévia limitada'));
     const link = h('a', {
       class: 'bookmark-link', 'data-no-drag': '', onClick(event) {
         event.preventDefault();
@@ -101,7 +101,7 @@ export const bookmark = {
       html: icon('sync', 15), 'data-no-drag': '', onClick: () => requestPreview(true),
     });
     const edit = h('button', {
-      type: 'button', class: 'bookmark-button', title: 'Editar link e título', 'aria-label': 'Editar link e título',
+      type: 'button', class: 'bookmark-button', title: t('Editar link e título'), 'aria-label': t('Editar link e título'),
       html: icon('link', 15), 'data-no-drag': '', onClick: openEditor,
     });
     for (const button of [edit, update]) button.addEventListener('keydown', (event) => {
@@ -131,7 +131,7 @@ export const bookmark = {
       update.hidden = edit.hidden = !editable || !address || editing;
       edit.disabled = load.disabled = input.disabled = titleInput.disabled = cancel.disabled = saving;
       update.disabled = saving || !!currentJob;
-      load.textContent = saving ? 'Salvando…' : 'Salvar';
+      load.textContent = saving ? t('Salvando…') : t('Salvar');
       update.setAttribute('aria-busy', String(!!currentJob));
     }
 
@@ -158,7 +158,7 @@ export const bookmark = {
       const value = input.value.trim();
       const url = webAddress(value);
       if (!url || value.length > 2048 || /[\s\x00-\x1f\x7f]/.test(value)) {
-        status.textContent = 'Informe um endereço HTTP ou HTTPS válido.';
+        status.textContent = t('Informe um endereço HTTP ou HTTPS válido.');
         return;
       }
       if (saving || ws.objectBusy || !ctx.isActive()) return;
@@ -183,7 +183,7 @@ export const bookmark = {
       await ctx.workspace.flush();
       saving = false;
       if (ctx.isActive() && ws.saveState === 'error') {
-        status.textContent = ws.saveError || 'Não foi possível salvar o bookmark.';
+        status.textContent = ws.saveError || t('Não foi possível salvar o bookmark.');
       } else requestPreview();
       paintControls();
     }
@@ -200,7 +200,7 @@ export const bookmark = {
       const key = JSON.stringify([source.root, path, source.boardId, source.id, source.revision, url]);
       if (currentJob === key) return;
       if (navigator.onLine === false) {
-        status.textContent = 'Offline. O link continua disponível.';
+        status.textContent = t('Offline. O link continua disponível.');
         return;
       }
       if (!force && failedPreviews.has(key)) {
@@ -210,13 +210,13 @@ export const bookmark = {
       if (!previewJobs.has(key)) {
         const job = (async () => {
           await ctx.workspace.flush();
-          if (ws.root !== source.root || ws.saveState === 'error') throw new Error('A prévia aguarda o salvamento do link.');
+          if (ws.root !== source.root || ws.saveState === 'error') throw new Error(t('A prévia aguarda o salvamento do link.'));
           const result = await fetchPreview(ctx.workspace, addressForFetch(url));
           const automaticTitle = String(result.title || '').trim();
           const hostname = webAddress(url).hostname;
           const hasTitle = automaticTitle && automaticTitle !== hostname && automaticTitle !== hostname.replace(/^www\./, '');
           if (result.limited && !hasTitle && !result.description && !result.image && !result.icon && !card.props.preview) {
-            throw new Error('O site não disponibilizou uma prévia.');
+            throw new Error(t('O site não disponibilizou uma prévia.'));
           }
           await saveBookmarkPreview(source, url, result);
           failedPreviews.delete(key);
@@ -228,7 +228,7 @@ export const bookmark = {
       }
       currentJob = key;
       const token = domJob = {};
-      status.textContent = 'Buscando a prévia do site…';
+      status.textContent = t('Buscando a prévia do site…');
       paintControls();
       void previewJobs.get(key).then(() => {
         if (domJob !== token || !el.isConnected) return;
@@ -253,12 +253,12 @@ export const bookmark = {
       title.textContent = address ? card.props.bookmarkTitle || autoTitle || card.body || address.hostname : '';
       if (address) {
         link.href = url;
-        link.title = 'Abrir no navegador · ' + url;
+        link.title = t('Abrir no navegador · {url}', { url });
       } else link.removeAttribute('href');
       description.textContent = address ? data?.description || '' : '';
       description.title = description.textContent;
       domain.textContent = address ? (data && !data.limited ? address.hostname : url) : '';
-      identity.textContent = address && data?.site ? data.site : 'Bookmark';
+      identity.textContent = address && data?.site ? data.site : t('Bookmark');
       identity.title = identity.textContent;
       limited.hidden = !address || !data?.limited;
       paintControls();
@@ -302,7 +302,7 @@ export const bookmark = {
           else thumbnail.removeAttribute('src');
           thumbnail.hidden = !source;
         }
-        if (!editable && !address) status.textContent = 'Abra os blocos do grupo para carregar o bookmark.';
+        if (!editable && !address) status.textContent = t('Abra os blocos do grupo para carregar o bookmark.');
         requestPreview();
         paintControls();
       },
@@ -313,7 +313,7 @@ export const bookmark = {
 };
 
 export const buttonMark = {
-  type: 'button-mark', label: 'Button-mark', icon: 'bookmark',
+  type: 'button-mark', label: t('Button-mark'), icon: 'bookmark',
   size: { w: 248, h: 44 }, minSize: { w: 104, h: 42 }, maxSize: { h: 44 },
   mount(el, _, ctx) {
     const { h, icon } = ctx;
@@ -338,7 +338,7 @@ export const buttonMark = {
     async function update() {
       const card = ctx.card;
       address = webAddress(card.props.url);
-      title.textContent = card.body || address?.hostname || 'Button-mark';
+      title.textContent = card.body || address?.hostname || t('Button-mark');
       link.title = title.textContent;
       if (address) link.href = address.href;
       else link.removeAttribute('href');
