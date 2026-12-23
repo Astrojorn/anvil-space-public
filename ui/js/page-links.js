@@ -1,7 +1,6 @@
 import { markdownCodeLines } from './core/markdown.js';
 import { normalizePageName as normalize } from './core/page-references.js';
 import { h } from './core/util.js';
-import { t } from './i18n.js';
 import * as W from './core/workspace.js';
 import { editRange } from './cards/note-editor.js';
 
@@ -123,7 +122,7 @@ export function enhancePageLinks(input) {
     input.setAttribute('data-escape-local', '');
     input.setAttribute('aria-controls', list.id);
     list.classList.toggle('inline-emojis', !!token.emoji);
-    list.setAttribute('aria-label', token.emoji ? t('Inserir emoji') : 'Páginas para vincular');
+    list.setAttribute('aria-label', token.emoji ? t('Inserir emoji') : t('Páginas para vincular'));
     if (token.emoji) {
       renderEmojis(token);
       return;
