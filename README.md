@@ -121,7 +121,7 @@ The **Workspace graph** button between the Workspace menu and the tabs switches 
 
 Run `cargo tauri build --bundles nsis --ci -- --locked` to build the Windows x64 NSIS installer. It includes both the desktop app and the MCP server. The installer is generated in `target/release/bundle/nsis/`. See [Windows releases and updates](docs/development.md#windows-releases-and-updates) for signing instructions.
 
-On Linux, the Cargo commands are the same after installing the platform dependencies. [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/)
+On Linux, install the platform dependencies and build Linux packages instead of NSIS. [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/)
 
 ## Build on macOS
 
@@ -136,9 +136,25 @@ cargo tauri build --bundles app,dmg -- --locked
 
 Run `cargo tauri dev` during development. The build creates `target/release/bundle/macos/Anvil Space.app` and a DMG installer in `target/release/bundle/dmg/`. The app bundle includes both the desktop app and the MCP server.
 
-Native builds target the current Mac's architecture. Universal builds for Apple Silicon and Intel require a Tauri CLI containing [tauri-apps/tauri#16470](https://github.com/tauri-apps/tauri/pull/16470).
+### Universal build for Apple Silicon and Intel
 
-A local build is not signed with a Developer ID or notarized. To distribute the app, sign and notarize it with a Developer ID following the [Tauri macOS signing guide](https://v2.tauri.app/distribute/sign/macos/). Audio recording also requires `NSMicrophoneUsageDescription` in `Info.plist` and the `com.apple.security.device.audio-input` entitlement for signed builds.
+The command above builds for the host architecture. Universal builds require the [Tauri fix for multiple executables](https://github.com/tauri-apps/tauri/pull/16470). CLI 2.13.1 does not include it. To test a pinned experimental CLI without replacing your installed CLI, run the following from the repository root
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+cargo install --locked --git https://github.com/tauri-apps/tauri \
+  --rev 77f29fef14494f67ea9050cf93b0c18fd39f40e0 --root "$PWD/target/mac-cli" tauri-cli
+"$PWD/target/mac-cli/bin/cargo-tauri" tauri build --ci --target universal-apple-darwin --bundles app,dmg -- --locked
+bundle=target/universal-apple-darwin/release/bundle
+bin="$bundle/macos/Anvil Space.app/Contents/MacOS"
+lipo "$bin/Anvil Space" -verify_arch arm64 x86_64
+lipo "$bin/anvil-space-mcp" -verify_arch arm64 x86_64
+ls "$bundle"/dmg/*.dmg
+```
+
+Outputs are under `target/universal-apple-darwin/release/bundle/macos/Anvil Space.app` and `target/universal-apple-darwin/release/bundle/dmg/`. The lipo checks verify architecture slices. Test execution on each type of Mac separately. After copying the app to Applications, enable MCP for the intended workspace and configure the client to run `/Applications/Anvil Space.app/Contents/MacOS/anvil-space-mcp` over stdio with `--workspace` followed by the absolute path of the existing workspace.
+
+Local builds may have an ad hoc signature. Before distribution, sign nested executables, the app and the DMG with Developer ID Application, enable hardened runtime, notarize and staple the ticket to the DMG. See the [Tauri signing guide](https://v2.tauri.app/distribute/sign/macos/). Before testing recording, configure the `NSMicrophoneUsageDescription` purpose string in `Info.plist` and the `com.apple.security.device.audio-input` entitlement for the hardened app. Test both granting and denying microphone access.
 
 ## Browser mode for interface development
 
