@@ -2289,13 +2289,22 @@ kbd { background: var(--bg); border: 1px solid var(--zoom-border); border-radius
 }
 @media (max-width: 720px) {
   #topbar .ws-btn { max-width: 68px; padding-inline: 3px; }
-
-
-
   #topbar .graph-toggle { width: 26px; }
   .integrated-bar #topbar .top-right .icon-btn { width: 25px; }
   .integrated-bar .window-grip { flex-basis: 24px; }
   .integrated-bar #topbar .ws-btn { max-width: 54px; }
   .integrated-bar .window-controls { margin-left: 2px; }
   #tab-strip { padding-inline: 8px; }
+}
+
+@media (max-width: 500px) {
+  #topbar { padding-inline: 4px; }
+  #topbar .top-left { gap: 1px; }
+  #topbar .top-sep { display: none; }
+  #topbar .ws-btn { min-width: 24px; flex: 0 1 68px; gap: 2px; }
+  #topbar .visit-nav { margin-right: 0; }
+  #topbar .visit-nav button, #topbar .top-right .icon-btn { width: 25px; }
+  #topbar .save-slot { margin: 0; }
+  #topbar .save { inline-size: 26px; gap: 0; }
+  #topbar .save span:not(.dot) { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
 }

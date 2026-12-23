@@ -3366,7 +3366,7 @@ def check_alarm_icons_and_click(page):
       const ctx=canvas.getContext('2d'); ctx.fillStyle='#8ab4ff'; ctx.fillRect(0,0,24,24);
       return canvas.toDataURL('image/png').split(',')[1];
     }""")
-    picker.locator('input[type=file]').set_input_files({
+    picker.get_by_label('Arquivo de ícone', exact=True).set_input_files({
       'name':'alarme.png','mimeType':'image/png',
       'buffer': base64.b64decode(fixture),
     })
