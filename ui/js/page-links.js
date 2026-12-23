@@ -1,6 +1,7 @@
 import { markdownCodeLines } from './core/markdown.js';
 import { normalizePageName as normalize } from './core/page-references.js';
 import { h } from './core/util.js';
+import { t } from './i18n.js';
 import * as W from './core/workspace.js';
 import { editRange } from './cards/note-editor.js';
 
@@ -20,7 +21,7 @@ function unfinishedLink(input) {
 export function enhancePageLinks(input) {
   let pages, pending, results = [], selected = 0, token, dismissed;
   const list = h('div', { class: 'page-suggestions', role: 'listbox', id: `page-suggestions-${++nextId}`,
-    'aria-label': 'Páginas para vincular', 'data-no-drag': '' });
+    'aria-label': t('Páginas para vincular'), 'data-no-drag': '' });
   input.setAttribute('aria-autocomplete', 'list');
 
   function close() {

@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import * as W from '../core/workspace.js';
 import { rememberEmoji } from '../emoji-picker.js';
 import { galleryMedia, openImageGallery } from '../image-gallery.js';
@@ -32,7 +33,7 @@ export function mountQuoteIcon(ctx) {
 
   function update() {
     const { quoteEmoji: emoji, quoteImage: ref } = ctx.card.props;
-    const label = ref || emoji ? 'Alterar imagem ou emoji' : 'Adicionar imagem';
+    const label = ref || emoji ? t('Alterar imagem ou emoji') : t('Adicionar imagem');
     button.title = label;
     button.setAttribute('aria-label', label);
     const next = ref || emoji || '';
@@ -57,13 +58,13 @@ export function mountQuoteIcon(ctx) {
       if (!choice || !active() || W.ws.objectBusy) return;
       await W.trackBoardTask(save(choice, active));
     } catch (error) {
-      ctx.toast(`Não foi possível salvar o ícone: ${error.message || error}`, 'error');
+      ctx.toast(t('Não foi possível salvar o ícone: {error}', { error: error.message || error }), 'error');
     } finally { choosing = false; }
   }
 
   async function save(choice, active) {
     const file = choice.files?.[0];
-    if (file && !W.isImageFile(file)) throw new Error('Escolha um arquivo de imagem.');
+    if (file && !W.isImageFile(file)) throw new Error(t('Escolha um arquivo de imagem.'));
     const src = file ? await W.saveAsset(file) : choice.image ? await galleryMedia(choice.image) : undefined;
     if (!active()) return;
     ctx.setProp('quoteImage', src);

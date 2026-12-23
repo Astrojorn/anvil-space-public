@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { bus } from './bus.js';
+import { t } from '../i18n.js';
 import { newBoard, parseBoard, serializeBoard, parseFrontmatter, stringifyFrontmatter, uid, isBookmarkCard, isCardLocked } from './format.js';
 import * as W from './workspace.js';
 import { blockBounds, expandGroups, insideFrame, isSyncedPath, remapContact, remapGroup } from './groups.js';
@@ -151,8 +152,8 @@ export function saveBookmarkPreview(source, url, preview) {
     if (saved && (preview.limited || preview.imageUnavailable)) {
       const previous = await readBookmarkPreview(card, path).catch(() => null);
       if (previous?.url === url) {
-        if (preview.limited && !previous.limited) throw new Error('O site não liberou uma nova prévia. A prévia salva foi mantida.');
-        if (preview.imageUnavailable && previous.image) throw new Error('Não foi possível atualizar a imagem. A prévia salva foi mantida.');
+        if (preview.limited && !previous.limited) throw new Error(t('O site não liberou uma nova prévia. A prévia salva foi mantida.'));
+        if (preview.imageUnavailable && previous.image) throw new Error(t('Não foi possível atualizar a imagem. A prévia salva foi mantida.'));
       }
     }
     const { title, description, site, limited } = preview;
@@ -208,7 +209,7 @@ function position(cards, destination, at) {
 
 async function transferResource(tx, item, from, to, move) {
   const state = await api.stat(from);
-  if (!state || state.is_dir) throw new Error(`Arquivo do objeto indisponível: ${item.value}`);
+  if (!state || state.is_dir) throw new Error(t('Arquivo do objeto indisponível: {value}', { value: item.value }));
   if (move) await tx.rename(from, to);
   else await tx.copy(from, to);
 }
@@ -216,22 +217,22 @@ async function transferResource(tx, item, from, to, move) {
 export function transferObjects(source, ids, destination, { copy = false, at, modelTitle } = {}) {
   const root = W.ws.root;
   return W.runObjectOperation(() => transaction(async (tx) => {
-    if (W.ws.root !== root) throw new Error('O workspace mudou.');
+    if (W.ws.root !== root) throw new Error(t('O workspace mudou.'));
     const same = keyOf(source) === keyOf(destination);
     const from = await readBoard(source);
     const to = modelTitle ? newBoard(modelTitle) : same ? from : await readBoard(destination);
     const originals = selectedCards(from, ids);
-    if (!originals.length) throw new Error('Selecione ao menos um objeto do canvas.');
+    if (!originals.length) throw new Error(t('Selecione ao menos um objeto do canvas.'));
     if (modelTitle) {
-      if (originals.length > 256) throw new Error('Selecione até 256 blocos para salvar um modelo.');
+      if (originals.length > 256) throw new Error(t('Selecione até 256 blocos para salvar um modelo.'));
       to.meta.scratchpad = true;
     }
     if (isSyncedPath(destination) && originals.some(({ type }) => ['synced', 'database', 'database-query'].includes(type))) {
-      throw new Error('Escolha uma página fora do grupo sincronizado.');
+      throw new Error(t('Escolha uma página fora do grupo sincronizado.'));
     }
-    if (!copy && originals.some(isCardLocked)) throw new Error('Destrave os objetos antes de movê-los para outra posição.');
+    if (!copy && originals.some(isCardLocked)) throw new Error(t('Destrave os objetos antes de movê-los para outra posição.'));
     for (const card of originals.filter(ownedFolder)) {
-      if (!same && !copy && inside(destination, [...source, card.props.ref])) throw new Error('Escolha um destino fora da página que está sendo movida.');
+      if (!same && !copy && inside(destination, [...source, card.props.ref])) throw new Error(t('Escolha um destino fora da página que está sendo movida.'));
     }
     const originalIds = new Set(originals.map(({ id }) => id));
     const remaining = from.cards.filter((card) => !originalIds.has(card.id));
@@ -245,7 +246,7 @@ export function transferObjects(source, ids, destination, { copy = false, at, mo
       if (copy) remapGroup(card, groups);
       card.id = idMap.get(original.id);
       // Restaurações anteriores podem introduzir um ID igual em um board diferente.
-      if (!same && to.cards.some(({ id }) => id === card.id)) throw new Error('Já existe um objeto com este ID na pasta de destino.');
+      if (!same && to.cards.some(({ id }) => id === card.id)) throw new Error(t('Já existe um objeto com este ID na pasta de destino.'));
       if (card.type === 'arrow') {
         card.props.from = idMap.get(card.props.from);
         card.props.to = idMap.get(card.props.to);
@@ -276,7 +277,7 @@ export function transferObjects(source, ids, destination, { copy = false, at, mo
     to.cards.push(...incoming);
     const output = serializeBoard(to);
     if (modelTitle && new TextEncoder().encode(output).length > 2 * 1024 * 1024) {
-      throw new Error('O conteúdo do modelo ultrapassa 2 MiB.');
+      throw new Error(t('O conteúdo do modelo ultrapassa 2 MiB.'));
     }
     if (modelTitle) await tx.create(W.boardFile(destination), output);
     else await tx.write(W.boardFile(destination), output);
@@ -288,7 +289,7 @@ export function transferObjects(source, ids, destination, { copy = false, at, mo
 
 export function createSyncedGroup(source, ids) {
   return W.runObjectOperation(() => transaction(async (tx) => {
-    if (isSyncedPath(source)) throw new Error('Crie o grupo sincronizado em um board do workspace.');
+    if (isSyncedPath(source)) throw new Error(t('Crie o grupo sincronizado em um board do workspace.'));
     const board = await readBoard(source);
     const frame = ids.length === 1 ? board.cards.find((card) => card.id === ids[0] && card.type === 'frame') : null;
     const picked = selectedCards(board, frame
@@ -296,11 +297,11 @@ export function createSyncedGroup(source, ids) {
       : ids);
     const cards = picked.filter(({ type }) => type !== 'arrow');
     if (!canSyncCards(cards) || cards.some(isCardLocked)) {
-      throw new Error('Selecione blocos compatíveis e destravados para sincronizar.');
+      throw new Error(t('Selecione blocos compatíveis e destravados para sincronizar.'));
     }
     const syncId = uid('sync');
     const path = syncedPath(syncId);
-    const shared = newBoard(frame?.body.trim() || 'Grupo sincronizado');
+    const shared = newBoard(frame?.body.trim() || t('Grupo sincronizado'));
     shared.meta.syncSourceId = board.id;
     const bounds = blockBounds(cards);
     const resources = new Set();
@@ -340,7 +341,7 @@ export function createSyncedGroup(source, ids) {
 
 export function pasteSyncedGroup(destination, syncId, at) {
   return W.runObjectOperation(() => transaction(async (tx) => {
-    if (isSyncedPath(destination)) throw new Error('Cole a referência em um board fora do grupo sincronizado.');
+    if (isSyncedPath(destination)) throw new Error(t('Cole a referência em um board fora do grupo sincronizado.'));
     const shared = await readSyncedBoard(syncId);
     const board = await readBoard(destination);
     const instance = syncedInstance(syncId, shared, at);
@@ -355,7 +356,7 @@ export function detachSyncedGroup(destination, id) {
   return W.runObjectOperation(() => transaction(async (tx) => {
     const board = await readBoard(destination);
     const instance = board.cards.find((card) => card.id === id && card.type === 'synced');
-    if (!instance || isCardLocked(instance)) throw new Error('Selecione um grupo sincronizado destravado.');
+    if (!instance || isCardLocked(instance)) throw new Error(t('Selecione um grupo sincronizado destravado.'));
     const shared = await readSyncedBoard(instance.props.syncId);
     const source = syncedPath(instance.props.syncId);
     const members = shared.cards.filter(({ type }) => type !== 'arrow');

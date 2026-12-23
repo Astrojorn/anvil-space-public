@@ -1,8 +1,9 @@
+import { t } from '../i18n.js';
 import { bus } from '../core/bus.js';
 import { h, icon } from '../core/util.js';
 
 const languages = {
-  '': 'Texto simples', bash: 'Bash', c: 'C', cpp: 'C++', csharp: 'C#', css: 'CSS',
+  '': t('Texto simples'), bash: 'Bash', c: 'C', cpp: 'C++', csharp: 'C#', css: 'CSS',
   go: 'Go', html: 'HTML', java: 'Java', javascript: 'JavaScript', json: 'JSON',
   kotlin: 'Kotlin', markdown: 'Markdown', php: 'PHP', powershell: 'PowerShell',
   python: 'Python', ruby: 'Ruby', rust: 'Rust', sql: 'SQL', swift: 'Swift',
@@ -15,8 +16,8 @@ export const codeLanguage = (value) => {
 };
 
 export function codeLanguagePicker(onChange, { disabled = false } = {}) {
-  const select = h('select', { class: 'code-language', 'aria-label': 'Linguagem do código',
-    title: 'Linguagem do código', 'data-no-drag': '', disabled,
+  const select = h('select', { class: 'code-language', 'aria-label': t('Linguagem do código'),
+    title: t('Linguagem do código'), 'data-no-drag': '', disabled,
     onChange: () => onChange(select.value),
   });
   select.append(...Object.entries(languages).map(([value, label]) => h('option', { value }, label)));
@@ -41,8 +42,8 @@ export function searchableCodeLanguage(onChange, { disabled = false } = {}) {
   let key = '';
   let closePopup;
   const label = h('span');
-  const button = h('button', { class: 'code-language-trigger', type: 'button', title: 'Linguagem do código',
-    'aria-label': 'Linguagem do código', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+  const button = h('button', { class: 'code-language-trigger', type: 'button', title: t('Linguagem do código'),
+    'aria-label': t('Linguagem do código'), 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
     'data-no-drag': true, disabled,
     onPointerdown(event) { if (closePopup && event.button === 0) event.preventDefault(); },
     onKeydown(event) {
@@ -55,11 +56,11 @@ export function searchableCodeLanguage(onChange, { disabled = false } = {}) {
   }, label, h('span', { class: 'code-language-caret', 'aria-hidden': 'true', html: icon('down', 13) }));
 
   function open() {
-    const input = h('input', { class: 'field', type: 'search', role: 'combobox', placeholder: 'Buscar linguagem…',
-      'aria-label': 'Buscar linguagem', 'aria-expanded': 'true', 'aria-autocomplete': 'list', 'aria-controls': id });
-    const list = h('div', { id, class: 'code-language-results', role: 'listbox', 'aria-label': 'Linguagens' });
-    const empty = h('p', { class: 'code-language-empty', role: 'status', hidden: true }, 'Nenhuma linguagem encontrada.');
-    const panel = h('div', { class: 'menu code-language-menu', role: 'dialog', 'aria-label': 'Selecionar linguagem' }, input, list, empty);
+    const input = h('input', { class: 'field', type: 'search', role: 'combobox', placeholder: t('Buscar linguagem…'),
+      'aria-label': t('Buscar linguagem'), 'aria-expanded': 'true', 'aria-autocomplete': 'list', 'aria-controls': id });
+    const list = h('div', { id, class: 'code-language-results', role: 'listbox', 'aria-label': t('Linguagens') });
+    const empty = h('p', { class: 'code-language-empty', role: 'status', hidden: true }, t('Nenhuma linguagem encontrada.'));
+    const panel = h('div', { class: 'menu code-language-menu', role: 'dialog', 'aria-label': t('Selecionar linguagem') }, input, list, empty);
     const entries = Object.entries(languages);
     if (!Object.hasOwn(languages, key)) entries.push([key, key]);
     let options = [];

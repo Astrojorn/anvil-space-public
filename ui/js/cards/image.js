@@ -40,7 +40,7 @@ async function openImageViewer(ctx, opener) {
   dialog.body.append(status);
   dialog.el.querySelector('.modal-head button').focus();
 
-  const img = h('img', { class: 'img', alt: assetName || 'Imagem ampliada', draggable: 'false' });
+  const img = h('img', { class: 'img', alt: assetName || t('Imagem ampliada'), draggable: 'false' });
   try {
     lease = await ctx.acquireBannerAsset(src);
     if (!dialog.el.isConnected) { lease.release(); return; }
@@ -56,7 +56,7 @@ async function openImageViewer(ctx, opener) {
     stage.style.setProperty('--image-ratio', ratio);
     dialog.body.replaceChildren(stage);
   } catch {
-    status.textContent = 'Não foi possível abrir a imagem.';
+    status.textContent = t('Não foi possível abrir a imagem.');
   }
 }
 
@@ -69,7 +69,7 @@ export const image = {
     const poster = assetPoster(still, clip, ctx.requestAssetPoster);
     const motion = motionPreview(img);
     const imageWindow = ctx.h('div', { class: 'image-window' }, clip);
-    const err = ctx.h('div', { class: 'img-err' }, 'Imagem indisponível');
+    const err = ctx.h('div', { class: 'img-err' }, t('Imagem indisponível'));
     err.hidden = true;
     const framed = ctx.card.type === 'image-frame';
     const expand = framed ? h('button', { class: 'image-expand', type: 'button', title: t('Ampliar imagem'),
@@ -121,7 +121,7 @@ export const image = {
         lease = null;
         img.removeAttribute('src');
         err.hidden = Boolean(src);
-        err.textContent = src ? `Imagem não encontrada: ${src}` : 'Imagem indisponível';
+        err.textContent = src ? t('Imagem não encontrada: {src}', { src }) : t('Imagem indisponível');
         if (!src) return;
         if (!readImageCrop(ctx.card.props.crop)) poster.load(src);
         try {

@@ -35,11 +35,11 @@ export const view = { x: 0, y: 0, zoom: 1 };
 export const selection = new Set();
 export const state = { tool: 'select', lineVariant: 'arrow', formatVariant: 'size', formatSource: null };
 export const FORMAT_TOOLS = {
-  size: { label: 'Copiar tamanho', icon: 'size' },
-  colors: { label: 'Copiar cores', icon: 'format-copy' },
-  both: { label: 'Copiar tamanho e cores', icon: 'format-copy' },
+  size: { label: t('Copiar tamanho'), icon: 'size' },
+  colors: { label: t('Copiar cores'), icon: 'format-copy' },
+  both: { label: t('Copiar tamanho e cores'), icon: 'format-copy' },
   ...(isTauri && navigator.userAgent.includes('Windows')
-    ? { eyedropper: { label: 'Conta-gotas', icon: 'eyedropper' } } : {}),
+    ? { eyedropper: { label: t('Conta-gotas'), icon: 'eyedropper' } } : {}),
 };
 
 const els = {};
@@ -64,9 +64,9 @@ const COLORS = themeColors.map(([key]) => key);
 const CONVERSION_GROUPS = [['text', 'title', 'note', 'todo', 'quote'], ['image', 'image-frame', 'banner'], ['bookmark', 'button-mark']];
 
 const fallbackDef = {
-  type: '?', label: 'Desconhecido', resizable: true, size: { w: 288, h: 120 }, minSize: { w: 72, h: 48 },
+  type: '?', label: t('Desconhecido'), resizable: true, size: { w: 288, h: 120 }, minSize: { w: 72, h: 48 },
   mount(el, card) {
-    el.append(h('div', { class: 'unknown' }, h('b', {}, `Tipo "${card.type}" não disponível`), h('pre', {}, card.body || '')));
+    el.append(h('div', { class: 'unknown' }, h('b', {}, t('Tipo "{type}" não disponível', { type: card.type })), h('pre', {}, card.body || '')));
   },
 };
 
@@ -345,9 +345,10 @@ function makeCtx(id, band) {
       open(event.button === 2 ? { x: event.clientX, y: event.clientY } : undefined);
     },
     mountDragGrips(host, label) {
-      const tooltip = 'Selecionar ou mover ' + label;
+      const name = t(label);
+      const tooltip = t('Selecionar ou mover {label}', { label: name });
       host.append(h('button', { class: 'card-grip-top', type: 'button', title: tooltip,
-        'aria-label': 'Selecionar ' + label,
+        'aria-label': t('Selecionar {label}', { label: name }),
         onKeyDown(event) {
           if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
         },
@@ -405,7 +406,7 @@ function mountNode(n, card) {
   try { n.ctrl = n.def.mount(n.body, card, makeCtx(card.id, n.band)) || {}; }
   catch (e) {
     n.ctrl = {};
-    n.body.textContent = `Erro ao exibir card (${card.type}): ${e.message}`;
+    n.body.textContent = t('Erro ao exibir card ({type}): {error}', { type: card.type, error: e.message });
     W.log('error', `mount ${card.type}: ${e}`);
   }
 }
@@ -450,7 +451,7 @@ function syncNode(n, card, force = false) {
   const locked = isCardLocked(card);
   n.el.classList.toggle('card-locked', locked);
   if (locked && !n.lock) {
-    n.lock = h('span', { class: 'card-lock', role: 'img', 'aria-label': 'Objeto travado', html: icon('lock', 13) });
+    n.lock = h('span', { class: 'card-lock', role: 'img', 'aria-label': t('Objeto travado'), html: icon('lock', 13) });
     n.el.append(n.lock);
   } else if (!locked && n.lock) {
     n.lock.remove();
@@ -689,7 +690,7 @@ export function deleteSelection() {
   if (!selection.size || ws.objectBusy) return;
   if (ws.syncedDraft) {
     if ([...selection].some((id) => isCardLocked(W.findCard(id)))) {
-      toast('Destrave os objetos antes de apagá-los.', 'error');
+      toast(t('Destrave os objetos antes de apagá-los.'), 'error');
       return;
     }
     W.removeCards(selection);
@@ -699,7 +700,7 @@ export function deleteSelection() {
   }
   O.trashObjects(ws.path, [...selection]).then((archived) => {
     select();
-    if (archived.length) toast(archived.length === 1 ? 'Movido para a lixeira.' : `${archived.length} objetos movidos para a lixeira.`);
+    if (archived.length) toast(archived.length === 1 ? t('Movido para a lixeira.') : t('{count} objetos movidos para a lixeira.', { count: archived.length }));
   }).catch(showObjectError);
 }
 
@@ -715,14 +716,14 @@ function copySyncedReference(card, event) {
     event.clipboardData.setData('text/plain', marker);
   } else writeClipboardText(marker).catch(() => {});
   markSelection();
-  toast('Referência copiada.');
+  toast(t('Referência copiada.'));
 }
 
 function setClipboard(cut, event) {
   if (!selection.size || ws.objectBusy || !ws.board || ws.syncedDraft) return;
   if (cut && [...selection].some((id) => isCardLocked(W.findCard(id)))) {
     event?.preventDefault();
-    toast('Destrave os objetos antes de recortá-los.', 'error');
+    toast(t('Destrave os objetos antes de recortá-los.'), 'error');
     return;
   }
   const only = selection.size === 1 ? W.findCard([...selection][0]) : null;
@@ -734,7 +735,7 @@ function setClipboard(cut, event) {
     event.clipboardData.setData('text/plain', marker);
   } else writeClipboardText(marker).catch(() => {});
   markSelection();
-  toast(cut ? 'Recortado. Cole na página de destino.' : 'Copiado.');
+  toast(cut ? t('Recortado. Cole na página de destino.') : t('Copiado.'));
 }
 
 async function pasteObjects(path, at, entry = clipboard) {
@@ -746,12 +747,12 @@ async function pasteObjects(path, at, entry = clipboard) {
       const original = await W.readBoardInfo(entry.path).catch(() => null);
       const source = original && (!original.id || original.id === entry.boardId) ? entry.path
         : (await W.listBoards()).find(({ id }) => id === entry.boardId)?.path;
-      if (!source) throw new Error('A página de origem não está disponível.');
+      if (!source) throw new Error(t('A página de origem não está disponível.'));
       ids = await O.transferObjects(source, entry.ids, path, { copy: !entry.cut, at });
     }
     if (entry.cut && clipboard === entry) clipboard = null;
     if (W.boardDir(path) === W.boardDir()) select(ids);
-    else { markSelection(); toast('Colado na página.'); }
+    else { markSelection(); toast(t('Colado na página.')); }
   } catch (error) { showObjectError(error); }
 }
 
@@ -808,7 +809,7 @@ async function refreshButtonMarkIcon(card, replace = false) {
   try {
     const task = O.loadButtonMarkIcon(source, card.props.url, { replace });
     const saved = await (ws.syncedDraft ? W.trackBoardTask(task) : task);
-    if (replace) toast(saved ? 'Ícone do site atualizado.' : 'O site não forneceu um ícone disponível.');
+    if (replace) toast(saved ? t('Ícone do site atualizado.') : t('O site não forneceu um ícone disponível.'));
   } catch (error) {
     if (replace) toast(error.message || String(error), 'error');
   }
@@ -847,7 +848,7 @@ async function copyCardImage(card) {
   if (!card?.props.src || ws.objectBusy) return;
   try {
     if (!api.copyImage && (!navigator.clipboard?.write || !globalThis.ClipboardItem)) {
-      throw new Error('A área de transferência não aceita imagens neste ambiente.');
+      throw new Error(t('A área de transferência não aceita imagens neste ambiente.'));
     }
     const { src, crop } = card.props;
     const png = W.readAssetImage(src).then((blob) => clipboardImagePng(blob, crop));
@@ -858,9 +859,9 @@ async function copyCardImage(card) {
       clipboard = null;
       markSelection();
     }
-    toast('Imagem copiada.');
+    toast(t('Imagem copiada.'));
   } catch (error) {
-    toast('Não foi possível copiar a imagem. ' + (error.message || error), 'error');
+    toast(t('Não foi possível copiar a imagem.') + ' ' + (error.message || error), 'error');
   }
 }
 
@@ -879,16 +880,16 @@ function cardActions(anchor, up = false) {
   const frame = card?.type === 'frame' && !ws.syncedDraft;
   const canSync = canSyncCards(pinnable) && !isSyncedPath(ws.path);
   menu(anchor, [
-    ...(sameGroup ? [{ label: 'Desagrupar blocos', icon: 'group', run: () => toggleGroup(pinnable) }]
-      : pinnable.length > 1 ? [{ label: 'Agrupar blocos', icon: 'group', run: () => toggleGroup(pinnable, uid('grupo')) }] : []),
-    ...(contactable && !sameContact ? [{ label: 'Conectar blocos', icon: 'link',
+    ...(sameGroup ? [{ label: t('Desagrupar blocos'), icon: 'group', run: () => toggleGroup(pinnable) }]
+      : pinnable.length > 1 ? [{ label: t('Agrupar blocos'), icon: 'group', run: () => toggleGroup(pinnable, uid('grupo')) }] : []),
+    ...(contactable && !sameContact ? [{ label: t('Conectar blocos'), icon: 'link',
       disabled: hasLocked || !connectedByContact(pinnable),
       run: () => toggleContact(pinnable, true),
     }] : []),
-    ...(pinnable.some((item) => item.props.contactId) ? [{ label: 'Desconectar blocos', icon: 'link', disabled: hasLocked,
+    ...(pinnable.some((item) => item.props.contactId) ? [{ label: t('Desconectar blocos'), icon: 'link', disabled: hasLocked,
       run: () => toggleContact(pinnable, false),
     }] : []),
-    ...(frame ? [{ label: 'Gerar referência sincronizada', icon: 'sync', disabled: hasLocked,
+    ...(frame ? [{ label: t('Gerar referência sincronizada'), icon: 'sync', disabled: hasLocked,
       run: async () => {
         try {
           const ids = await O.createSyncedGroup(ws.path, [card.id]);
@@ -897,12 +898,12 @@ function cardActions(anchor, up = false) {
         } catch (error) { showObjectError(error); }
       },
     }] : []),
-    ...(canSync && !frame ? [{ label: card ? 'Criar bloco sincronizado' : 'Criar grupo sincronizado', icon: 'sync', disabled: hasLocked,
+    ...(canSync && !frame ? [{ label: card ? t('Criar bloco sincronizado') : t('Criar grupo sincronizado'), icon: 'sync', disabled: hasLocked,
       run: () => O.createSyncedGroup(ws.path, pinnable.map(({ id }) => id)).then((ids) => select(ids)).catch(showObjectError),
     }] : []),
     ...(card?.type === 'synced' ? [
-      { label: 'Copiar referência', icon: 'sync', run: () => copySyncedReference(card) },
-      { label: 'Desfazer sincronização', icon: 'group', disabled: hasLocked,
+      { label: t('Copiar referência'), icon: 'sync', run: () => copySyncedReference(card) },
+      { label: t('Desfazer sincronização'), icon: 'group', disabled: hasLocked,
         run: () => O.detachSyncedGroup(ws.path, card.id).then((ids) => select(ids)).catch(showObjectError) },
     ] : []),
     ...(pinnable.length ? [{ label: unlock ? t('Destravar') : t('Travar'), icon: unlock ? 'unlock' : 'lock', run: () => {
@@ -922,7 +923,7 @@ function cardActions(anchor, up = false) {
       ...(card.props.imageTitle ? [{ label: t('Remover título da moldura'), icon: 'x', run: () => setImageFrameTitle(card, '') }] : []),
     ] : []),
     ...(card?.type === 'button-mark' && card.props.url ? [
-      { label: 'Atualizar ícone do site', icon: 'reload', run: () => refreshButtonMarkIcon(card, true) },
+      { label: t('Atualizar ícone do site'), icon: 'reload', run: () => refreshButtonMarkIcon(card, true) },
     ] : []),
     ...(cards.length ? [{ label: t('Cor personalizada…'), icon: 'rectangle', run: () => editObjectColor(cards) }] : []),
     ...(cards.length && cards.every(supportsBlockBorder) ? [
@@ -932,15 +933,15 @@ function cardActions(anchor, up = false) {
     ...(!ws.syncedDraft ? [
       { label: t('Mover para página…'), icon: 'folder', disabled: hasLocked, run: () => openMoveDialog(ws.path, cards, anchor) },
       { label: t('Recortar'), hint: 'Ctrl+X', disabled: hasLocked, run: () => setClipboard(true) },
-      { label: isImageCard(card) && card.props.src ? 'Copiar card' : t('Copiar'),
+      { label: isImageCard(card) && card.props.src ? t('Copiar card') : t('Copiar'),
         hint: isImageCard(card) && card.props.src ? undefined : 'Ctrl+C', icon: 'copy', run: () => setClipboard(false) },
     ] : []),
     { label: t('Duplicar'), icon: 'copy', hint: 'Ctrl+D', run: duplicateSelection },
-    ...(!ws.syncedDraft && clipboard && (folder?.props.ref || folder?.props.target) ? [{ label: 'Colar na página', icon: 'folder', run: async () => {
+    ...(!ws.syncedDraft && clipboard && (folder?.props.ref || folder?.props.target) ? [{ label: t('Colar na página'), icon: 'folder', run: async () => {
       try { await pasteObjects((await W.resolveBoardReference(folder)).path); } catch (error) { showObjectError(error); }
     } }] : []),
     { sep: true },
-    { label: !ws.syncedDraft && cards.length && cards.every(O.canTrash) ? 'Mover para a lixeira' : 'Apagar', icon: 'trash', hint: 'Del', run: deleteSelection },
+    { label: !ws.syncedDraft && cards.length && cards.every(O.canTrash) ? t('Mover para a lixeira') : t('Apagar'), icon: 'trash', hint: 'Del', run: deleteSelection },
   ], { up });
 }
 
@@ -1032,7 +1033,7 @@ let selBarLayout;
 function buildSelBar() {
   selBarActions = h('div', { class: 'sb-actions' });
   selBarFormat = h('div', { class: 'sb-format-frame', inert: true });
-  selBar = h('div', { id: 'sel-bar', class: 'hidden', role: 'group', 'aria-label': 'Barra de seleção' },
+  selBar = h('div', { id: 'sel-bar', class: 'hidden', role: 'group', 'aria-label': t('Barra de seleção') },
     selBarActions, h('div', { class: 'sb-format-drawer' }, selBarFormat));
   $('#overlay-root').append(selBar);
   new ResizeObserver(() => requestAnimationFrame(() => placeSelectionBar())).observe(selBarActions);
@@ -1074,11 +1075,11 @@ function renderSelBar(cards) {
 
   selBarActions.replaceChildren(...[
     h('div', { class: 'sb-colors' }, COLORS.map((c) => h('button', {
-      class: 'sb-dot', dataset: { c }, title: c ? c : 'sem cor',
+      class: 'sb-dot', dataset: { c }, title: c ? c : t('Sem cor'),
       onClick: () => { for (const k of cards) { if (c) k.props.color = c; else delete k.props.color; } W.commit('cor'); },
     }))),
     cards.length && cards.every((card) => card.type === 'rectangle') ? h('div', { class: 'sb-group' },
-      h('select', { class: 'sb-fill', 'data-rectangle-fill': '', 'aria-label': 'Preenchimento do retângulo',
+      h('select', { class: 'sb-fill', 'data-rectangle-fill': '', 'aria-label': t('Preenchimento do retângulo'),
         onChange: ({ currentTarget }) => {
           const fill = currentTarget.value;
           for (const card of cards) {
@@ -1088,17 +1089,17 @@ function renderSelBar(cards) {
           }
           W.commit('alterar preenchimento do retângulo');
         },
-      }, h('option', { value: '', disabled: true, hidden: true }, 'Preenchimento'),
-      Object.entries(RECTANGLE_FILLS).map(([value, label]) => h('option', { value }, label)))) : null,
+      }, h('option', { value: '', disabled: true, hidden: true }, t('Preenchimento')),
+      Object.entries(RECTANGLE_FILLS).map(([value, label]) => h('option', { value }, t(label))))) : null,
     cards.length && cards.every(isLine) ? h('div', { class: 'sb-group' },
-      h('button', { class: 'sb-btn', type: 'button', 'data-line-head': '', 'aria-label': 'Ponta de seta',
-        title: 'Ponta de seta', html: icon('arrow', 17), onClick: () => {
+      h('button', { class: 'sb-btn', type: 'button', 'data-line-head': '', 'aria-label': t('Ponta de seta'),
+        title: t('Ponta de seta'), html: icon('arrow', 17), onClick: () => {
           const head = cards.every(hasLineHead) ? 'none' : 'arrow';
           for (const card of cards) card.props.head = head;
           W.commit('alterar ponta da linha');
         } }),
-      h('button', { class: 'sb-btn', type: 'button', 'data-line-route': '', 'aria-label': 'Traçado moldável',
-        title: 'Traçado moldável · Duplo clique para inserir um ponto', html: icon('line-curve', 17), onClick: () => {
+      h('button', { class: 'sb-btn', type: 'button', 'data-line-route': '', 'aria-label': t('Traçado moldável'),
+        title: t('Traçado moldável · Duplo clique para inserir um ponto'), html: icon('line-curve', 17), onClick: () => {
           const curved = !cards.every(isCurved);
           for (const card of cards) {
             if (isCardLocked(card)) continue;
@@ -1117,30 +1118,30 @@ function renderSelBar(cards) {
             else card.props.smooth = 'false';
           }
           W.commit('alterar suavização das curvas');
-        } }, 'Suavizar curvas')) : null,
+        } }, t('Suavizar curvas'))) : null,
     onlyTitles ? h('div', { class: 'sb-group' },
-      h('select', { class: 'sb-level', title: 'Nível do título', 'aria-label': 'Nível do título',
+      h('select', { class: 'sb-level', title: t('Nível do título'), 'aria-label': t('Nível do título'),
         onChange: ({ currentTarget }) => {
           for (const card of cards) card.props.level = currentTarget.value;
           W.commit('nível do título');
         },
-      }, h('option', { value: '', disabled: true, hidden: true }, 'Nível'),
+      }, h('option', { value: '', disabled: true, hidden: true }, t('Nível')),
       TITLE_LEVELS.map((level) => h('option', { value: level }, level.toUpperCase())))) : null,
     canResizeText ? h('div', { class: 'sb-group' },
-      h('button', { class: 'sb-btn', title: 'Texto menor', onClick: () => resizeText(cards, -1) }, 'A−'),
-      h('button', { class: 'sb-btn', title: 'Texto maior', onClick: () => resizeText(cards, +1) }, 'A+')) : null,
-    canAlign ? h('div', { class: 'sb-group', role: 'group', 'aria-label': 'Alinhamento do texto' },
+      h('button', { class: 'sb-btn', title: t('Texto menor'), onClick: () => resizeText(cards, -1) }, 'A−'),
+      h('button', { class: 'sb-btn', title: t('Texto maior'), onClick: () => resizeText(cards, +1) }, 'A+')) : null,
+    canAlign ? h('div', { class: 'sb-group', role: 'group', 'aria-label': t('Alinhamento do texto') },
       Object.entries(TEXT_ALIGNMENTS).map(([align, label]) => h('button', {
-        class: 'sb-btn', title: label, 'aria-label': label, dataset: { align }, html: icon(`align-${align}`, 17),
+        class: 'sb-btn', title: t(label), 'aria-label': t(label), dataset: { align }, html: icon(`align-${align}`, 17),
         onClick: () => {
           for (const card of cards) card.props.align = align;
           W.commit('alinhar texto');
         },
       }))) : null,
     cards.length === 1 && cards[0].type === 'board' ? h('div', { class: 'sb-group' },
-      h('button', { class: 'sb-btn', title: 'Personalizar borda da página', onClick: () => editFolderBorder(cards[0]) }, t('Borda'))) : null,
+      h('button', { class: 'sb-btn', title: t('Personalizar borda da página'), onClick: () => editFolderBorder(cards[0]) }, t('Borda'))) : null,
     onlyHex ? h('div', { class: 'sb-group' },
-      h('button', { class: 'sb-btn', type: 'button', title: 'Borda de contraste', 'data-hex-border': '',
+      h('button', { class: 'sb-btn', type: 'button', title: t('Borda de contraste'), 'data-hex-border': '',
         onClick: () => {
           const show = cards.some((card) => card.props.hexBorder === 'false');
           for (const card of cards) {
@@ -1151,7 +1152,7 @@ function renderSelBar(cards) {
         },
       }, t('Borda'))) : null,
     canColorBorder ? h('div', { class: 'sb-group' },
-      h('button', { class: 'sb-btn', type: 'button', title: 'Personalizar borda', 'aria-haspopup': 'dialog',
+      h('button', { class: 'sb-btn', type: 'button', title: t('Personalizar borda'), 'aria-haspopup': 'dialog',
         'data-block-border': '', onClick: (event) => editBlockBorder(cards, event.currentTarget) }, t('Borda'))) : null,
     cards.length === 1 && conversionTypes(cards[0]).length ? h('div', { class: 'sb-group' },
       h('button', { class: 'sb-btn', 'aria-haspopup': 'menu', onClick: (event) => conversionMenu(event.currentTarget, cards[0], true) }, t('Converter'))) : null,
@@ -1159,10 +1160,10 @@ function renderSelBar(cards) {
       image?.props.src ? h('button', { class: 'sb-btn', title: t('Copiar imagem'), 'aria-label': t('Copiar imagem'),
         html: icon('copy', 17), onClick: () => copyCardImage(image) }) : null,
       image?.props.src ? h('button', { class: 'sb-btn', title: t('Recortar imagem…'), html: icon('crop', 17), onClick: () => cropCardImage(image) }) : null,
-      h('button', { class: 'sb-btn', title: 'Trazer para frente', html: icon('front', 17), onClick: bringToFront }),
-      h('button', { class: 'sb-btn', title: 'Duplicar (Ctrl+D)', html: icon('copy', 17), onClick: duplicateSelection }),
-      h('button', { class: 'sb-btn', title: 'Mais ações', html: icon('more', 17), onClick: (event) => cardActions(event.currentTarget, true) }),
-      h('button', { class: 'sb-btn danger', title: 'Apagar (Del)', html: icon('trash', 17), onClick: deleteSelection })),
+      h('button', { class: 'sb-btn', title: t('Trazer para frente'), html: icon('front', 17), onClick: bringToFront }),
+      h('button', { class: 'sb-btn', title: t('Duplicar (Ctrl+D)'), html: icon('copy', 17), onClick: duplicateSelection }),
+      h('button', { class: 'sb-btn', title: t('Mais ações'), html: icon('more', 17), onClick: (event) => cardActions(event.currentTarget, true) }),
+      h('button', { class: 'sb-btn danger', title: t('Apagar (Del)'), html: icon('trash', 17), onClick: deleteSelection })),
   ].filter(Boolean));
 }
 
@@ -1254,7 +1255,7 @@ function placeSelectionBar(animate = false) {
 
 function editObjectColor(cards) {
   const board = ws.board;
-  const dialog = modal({ title: 'Cor personalizada' });
+  const dialog = modal({ title: t('Cor personalizada') });
   const color = cards[0].props.color || '';
   const preset = COLORS.includes(color) && color
     ? getComputedStyle(document.documentElement).getPropertyValue('--c-' + color).trim() : '';
@@ -1267,19 +1268,19 @@ function editObjectColor(cards) {
     W.commit('cor do bloco');
     dialog.close();
   };
-  const picker = colorEditor({ label: 'Cor do bloco',
+  const picker = colorEditor({ label: t('Cor do bloco'),
     value: (color.startsWith('#') ? normalizeHex(color) : '') || preset || '#5b8def', onApply: apply,
   });
   dialog.body.append(picker.el, h('div', { class: 'modal-actions' },
-    h('button', { class: 'btn', onClick: () => apply('') }, 'Usar cor padrão'),
+    h('button', { class: 'btn', onClick: () => apply('') }, t('Usar cor padrão')),
     h('button', { class: 'btn', onClick: dialog.close }, t('Cancelar')),
   ));
   picker.focus();
 }
 
 function editFolderBorder(card) {
-  const dialog = modal({ title: 'Borda da página' });
-  dialog.el.setAttribute('aria-label', 'Borda da página');
+  const dialog = modal({ title: t('Borda da página') });
+  dialog.el.setAttribute('aria-label', t('Borda da página'));
   const defaultColor = getComputedStyle(document.documentElement).getPropertyValue('--folder-border').trim();
   let chosenColor = cardBorderColor(card);
   const palette = borderColorOptions();
@@ -1287,16 +1288,16 @@ function editFolderBorder(card) {
     onInput(value) { chosenColor = value; resetColor.disabled = false; },
   });
   const style = h('select', { class: 'field folder-border-style', id: 'folder-border-style' },
-    Object.entries(PAGE_BORDER_STYLES).map(([value, label]) => h('option', { value, selected: value === pageBorderStyle(card) }, label)));
+    Object.entries(PAGE_BORDER_STYLES).map(([value, label]) => h('option', { value, selected: value === pageBorderStyle(card) }, t(label))));
   const resetColor = h('button', { class: 'btn', onClick: () => {
     chosenColor = '';
     color.reset(defaultColor);
     resetColor.disabled = true;
-  } }, 'Usar cor padrão');
+  } }, t('Usar cor padrão'));
   resetColor.disabled = !chosenColor;
   dialog.body.append(
     h('div', { class: 'folder-border-controls' }, color.el, resetColor),
-    h('div', { class: 'row' }, h('label', { for: style.id }, 'Estilo'), style),
+    h('div', { class: 'row' }, h('label', { for: style.id }, t('Estilo')), style),
     h('div', { class: 'modal-actions' },
       h('button', { class: 'btn', onClick: dialog.close }, t('Cancelar')),
       h('button', { class: 'btn primary', onClick: async ({ currentTarget }) => {
@@ -1309,12 +1310,12 @@ function editFolderBorder(card) {
         await W.flush();
         if (ws.saveState === 'error') {
           currentTarget.disabled = false;
-          toast('Não foi possível salvar a borda da página.', 'error');
+          toast(t('Não foi possível salvar a borda da página.'), 'error');
         } else {
           rememberBorderColor(chosenColor, palette.presets.length);
           dialog.close();
         }
-      } }, 'Aplicar')),
+      } }, t('Aplicar'))),
   );
   color.focus();
 }
@@ -1323,7 +1324,7 @@ function editBlockBorder(cards, anchor) {
   const board = ws.board;
   const colors = cards.map(cardBorderColor);
   const initial = colors.every((color) => color === colors[0]) ? colors[0] : '';
-  const dialog = modal({ title: cards.length === 1 ? t('Borda do bloco') : 'Borda dos blocos', trapFocus: true,
+  const dialog = modal({ title: cards.length === 1 ? t('Borda do bloco') : t('Borda dos blocos'), trapFocus: true,
     onClose: () => anchor?.focus({ preventScroll: true }),
   });
   const palette = borderColorOptions();
@@ -1353,7 +1354,7 @@ function editBlockBorder(cards, anchor) {
     if (ws.saveState === 'error') {
       saving = false;
       remove.disabled = !current.some(cardBorderColor);
-      toast('Não foi possível salvar a borda.', 'error');
+      toast(t('Não foi possível salvar a borda.'), 'error');
     } else {
       rememberBorderColor(color, palette.presets.length);
       dialog.close();
@@ -1518,7 +1519,7 @@ function imgSize(url) {
   return new Promise((resolve, reject) => {
     const im = new Image();
     im.onload = () => resolve({ w: im.naturalWidth, h: im.naturalHeight });
-    im.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+    im.onerror = () => reject(new Error(t('Não foi possível ler a imagem.')));
     im.src = url;
   });
 }
@@ -1585,7 +1586,7 @@ async function openImageTool(type) {
     if (choice.files) await addImageFiles(choice.files, at, { center: true, type });
     else await W.trackBoardTask(insertGalleryImage(choice.image, at, type));
   } catch (error) {
-    toast(`Não foi possível inserir a imagem: ${error.message || error}`, 'error');
+    toast(t('Não foi possível inserir a imagem: {error}', { error: error.message || error }), 'error');
   }
 }
 
@@ -1648,7 +1649,7 @@ function showPasteMenu(e) {
   if (!clipboard || ws.objectBusy || state.tool !== 'select') return;
   const at = screenToWorld(e.clientX, e.clientY);
   menu({ getBoundingClientRect: () => ({ left: e.clientX, bottom: e.clientY }), contains: () => false },
-    [{ label: 'Colar aqui', hint: 'Ctrl+V', run: () => pasteObjects(ws.path, { x: snapV(at.x), y: snapV(at.y) }) }]);
+    [{ label: t('Colar aqui'), hint: 'Ctrl+V', run: () => pasteObjects(ws.path, { x: snapV(at.x), y: snapV(at.y) }) }]);
 }
 
 function renderSnapGuides(snap, rect) {
@@ -1809,9 +1810,9 @@ function startCardDrag(e, el) {
           const path = ws.path;
           const target = W.findCard(dropFolder.dataset.id);
           W.resolveBoardReference(target, path).then(({ path: destination }) => {
-            if (W.boardDir(destination) === W.boardDir(path)) throw new Error('Este atalho aponta para a página atual.');
+            if (W.boardDir(destination) === W.boardDir(path)) throw new Error(t('Este atalho aponta para a página atual.'));
             return O.transferObjects(path, cards.map(({ id }) => id), destination, { copy: copying });
-          }).then(() => toast(copying ? 'Copiado para a página.' : 'Movido para a página.')).catch(showObjectError);
+          }).then(() => toast(copying ? t('Copiado para a página.') : t('Movido para a página.'))).catch(showObjectError);
         } else if (copying) {
           duplicateCards(cards, (c) => ({ x: c.x + dropX, y: c.y + dropY }), () => {
             for (const move of shifts) move.card.y = move.y;
@@ -2112,7 +2113,7 @@ function createLine(points, variant, fromId, toId) {
   const from = W.findCard(fromId), to = W.findCard(toId);
   let card;
   if (variant.context && (!from || !to || from === to)) {
-    toast('Arraste de um bloco até outro para ligar o contexto.');
+    toast(t('Arraste de um bloco até outro para ligar o contexto.'));
     return;
   }
   if (variant.context) props.context = 'true';
@@ -2232,11 +2233,13 @@ function renderLineControls() {
   for (const [index, { x, y }] of points.entries()) {
     const endpoint = index === 0 || index === points.length - 1;
     if ((card.type === 'arrow' && endpoint) || (!endpoint && !isCurved(card))) continue;
-    const label = endpoint ? (index === 0 ? 'Início da linha' : 'Fim da linha') : `Ponto de curva ${index}`;
+    const label = endpoint ? (index === 0 ? t('Início da linha') : t('Fim da linha')) : t('Ponto de curva {index}', { index });
     const handle = svg('circle', { class: 'line-handle', cx: x, cy: y, r: 5.5, tabindex: 0, role: 'button',
       'aria-label': label, 'data-line-id': card.id, 'data-line-point': index, 'data-endpoint': String(endpoint) });
     const hint = svg('title');
-    hint.textContent = endpoint ? `Arrastar · ${label}` : `${label} · Arrastar ou Delete para remover`;
+    hint.textContent = endpoint
+      ? t('Arrastar · {label}', { label })
+      : t('{label} · Arrastar ou Delete para remover', { label });
     handle.append(hint);
     els.lineControls.append(handle);
     if (focusId === card.id && focus === String(index)) handle.focus({ preventScroll: true });
@@ -2477,7 +2480,7 @@ function onPaste(e) {
     e.preventDefault();
     const syncId = text.slice(SYNC_REFERENCE.length);
     if (validSyncId(syncId)) pasteObjects(ws.path, at, { syncId });
-    else toast('Referência de grupo sincronizado inválida.', 'error');
+    else toast(t('Referência de grupo sincronizado inválida.'), 'error');
     return;
   }
   if (!ws.syncedDraft && clipboard && (text === clipboard.marker || (!text && !files.length)
@@ -2517,7 +2520,7 @@ export function initCanvas() {
   els.lineDraft = $('#line-draft');
   els.lineControls = $('#line-controls');
   els.lineGuide = h('p', { class: 'line-guide', role: 'status', hidden: true },
-    'Clique para marcar cada ponto. Enter ou duplo clique para concluir.');
+    t('Clique para marcar cada ponto. Enter ou duplo clique para concluir.'));
   els.formatGuide = h('p', { class: 'line-guide', role: 'status', hidden: true });
   els.viewport.append(els.lineGuide, els.formatGuide);
   if (FORMAT_TOOLS.eyedropper) {
@@ -2545,7 +2548,7 @@ export function initCanvas() {
     if (ws.objectBusy || state.tool !== 'select') return;
     const handle = e.target.closest('[data-line-point]');
     if (handle) {
-      if (handle.dataset.endpoint === 'false') menu(handle, [{ label: 'Remover ponto', run: () => removeLinePoint(handle) }]);
+      if (handle.dataset.endpoint === 'false') menu(handle, [{ label: t('Remover ponto'), run: () => removeLinePoint(handle) }]);
       return;
     }
     const card = e.target.closest('.card[data-id], [data-arrow]');
@@ -2619,7 +2622,7 @@ export function initCanvas() {
   bus.on('database:reveal', async ({ path, id }) => {
     try {
       await W.openBoard(path, { existingOnly: true });
-      if (!W.findCard(id)) throw new Error('A base de origem não está disponível.');
+      if (!W.findCard(id)) throw new Error(t('A base de origem não está disponível.'));
       select([id]);
       centerOn(id);
     } catch (error) { toast(error.message || String(error), 'error'); }

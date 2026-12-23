@@ -19,7 +19,7 @@ export function spellingSettings() {
       await W.flushTabSession();
       await flushActivity();
       await W.flushLogs();
-      if (W.ws.saveState === 'error') throw Error('Salve a página antes de trocar o idioma.');
+      if (W.ws.saveState === 'error') throw Error(t('Salve a página antes de trocar o idioma.'));
       saveInterfaceLanguage(locale.value);
       location.reload();
     } catch (error) {

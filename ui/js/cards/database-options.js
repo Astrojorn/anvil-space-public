@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { bus } from '../core/bus.js';
 import { h, icon, toast } from '../core/util.js';
 import { normalizePageName as normalize } from '../core/page-references.js';
@@ -15,7 +16,7 @@ export function choiceTag(field, label) {
 
 function palette(field, label, pick) {
   const current = choiceColor(field, label);
-  return h('div', { class: 'db-color-palette', role: 'group', 'aria-label': `Cor de ${label}` },
+  return h('div', { class: 'db-color-palette', role: 'group', 'aria-label': t('Cor de {name}', { name: label }) },
     Object.entries(CHOICE_COLORS).map(([tone, name]) => h('button', {
       class: 'db-swatch', type: 'button', dataset: { tone }, 'aria-label': name, title: name,
       'aria-pressed': String(current === tone), onClick: () => pick(tone),
@@ -25,7 +26,7 @@ function palette(field, label, pick) {
 export function optionSettings(draft) {
   const list = h('div', { class: 'db-option-list' });
   const colors = h('div', { class: 'db-option-colors' });
-  const input = h('input', { class: 'field', 'aria-label': 'Nova opção', placeholder: 'Digite uma opção e pressione Enter' });
+  const input = h('input', { class: 'field', 'aria-label': t('Nova opção'), placeholder: t('Digite uma opção e pressione Enter') });
   let colorFor = '';
   const remove = (label) => {
     // Materializa as cores herdadas antes de mudar a ordem das opções antigas.
@@ -38,14 +39,14 @@ export function optionSettings(draft) {
   };
   function paint() {
     list.replaceChildren(...draft.options.map((label) => {
-      const changeColor = iconButton(`Mudar cor de ${label}`, 'down', () => {
+      const changeColor = iconButton(t('Mudar cor de {name}', { name: label }), 'down', () => {
         colorFor = colorFor === label ? '' : label;
         paint();
         (colors.querySelector('[aria-pressed="true"]') || list.querySelectorAll('.db-mini')[draft.options.indexOf(label) * 2])?.focus();
       });
       changeColor.setAttribute('aria-expanded', String(colorFor === label));
       return h('span', { class: 'db-option-token', dataset: { tone: choiceColor(draft, label) } }, choiceTag(draft, label), changeColor,
-        iconButton(`Retirar opção ${label}`, 'x', () => remove(label)));
+        iconButton(t('Retirar opção {name}', { name: label }), 'x', () => remove(label)));
     }));
     colors.replaceChildren(colorFor && palette(draft, colorFor, (tone) => {
       draft.optionColors = { ...draft.optionColors, [colorFor]: tone };
@@ -68,7 +69,7 @@ export function optionSettings(draft) {
   });
   paint();
   return h('div', { class: 'db-option-settings' }, list, colors,
-    h('div', { class: 'db-option-entry' }, input, iconButton('Adicionar opção', 'plus', add)));
+    h('div', { class: 'db-option-entry' }, input, iconButton(t('Adicionar opção'), 'plus', add)));
 }
 
 let currentPicker;
@@ -87,10 +88,10 @@ export function databasePicker(anchor, { field, selected, target, save, recolor,
   let closed = false;
   let entries = [];
   let candidate = '';
-  const search = h('input', { type: 'text', class: 'db-picker-search', 'aria-label': tags ? 'Buscar ou criar opção' : 'Buscar registros relacionados',
-    placeholder: tags ? 'Buscar ou criar opção…' : 'Buscar registro…', autocomplete: 'off' });
+  const search = h('input', { type: 'text', class: 'db-picker-search', 'aria-label': tags ? t('Buscar ou criar opção') : t('Buscar registros relacionados'),
+    placeholder: tags ? t('Buscar ou criar opção…') : t('Buscar registro…'), autocomplete: 'off' });
   const summary = h('div', { class: 'db-picker-selected' });
-  const list = h('div', { class: 'db-picker-results', 'aria-label': tags ? 'Opções' : 'Registros' });
+  const list = h('div', { class: 'db-picker-results', 'aria-label': tags ? t('Opções') : t('Registros') });
   const root = h('div', { class: 'db-picker', role: 'group', 'aria-label': field.name }, summary, search, list);
   const rootOverlay = document.getElementById('overlay-root');
   rootOverlay.append(root);
@@ -138,7 +139,7 @@ export function databasePicker(anchor, { field, selected, target, save, recolor,
 
   const items = () => tags
     ? [...new Set([...(local.options || []), ...values])].map((name) => ({ id: name, name }))
-    : (target?.data.records || []).map((item) => ({ id: item.id, name: item.name || 'Sem nome' }));
+    : (target?.data.records || []).map((item) => ({ id: item.id, name: item.name || t('Sem nome') }));
   const markActive = () => {
     for (const [index, element] of [...list.querySelectorAll('[data-db-choice]')].entries()) {
       if (index === active) {
@@ -175,20 +176,20 @@ export function databasePicker(anchor, { field, selected, target, save, recolor,
     const names = new Map(all.map(({ id, name }) => [id, name]));
     summary.hidden = !values.length;
     summary.replaceChildren(...values.map((id) => {
-      const name = names.get(id) || 'Registro indisponível';
+      const name = names.get(id) || t('Registro indisponível');
       return h('span', { class: 'db-selected-tag' }, choiceTag(local, name),
-        iconButton(`Limpar ${name}`, 'x', () => choose(id, { remove: true })));
+        iconButton(t('Limpar {name}', { name }), 'x', () => choose(id, { remove: true })));
     }));
     list.replaceChildren(...entries.map(({ id, name }) => {
       const option = h('button', { type: 'button', class: 'db-picker-option', 'data-db-choice': '',
         'aria-pressed': String(values.includes(id)), onClick: () => choose(id) }, tags ? choiceTag(local, name) : name);
-      const color = recolor && iconButton(`Mudar cor de ${name}`, 'down', () => {
+      const color = recolor && iconButton(t('Mudar cor de {name}', { name }), 'down', () => {
         colorFor = colorFor === id ? '' : id;
         paint();
         (list.querySelector('.db-color-palette [aria-pressed="true"]') || search).focus({ preventScroll: true });
       });
       if (color) color.setAttribute('aria-expanded', String(colorFor === id));
-      const go = open && iconButton(`Abrir registro ${name}`, 'external', () => { close(false); open(id); });
+      const go = open && iconButton(t('Abrir registro {name}', { name }), 'external', () => { close(false); open(id); });
       const colors = recolor && colorFor === id && palette(local, name, async (tone) => {
         if (busy) return;
         busy = true;
@@ -207,11 +208,11 @@ export function databasePicker(anchor, { field, selected, target, save, recolor,
         colors && editProperty && h('button', { type: 'button', class: 'db-picker-option db-picker-edit-property', onClick: () => {
           close();
           Promise.resolve(editProperty()).catch((error) => toast(error.message || String(error), 'error'));
-        } }, glyph('gear'), 'Editar propriedade'));
+        } }, glyph('gear'), t('Editar propriedade')));
     }));
     if (candidate) list.append(h('button', { class: 'db-picker-option db-picker-create', type: 'button', 'data-db-choice': '',
-      onClick: () => choose(candidate, { create: true }) }, glyph('plus'), `Criar “${candidate}”`));
-    if (!entries.length && !candidate) list.append(h('p', { class: 'db-muted' }, tags ? 'Digite para criar uma opção.' : 'Nenhum registro encontrado.'));
+      onClick: () => choose(candidate, { create: true }) }, glyph('plus'), t('Criar “{name}”', { name: candidate })));
+    if (!entries.length && !candidate) list.append(h('p', { class: 'db-muted' }, tags ? t('Digite para criar uma opção.') : t('Nenhum registro encontrado.')));
     markActive();
     position();
   }

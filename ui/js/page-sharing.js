@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { api } from './core/api.js';
 import { databaseBody, readDatabase, readQuery } from './core/database-model.js';
 import { parseBoard, parseDoc, serializeBoard, serializeDoc, slugify, uid } from './core/format.js';
@@ -25,8 +26,8 @@ function runCodec(payload, signal) {
       if (data.error) finish(reject, new Error(data.error));
       else finish(resolve, data.result);
     };
-    worker.onerror = () => finish(reject, new Error('Não foi possível iniciar o processamento do código da página.'));
-    worker.onmessageerror = () => finish(reject, new Error('Não foi possível ler o resultado do código da página.'));
+    worker.onerror = () => finish(reject, new Error(t('Não foi possível iniciar o processamento do código da página.')));
+    worker.onmessageerror = () => finish(reject, new Error(t('Não foi possível ler o resultado do código da página.')));
     signal?.addEventListener('abort', abort, { once: true });
     try { worker.postMessage(payload); } catch (error) { finish(reject, error); }
   });
@@ -35,7 +36,7 @@ function runCodec(payload, signal) {
 const boardName = 'board.md';
 
 export async function exportPageCode(origin, { asBlob = false, signal } = {}) {
-  if (!origin.every(isSafe)) throw new Error('O caminho da página contém um nome incompatível com o compartilhamento.');
+  if (!origin.every(isSafe)) throw new Error(t('O caminho da página contém um nome incompatível com o compartilhamento.'));
   const files = [];
   let size = 0;
   for (const item of await pagePackageEntries(origin, { portable: true, signal, maxEntries: maxFiles, maxText: maxContent })) {
@@ -50,11 +51,11 @@ export async function exportPageCode(origin, { asBlob = false, signal } = {}) {
       const stat = await api.stat(item.source);
       if (!stat || stat.is_dir) continue;
       const lowerBound = asText || api.kind === 'browser' ? stat.size : Math.ceil(stat.size / 3) * 4;
-      if (size + lowerBound > maxContent) throw new Error('O código é grande demais. Use a exportação em ZIP.');
+      if (size + lowerBound > maxContent) throw new Error(t('O código é grande demais. Use a exportação em ZIP.'));
     }
     const value = item.text ?? await (asText ? api.readText(item.source) : api.readB64(item.source));
     size += value.length;
-    if (size > maxContent || files.length >= maxFiles) throw new Error('O código é grande demais. Use a exportação em ZIP.');
+    if (size > maxContent || files.length >= maxFiles) throw new Error(t('O código é grande demais. Use a exportação em ZIP.'));
     files.push({ name, value });
   }
   const result = await runCodec({ origin, files }, signal);
@@ -151,15 +152,15 @@ export async function importPageCode(code, parent, at, { signal, onProgress } = 
   let destination;
   await W.runObjectOperation(() => storageTransaction(async (tx) => {
     signal?.throwIfAborted();
-    onProgress?.('Gravando página…');
-    if (W.ws.root !== root) throw new Error('O workspace mudou durante a importação.');
+    onProgress?.(t('Gravando página…'));
+    if (W.ws.root !== root) throw new Error(t('O workspace mudou durante a importação.'));
     const source = parseBoard(await api.readText(W.boardFile(parent)));
     const stem = slugify(mainTitle).slice(0, 74);
     const base = isSafe(stem) ? stem : 'pagina';
     let folder = base;
     const siblings = new Set((await api.list(W.boardDir(parent))).map(({ name }) => name.toLowerCase()));
     for (let n = 2; siblings.has(folder.toLowerCase()); n++) folder = base + '-' + n;
-    if (await api.stat(W.join(parent, folder))) throw new Error('O destino da página já existe. Tente importar novamente.');
+    if (await api.stat(W.join(parent, folder))) throw new Error(t('O destino da página já existe. Tente importar novamente.'));
     destination = [...parent, folder];
 
     const pages = new Map(), boardIds = new Map(), idsByPath = new Map(), syncs = new Map(), databases = new Map(), boardsByGroup = new Map();
@@ -204,7 +205,7 @@ export async function importPageCode(code, parent, at, { signal, onProgress } = 
       if (entry.kind !== 'media') continue;
       const extension = entry.ref.split('.').at(-1);
       const saved = await api.putMedia(entry.bytes, extension, entry.ref);
-      if (saved !== entry.ref) throw new Error('Uma mídia do código chegou corrompida.');
+      if (saved !== entry.ref) throw new Error(t('Uma mídia do código chegou corrompida.'));
       delete entry.bytes;
     }
     const creates = [];

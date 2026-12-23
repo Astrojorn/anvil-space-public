@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { fileToBase64 } from './core/util.js';
 import { applyStyle, selectedStyle } from './core/themes.js';
 import { worldLinePoints } from './core/lines.js';
@@ -36,7 +37,7 @@ function exportBounds(cards) {
 function exportStyles() {
   return styles ||= Promise.all(['app.css', 'database.css', 'activity.css'].map(async (name) => {
     const response = await fetch(new URL('../css/' + name, import.meta.url));
-    if (!response.ok) throw new Error('Não foi possível preparar o visual da página.');
+    if (!response.ok) throw new Error(t('Não foi possível preparar o visual da página.'));
     return response.text();
   })).then((sources) => sources.join('\n')).catch((error) => { styles = null; throw error; });
 }
@@ -53,7 +54,7 @@ async function freezeImage(original, clone) {
     return;
   }
   try {
-    if (!original.complete || !original.naturalWidth) throw new Error('Imagem indisponível.');
+    if (!original.complete || !original.naturalWidth) throw new Error(t('Imagem indisponível.'));
     const canvas = document.createElement('canvas');
     const scale = Math.min(1, 2400 / Math.max(original.naturalWidth, original.naturalHeight));
     canvas.width = Math.max(1, Math.round(original.naturalWidth * scale));
@@ -61,7 +62,7 @@ async function freezeImage(original, clone) {
     canvas.getContext('2d').drawImage(original, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     canvas.width = canvas.height = 0;
-    if (!blob) throw new Error('Imagem indisponível.');
+    if (!blob) throw new Error(t('Imagem indisponível.'));
     clone.setAttribute('src', 'data:image/png;base64,' + await fileToBase64(blob));
   } catch { clone.removeAttribute('src'); }
 }
@@ -97,12 +98,12 @@ async function cloneScene(world) {
 }
 
 export async function pageImage(board, world, settings, { background = 'grid', mime = 'image/png' } = {}) {
-  if (!board || !world) throw new Error('Abra uma página para exportar.');
+  if (!board || !world) throw new Error(t('Abra uma página para exportar.'));
   // The bounds come from card geometry. A banner or an infinite divider can
   // fill those bounds, but the decorative band never participates in measuring.
   const { left, top, width, height } = exportBounds(board.cards);
   if (!Number.isSafeInteger(left) || !Number.isSafeInteger(top) || Math.max(width, height) > 16_000_000) {
-    throw new Error('Os objetos estão distantes demais para compor uma única imagem.');
+    throw new Error(t('Os objetos estão distantes demais para compor uma única imagem.'));
   }
   const scale = Math.min(2, 8192 / width, 8192 / height, Math.sqrt(24_000_000 / (width * height)));
   const scene = await cloneScene(world);
@@ -153,6 +154,6 @@ export async function pageImage(board, world, settings, { background = 'grid', m
   canvas.width = pixels.w; canvas.height = pixels.h;
   canvas.getContext('2d').drawImage(image, 0, 0);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, mime === 'image/webp' ? 0.94 : undefined));
-  if (blob?.type !== mime) throw new Error('Não foi possível gerar a imagem no formato escolhido.');
+  if (blob?.type !== mime) throw new Error(t('Não foi possível gerar a imagem no formato escolhido.'));
   return blob;
 }

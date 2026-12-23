@@ -253,7 +253,7 @@ const title = {
         const card = ctx.card;
         content.replaceChildren(ctx.h(titleLevel(card), {
           class: card.body ? 'title-text' : 'title-text placeholder',
-          html: renderTextLines(card.body || 'Título'),
+          html: renderTextLines(card.body || t('Título')),
         }));
       },
       edit(caret) {
@@ -283,7 +283,7 @@ const todo = {
   type: 'todo', label: t('Tarefa'), icon: 'todo', size: { w: 288, h: 96 }, minSize: { w: 120, h: 48 },
   create: () => ({ body: '' }),
   mount(el, _c, ctx) {
-    const box = ctx.h('button', { class: 'check', 'data-no-drag': '', title: 'Concluir', 'aria-label': 'Concluir' });
+    const box = ctx.h('button', { class: 'check', 'data-no-drag': '', title: t('Concluir'), 'aria-label': t('Concluir') });
     const label = ctx.h('div', { class: 'todo-text' });
     el.append(ctx.h('div', { class: 'todo' }, box, label));
     const ctrl = {
@@ -295,7 +295,7 @@ const todo = {
         box.classList.toggle('on', on);
         box.innerHTML = on ? ctx.icon('check', 14) : '';
         label.parentElement.classList.toggle('done', on);
-        label.innerHTML = renderTextLines(c.body || 'Nova tarefa');
+        label.innerHTML = renderTextLines(c.body || t('Nova tarefa'));
         label.classList.toggle('placeholder', !c.body);
       },
       edit(caret) {
@@ -303,7 +303,7 @@ const todo = {
         ctrl.editing = true;
         label.style.display = 'none';
         editText(label.parentElement, ctx.card.body, {
-          multiline: true, placeholder: 'Descreva a tarefa', className: 'todo-edit', pageLinks: true, caret,
+          multiline: true, placeholder: t('Descreva a tarefa'), className: 'todo-edit', pageLinks: true, caret,
           onControlEnter: () => ctx.insertTaskAfter(),
           onDone(v) {
             ctrl.editing = false;
@@ -363,7 +363,7 @@ function placeSpaceReference(at) {
 const board = {
   type: 'board', label: t('Space'), icon: 'board', size: { w: 240, h: 96 }, minSize: { w: 120, h: 64 },
   // A pasta só nasce quando o nome é confirmado (ver ensureRef): evita "novo-board/" no disco.
-  create: () => ({ body: 'Novo Space', props: {} }),
+  create: () => ({ body: t('Novo Space'), props: {} }),
   mount(el, _c, ctx) {
     const ownIcon = (card) => {
       if (!card || card.props.followTitle === 'true') return null;
@@ -373,7 +373,7 @@ const board = {
     const title = ctx.h('div', { class: 'ref-title' });
     const sub = ctx.h('div', { class: 'ref-sub' });
     const iconButton = ctx.h('button', {
-      class: 'ref-ico board-card-icon', type: 'button', title: 'Alterar ícone da página', 'data-no-drag': '',
+      class: 'ref-ico board-card-icon', type: 'button', title: t('Alterar ícone da página'), 'data-no-drag': '',
       onKeydown: (event) => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); },
       onClick: async () => {
         try {
@@ -382,7 +382,7 @@ const board = {
           const localIcon = ownIcon(card);
           if (card.props.followTitle !== 'true' && (card.props.target || localIcon)) {
             openIconPicker({
-              title: 'Ícone do atalho de Space',
+              title: t('Ícone do atalho de Space'),
               target: { path: ctx.boardPath, title: card.body, icon: localIcon },
               async onSave({ emoji, file }) {
                 const image = file ? await ctx.workspace.saveAsset(file) : null;
@@ -397,7 +397,7 @@ const board = {
           }
           const info = await ctx.workspace.resolveBoardReference(card, ctx.boardPath);
           if (iconButton.isConnected && ctx.card === card) editBoardIcon(info, iconButton);
-        } catch (error) { ctx.toast(`Não foi possível abrir o ícone: ${error.message || error}`, 'error'); }
+        } catch (error) { ctx.toast(t('Não foi possível abrir o ícone: {error}', { error: error.message || error }), 'error'); }
       },
     });
     const referenceButton = ctx.h('button', {
@@ -452,7 +452,7 @@ const board = {
       editing: false,
       destroy() { iconRevision++; unsubscribe(); refreshLink(); refreshTitle(); },
       resume() { ctrl.paint(true); },
-      ensureRef: createReference(ctx, (c) => ctx.workspace.createChildBoard(c.body || 'Novo Space'), 'criar board', () => ctrl.paint()),
+      ensureRef: createReference(ctx, (c) => ctx.workspace.createChildBoard(c.body || t('Novo Space')), 'criar board', () => ctrl.paint()),
       update() { this.paint(); },
       paint(force = false) {
         const c = ctx.card;
@@ -466,11 +466,11 @@ const board = {
           missingTarget = false;
           paintIcon(localIcon ? { path: ctx.boardPath, icon: localIcon } : {});
         }
-        title.textContent = (followsTitle && resolvedTitle) || c.body || 'Space sem nome';
+        title.textContent = (followsTitle && resolvedTitle) || c.body || t('Space sem nome');
         sub.textContent = followsTitle ? t(missingTarget ? 'Space indisponível' : 'Space de referência')
-          : c.props.target ? 'Atalho para Space · dois cliques para abrir'
-          : c.props.ref ? `${c.props.ref}/ · dois cliques para abrir` : 'dois cliques para abrir';
-        iconButton.setAttribute('aria-label', `Alterar ícone da página ${title.textContent}`);
+          : c.props.target ? t('Atalho para Space · dois cliques para abrir')
+          : c.props.ref ? t('{path}/ · dois cliques para abrir', { path: c.props.ref }) : t('dois cliques para abrir');
+        iconButton.setAttribute('aria-label', t('Alterar ícone da página {title}', { title: title.textContent }));
         iconButton.disabled = !key;
         if (!force && linkKey === revisionKey) return;
         linkKey = revisionKey;
@@ -505,14 +505,14 @@ const board = {
           onDone(v) {
             ctrl.editing = false;
             title.style.display = '';
-            const nv = v.trim() || ctx.card.body || 'Novo Space';
+            const nv = v.trim() || ctx.card.body || t('Novo Space');
             if (nv !== ctx.card.body) {
               ctx.setBody(nv);
               ctx.commit('renomear board');
               if (ctx.card.props.ref) ctx.workspace.trackBoardTask(ctx.workspace.renameChildBoard(ctx.card.props.ref, nv));
             }
             ctrl.paint();
-            if (!ctx.card.props.target) ctrl.ensureRef().catch((e) => ctx.toast(`Não foi possível criar a página: ${e}`, 'error'));
+            if (!ctx.card.props.target) ctrl.ensureRef().catch((e) => ctx.toast(t('Não foi possível criar a página: {error}', { error: e }), 'error'));
           },
         });
       },
@@ -527,7 +527,7 @@ const board = {
         if (!ctx.card || !el.isConnected) return;
         const { path } = await ctx.workspace.resolveBoardReference(ctx.card, source);
         await ctx.workspace.openBoard(path, { existingOnly: true, reuseCurrentTab });
-      } catch (error) { ctx.toast(`Não foi possível abrir: ${error.message || error}`, 'error'); }
+      } catch (error) { ctx.toast(t('Não foi possível abrir: {error}', { error: error.message || error }), 'error'); }
     });
     ctrl.paint();
     return ctrl;
@@ -538,7 +538,7 @@ const board = {
 
 const frame = {
   type: 'frame', label: t('Quadro'), icon: 'frame', size: { w: 480, h: 336 }, minSize: { w: 144, h: 96 },
-  create: () => ({ body: 'Quadro' }),
+  create: () => ({ body: t('Quadro') }),
   mount(el, _c, ctx) {
     const title = ctx.h('div', { class: 'frame-title' });
     el.append(title);
@@ -547,14 +547,14 @@ const frame = {
       update() { this.paint(); },
       paint() {
         el.dataset.titleSize = ctx.card.props.size || 'm';
-        title.innerHTML = renderTextLines(ctx.card.body || 'Quadro');
+        title.innerHTML = renderTextLines(ctx.card.body || t('Quadro'));
       },
       edit(caret) {
         if (ctrl.editing) return;
         ctrl.editing = true;
         title.style.display = 'none';
         return editText(el, ctx.card.body, {
-          placeholder: 'Título do quadro', className: 'frame-edit', pageLinks: true, caret,
+          placeholder: t('Título do quadro'), className: 'frame-edit', pageLinks: true, caret,
           onDone(v) {
             ctrl.editing = false;
             title.style.display = '';
@@ -620,7 +620,7 @@ const draw = {
 };
 
 const hexColor = {
-  type: 'hex-color', label: 'Cor HEX', icon: 'rectangle', size: { w: 144, h: 72 }, minSize: { w: 96, h: 48 },
+  type: 'hex-color', label: t('Cor HEX'), icon: 'rectangle', size: { w: 144, h: 72 }, minSize: { w: 96, h: 48 },
   create: () => ({ body: '#5b8def' }),
   mount(el, _card, ctx) {
     const view = ctx.h('code', { class: 'hex-color-code' });
@@ -646,7 +646,7 @@ const hexColor = {
           if (color && color !== ctx.card.body) {
             ctx.setBody(color);
             ctx.commit('editar cor HEX');
-          } else if (!color) ctx.toast('Use uma cor como #5B8DEF ou #ABC.', 'error');
+          } else if (!color) ctx.toast(t('Use uma cor como #5B8DEF ou #ABC.'), 'error');
           ctrl.update();
         } });
       },
@@ -674,8 +674,8 @@ export function registerBuiltins(tela) {
   tela.registerTool({ id: 'doc', label: t('Tópicos (D)'), icon: 'doc', key: 'd', order: 50, create: { cardType: 'doc', drag: false } });
   tela.registerTool({ id: 'frame', label: t('Quadro (F)'), icon: 'frame', key: 'f', order: 60, create: { cardType: 'frame' } });
   tela.registerTool({ id: 'todo', label: t('Tarefa (C)'), icon: 'todo', key: 'c', order: 70, create: { cardType: 'todo', drag: false } });
-  tela.registerTool({ id: 'rating', label: 'Estrelas', icon: 'star', order: 72, toolbarGroup: 'metadata', create: { cardType: 'rating', drag: false } });
-  tela.registerTool({ id: 'tag', label: 'Tag ou menção', icon: 'hash', order: 74, toolbarGroup: 'metadata', create: { cardType: 'tag', drag: false } });
+  tela.registerTool({ id: 'rating', label: t('Estrelas'), icon: 'star', order: 72, toolbarGroup: 'metadata', create: { cardType: 'rating', drag: false } });
+  tela.registerTool({ id: 'tag', label: t('Tag ou menção'), icon: 'hash', order: 74, toolbarGroup: 'metadata', create: { cardType: 'tag', drag: false } });
   tela.registerTool({ id: 'draw', label: t('Desenhar (P)'), icon: 'draw', key: 'p', order: 80, menu: true, mode: 'draw' });
   tela.registerTool({ id: 'arrow', label: t('Seta (A)'), icon: 'arrow', key: 'a', order: 90, mode: 'arrow' });
   tela.registerTool({ id: 'format-copy', label: t('Copiar formato'), icon: 'format-copy', order: 91 });
@@ -685,7 +685,7 @@ export function registerBuiltins(tela) {
   tela.registerTool({ id: 'image-frame', label: t('Imagem com moldura'), icon: 'image', menu: true, order: 93, run: imageTool.runFramed });
   tela.registerTool({ id: 'audio', label: t('Adicionar áudio'), icon: 'audio', menu: true, order: 93.5, create: { cardType: 'audio', drag: false } });
   tela.registerTool({ id: 'code', label: t('Bloco de código'), icon: 'code', menu: true, order: 94, create: { cardType: 'code' } });
-  tela.registerTool({ id: 'hex-color', label: 'Cor HEX', icon: 'rectangle', menu: true, order: 96, create: { cardType: 'hex-color' } });
+  tela.registerTool({ id: 'hex-color', label: t('Cor HEX'), icon: 'rectangle', menu: true, order: 96, create: { cardType: 'hex-color' } });
   tela.registerTool({ id: 'quote', label: 'Quote Block', icon: 'quote', menu: true, order: 95, create: { cardType: 'quote' } });
   tela.registerTool({ id: 'rectangle', label: t('Retângulo'), icon: 'rectangle', menu: true, order: 100, create: { cardType: 'rectangle' } });
   tela.registerTool({ id: 'divider', label: t('Divisor'), icon: 'divider', menu: true, order: 105, create: { cardType: 'divider', drag: false } });

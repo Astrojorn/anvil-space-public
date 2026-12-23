@@ -190,7 +190,7 @@ function buildTopbar() {
   search.addEventListener('keydown', keepButtonActivation);
   refs.backlinks.addEventListener('keydown', keepButtonActivation);
   const share = h('button', { class: 'icon-btn', title: t('Exportar'), html: icon('share', 20) });
-  refs.gear = h('button', { class: 'icon-btn', type: 'button', title: 'Configurações (Ctrl+,)', 'aria-label': t('Configurações'),
+  refs.gear = h('button', { class: 'icon-btn', type: 'button', title: t('Configurações (Ctrl+,)'), 'aria-label': t('Configurações'),
     'aria-haspopup': 'dialog', html: icon('gear', 20), onClick: openSettings });
   refs.gear.addEventListener('keydown', keepButtonActivation);
   share.addEventListener('click', () => openExportMenu(share));
@@ -212,7 +212,7 @@ function renderTopbar() {
   refs.backlinks.disabled = !ws.board || isSyncedPath(ws.path);
   refs.wsBtn.replaceChildren(h('span', { class: 'ws-name' }, ws.settings.name), h('span', { html: icon('down', 14), class: 'chev' }));
   refs.crumbs.replaceChildren();
-  ws.titles.forEach((t, i) => {
+  ws.titles.forEach((titleLabel, i) => {
     const last = i === ws.titles.length - 1;
     if (i) refs.crumbs.append(h('span', { class: 'crumb-sep', html: icon('right', 13) }));
     const path = ws.path.slice(0, i);
@@ -221,7 +221,7 @@ function renderTopbar() {
       class: last ? 'crumb current' : 'crumb',
       'aria-current': last ? 'page' : null,
       'aria-haspopup': last ? 'menu' : null,
-      title: last ? `${t} · Ações da página` : t,
+      title: last ? t('{title} · Ações da página', { title: titleLabel }) : titleLabel,
       onClick: () => last ? open(crumb) : activateBoard(path),
       onContextmenu(event) { event.preventDefault(); open(crumb); },
       onKeydown(event) {
@@ -229,7 +229,7 @@ function renderTopbar() {
         if (isContextKey(event)) { event.preventDefault(); event.stopPropagation(); open(crumb); }
       },
       onDblclick: last ? () => { closeMenu(); renameCurrentBoard(); } : null,
-    }, t);
+    }, titleLabel);
     refs.crumbs.append(crumb);
   });
   showCurrentCrumb();
@@ -248,7 +248,7 @@ async function renameCurrentBoard() {
 
 function activateBoard(path, existingOnly = false) {
   return W.openBoard(path, { existingOnly }).then((board) => { refs.graph.close(false); return board; })
-    .catch((err) => toast(`Não foi possível abrir a página: ${err.message || err}`, 'error'));
+    .catch((err) => toast(t('Não foi possível abrir a página: {error}', { error: err.message || err }), 'error'));
 }
 
 export function switchTabBy(step) {
@@ -260,7 +260,7 @@ export function showTabPicker() { if (!ws.syncedDraft) refs.tabAdd.click(); }
 export function closeCurrentTab() { if (!ws.syncedDraft) closeBoardTab(ws.path); }
 
 function closeBoardTab(path) {
-  return W.closeBoardTab(path).catch((err) => toast(`Não foi possível fechar a aba: ${err.message || err}`, 'error'));
+  return W.closeBoardTab(path).catch((err) => toast(t('Não foi possível fechar a aba: {error}', { error: err.message || err }), 'error'));
 }
 
 async function createBoardFromTabs() {
@@ -277,7 +277,7 @@ async function createBoardFromTabs() {
     if (card.y < y + h && card.y + card.h > y) y = Math.ceil((card.y + card.h + grid) / grid) * grid;
   }
   try { await W.createBoardTab(title, { x, y, w, h }); refs.graph.close(false); }
-  catch (error) { toast(`Não foi possível criar a página: ${error.message || error}`, 'error'); }
+  catch (error) { toast(t('Não foi possível criar a página: {error}', { error: error.message || error }), 'error'); }
 }
 
 function showCurrentTab() {
@@ -322,7 +322,7 @@ function tabStackTargets(members) {
 
 function chooseTabStack(anchor, members) {
   menu(anchor, [
-    { header: 'Empilhar com' },
+    { header: t('Empilhar com') },
     ...tabStackTargets(members).map((group) => ({
       label: group[0].title, className: 'tab-stack-page', glyph: boardIconGlyph(group[0]),
       hint: group.length > 1 ? `${group.length} abas` : W.boardDir(group[0].path) || '/',
@@ -342,7 +342,7 @@ function favoriteAction(path, anchor) {
     async run() {
       try {
         const id = page?.id || (await W.readBoardInfo(path)).id;
-        if (!id) throw new Error('A página não está disponível.');
+        if (!id) throw new Error(t('A página não está disponível.'));
         toggleFavorite(id);
         anchor.focus({ preventScroll: true });
       } catch (error) { toast(error.message || String(error), 'error'); }
@@ -394,9 +394,9 @@ function stackTabActions(anchor, tab, members) {
     { label: tab.pinned ? t('Desafixar guia') : t('Fixar guia'), icon: 'pin',
       run: () => W.toggleBoardTabPinned(tab.path).then(focusCurrentTab) },
     favoriteAction(tab.path, anchor),
-    { label: 'Mover aba para cima', icon: 'up', disabled: index <= 0,
+    { label: t('Mover aba para cima'), icon: 'up', disabled: index <= 0,
       run: () => reorderTab(tab, members[index - 1], false) },
-    { label: 'Mover aba para baixo', icon: 'down', disabled: index >= members.length - 1,
+    { label: t('Mover aba para baixo'), icon: 'down', disabled: index >= members.length - 1,
       run: () => reorderTab(tab, members[index + 1], true) },
   ];
 }
@@ -536,7 +536,7 @@ function renderBoardTabs(change) {
       },
         grouped ? h('span', { class: 'board-tab-count', 'aria-hidden': 'true' }, members.length) : null,
         h('button', {
-          class: 'board-tab-icon', tabindex: active ? 0 : -1, title: 'Alterar ícone da página', 'aria-label': `Alterar ícone de ${title}`,
+          class: 'board-tab-icon', tabindex: active ? 0 : -1, title: t('Alterar ícone da página'), 'aria-label': t('Alterar ícone de {title}', { title }),
           onClick: ({ currentTarget }) => editBoardIcon(tab, currentTarget),
         }, boardIconGlyph(tab)),
         h('button', {
@@ -555,7 +555,7 @@ function renderBoardTabs(change) {
           'aria-selected': String(active), 'aria-controls': 'viewport', tabindex: active ? 0 : -1,
           title: key ? `${title} · ${key}/` : title,
           'aria-haspopup': grouped ? 'menu' : undefined,
-          'aria-label': grouped ? `${title}, ${members.length} abas na pilha` : undefined,
+          'aria-label': grouped ? t('{title}, {count} abas na pilha', { title, count: members.length }) : undefined,
           onClick: () => {
             closeTabStackHover();
             activateBoard(path, true);
@@ -568,11 +568,11 @@ function renderBoardTabs(change) {
           },
         }, h('span', { class: 'board-tab-title-clip' }, h('span', { class: 'board-tab-title' }, title))),
         tab.pinned ? h('button', {
-          class: 'board-tab-close board-tab-pin', tabindex: -1, title: 'Guia fixada · Desafixar',
-          'aria-label': `Desafixar guia ${title}`, html: icon('pin', 15),
+          class: 'board-tab-close board-tab-pin', tabindex: -1, title: t('Guia fixada · Desafixar'),
+          'aria-label': t('Desafixar guia {title}', { title }), html: icon('pin', 15),
           onClick: () => W.toggleBoardTabPinned(path).then(focusCurrentTab),
         }) : (ws.tabs.length > 1 || path.length) ? h('button', {
-          class: 'board-tab-close', tabindex: -1, title: 'Fechar aba', 'aria-label': `Fechar aba ${title}`,
+          class: 'board-tab-close', tabindex: -1, title: t('Fechar aba'), 'aria-label': t('Fechar aba {title}', { title }),
           html: icon('x', 14), onClick: () => closeBoardTab(path),
         }) : null);
     }));
@@ -643,7 +643,7 @@ function buildSaveStatus() {
     h('span', { class: 'dot', 'data-state': state, 'aria-hidden': 'true' }),
     h('div', {}, h('strong', {}, t(colors[state]) + ' · ' + t(label)), h('p', {}, t(help)))));
   const popover = h('section', { id: 'save-status-popover', class: 'save-status-popover',
-    popover: 'auto', 'aria-label': 'Legenda de status' }, refs.saveDetail, h('ul', {}, rows));
+    popover: 'auto', 'aria-label': t('Legenda de status') }, refs.saveDetail, h('ul', {}, rows));
   const button = h('button', { class: 'save', id: 'save-state', type: 'button',
     popovertarget: popover.id, 'aria-label': t('Status'), onKeydown: keepButtonActivation,
     onClick({ currentTarget }) {
@@ -702,17 +702,17 @@ async function openWorkspaceMenu(anchor) {
 }
 
 function confirmMediaCleanup() {
-  const dialog = modal({ title: 'Limpar mídia sem referências' });
+  const dialog = modal({ title: t('Limpar mídia sem referências') });
   const cancel = h('button', { class: 'btn', onClick: dialog.close }, t('Cancelar'));
   const clean = h('button', { class: 'btn danger', onClick: async () => {
     clean.disabled = true;
     try {
       const count = await W.cleanUnusedMedia();
       dialog.close();
-      toast(count ? `${count} arquivo(s) sem referência removido(s).` : 'Nenhum arquivo sem referência.');
+      toast(count ? t('{count} arquivo(s) sem referência removido(s).', { count }) : t('Nenhum arquivo sem referência.'));
     } catch (error) { toast(error.message || String(error), 'error'); clean.disabled = false; }
-  } }, 'Limpar');
-  dialog.body.append(h('p', {}, 'Remove do acervo os arquivos sem vínculo com páginas, grupos, histórico ou lixeira.'),
+  } }, t('Limpar'));
+  dialog.body.append(h('p', {}, t('Remove do acervo os arquivos sem vínculo com páginas, grupos, histórico ou lixeira.')),
     h('div', { class: 'modal-actions' }, cancel, clean));
   cancel.focus();
 }
@@ -784,24 +784,24 @@ function openPageImageDialog(anchor, action, format) {
     anchor.focus({ preventScroll: true });
   } });
   const background = h('select', { class: 'field', id: 'page-image-background' },
-    h('option', { value: 'grid' }, 'Grade do app'),
-    h('option', { value: 'transparent' }, 'Transparente'));
+    h('option', { value: 'grid' }, t('Grade do app')),
+    h('option', { value: 'transparent' }, t('Transparente')));
   const status = h('p', { class: 'muted small', role: 'status' });
 
   async function capture() {
     await W.flushBoardTasks();
-    if (closed || ws.board !== board) throw new Error('Abra a página que deseja capturar.');
+    if (closed || ws.board !== board) throw new Error(t('Abra a página que deseja capturar.'));
     return pageImage(board, $('#world-scale'), ws.settings, { background: background.value, mime: 'image/' + format });
   }
 
-  const label = copying ? t('Copiar') : isTauri ? 'Salvar como…' : 'Baixar ' + formatName;
+  const label = copying ? t('Copiar') : isTauri ? t('Salvar como…') : t('Baixar {format}', { format: formatName });
   const submit = h('button', { class: 'btn primary', async onClick() {
     submit.disabled = background.disabled = true;
-    status.textContent = 'Preparando imagem…';
+    status.textContent = t('Preparando imagem…');
     try {
       if (copying && !api.copyImage) {
         if (!navigator.clipboard?.write || !globalThis.ClipboardItem) {
-          throw new Error('A área de transferência não está disponível.');
+          throw new Error(t('A área de transferência não está disponível.'));
         }
         const image = capture();
         const png = webp ? image.then((blob) => clipboardImagePng(blob)) : image;
@@ -813,7 +813,7 @@ function openPageImageDialog(anchor, action, format) {
         if (closed) return;
         if (copying) await api.copyImage(image);
         else if (isTauri) {
-          status.textContent = 'Escolha onde salvar a imagem.';
+          status.textContent = t('Escolha onde salvar a imagem.');
           if (!await api.savePageImage(name, image)) {
             status.textContent = '';
             return;
@@ -821,10 +821,10 @@ function openPageImageDialog(anchor, action, format) {
         } else download(name, image);
       }
       if (copying) toast(t('Imagem copiada.'));
-      else if (isTauri) toast(formatName + ' salvo.');
+      else if (isTauri) toast(t('{format} salvo.', { format: formatName }));
       dialog.close();
     } catch (error) {
-      status.textContent = (copying ? 'Não foi possível copiar. ' : 'Não foi possível exportar. ') + (error.message || error);
+      status.textContent = (copying ? t('Não foi possível copiar.') : t('Não foi possível exportar.')) + ' ' + (error.message || error);
     } finally {
       if (!closed) {
         submit.disabled = background.disabled = false;
@@ -832,7 +832,7 @@ function openPageImageDialog(anchor, action, format) {
       }
     }
   } }, label);
-  dialog.body.append(h('label', { for: 'page-image-background' }, 'Fundo'), background, status,
+  dialog.body.append(h('label', { for: 'page-image-background' }, t('Fundo')), background, status,
     h('div', { class: 'modal-actions' },
       h('button', { class: 'btn', onClick: dialog.close }, t('Cancelar')), submit));
   background.focus();
@@ -846,7 +846,7 @@ function sharePageCode() {
   const controller = new AbortController();
   const dialog = modal({ title: t('Compartilhar página por código'), wide: true, trapFocus: true,
     className: 'page-sharing', onClose: () => controller.abort() });
-  const status = h('p', { class: 'muted', role: 'status' }, 'Preparando a página…');
+  const status = h('p', { class: 'muted', role: 'status' }, t('Preparando a página…'));
   const field = h('textarea', { class: 'field mono', 'aria-label': t('Código da página'), readonly: true, hidden: true, spellcheck: 'false' });
   let code;
   const copy = h('button', { class: 'btn primary', disabled: true, async onClick() {
@@ -857,30 +857,30 @@ function sharePageCode() {
       if (field.hidden && navigator.clipboard.write && globalThis.ClipboardItem) {
         await navigator.clipboard.write([new ClipboardItem({ 'text/plain': code })]);
       } else await navigator.clipboard.writeText(field.hidden ? await code.text() : field.value);
-      status.textContent = 'Código copiado.';
+      status.textContent = t('Código copiado.');
     } catch {
       if (!field.hidden) {
         field.focus();
         field.select();
-        status.textContent = 'Código selecionado. Use Ctrl+C para copiar.';
-      } else status.textContent = 'Não foi possível copiar. Use Baixar código para salvar o arquivo.';
+        status.textContent = t('Código selecionado. Use Ctrl+C para copiar.');
+      } else status.textContent = t('Não foi possível copiar. Use Baixar código para salvar o arquivo.');
     } finally { copy.disabled = false; }
-  } }, 'Copiar código');
+  } }, t('Copiar código'));
   const file = h('button', { class: 'btn', disabled: true,
-    onClick: () => download((slugify(title) || 'pagina') + '.tela.txt', code) }, 'Baixar código');
+    onClick: () => download((slugify(title) || 'pagina') + '.tela.txt', code) }, t('Baixar código'));
   dialog.body.append(status, field, h('div', { class: 'modal-actions' }, file, copy));
   (async () => {
     try {
       await W.flushBoardTasks();
       await W.flush();
-      if (ws.saveState === 'error') throw new Error('Salve a página antes de compartilhar.');
+      if (ws.saveState === 'error') throw new Error(t('Salve a página antes de compartilhar.'));
       code = await exportPageCode(path, { asBlob: true, signal: controller.signal });
       if (code.size <= codePreviewLimit) {
         field.value = await code.text();
         field.hidden = false;
       }
       copy.disabled = file.disabled = false;
-      status.textContent = 'Código pronto. Copie ou baixe o arquivo para importar a página no Anvil Space.';
+      status.textContent = t('Código pronto. Copie ou baixe o arquivo para importar a página no Anvil Space.');
     } catch (error) { if (!controller.signal.aborted) status.textContent = error.message || String(error); }
   })();
 }
@@ -893,7 +893,7 @@ function importSharedPage() {
   let committing = false, staged;
   const dialog = modal({ title: t('Importar página por código'), wide: true, trapFocus: true,
     className: 'page-sharing', canClose: () => !committing, onClose: () => controller.abort() });
-  const hint = h('p', { class: 'muted' }, 'A página será criada dentro de “' + title + '”.');
+  const hint = h('p', { class: 'muted' }, t('A página será criada dentro de “{title}”.', { title }));
   const field = h('textarea', { class: 'field mono', 'aria-label': t('Código da página'), spellcheck: 'false', placeholder: t('Cole o código aqui…') });
   const status = h('p', { class: 'muted', role: 'status' });
   const clear = h('button', { type: 'button', class: 'btn', hidden: true, onClick() {
@@ -902,10 +902,10 @@ function importSharedPage() {
     field.hidden = false;
     field.focus();
     status.textContent = '';
-  } }, 'Limpar código');
+  } }, t('Limpar código'));
 
   function stage(input, label) {
-    if ((typeof input === 'string' ? input.length : input.size) > codeInputLimit) throw new Error('O arquivo de código é grande demais.');
+    if ((typeof input === 'string' ? input.length : input.size) > codeInputLimit) throw new Error(t('O arquivo de código é grande demais.'));
     staged = input;
     field.value = '';
     field.hidden = true;
@@ -917,23 +917,23 @@ function importSharedPage() {
     const text = event.clipboardData?.getData('text/plain') || '';
     if (text.length <= codePreviewLimit) return;
     event.preventDefault();
-    try { stage(text, 'Código colado.'); }
+    try { stage(text, t('Código colado.')); }
     catch (error) { status.textContent = error.message; }
   });
 
-  const file = h('input', { type: 'file', accept: '.txt,text/plain', 'aria-label': 'Arquivo do código', hidden: true,
+  const file = h('input', { type: 'file', accept: '.txt,text/plain', 'aria-label': t('Arquivo do código'), hidden: true,
     onChange: () => {
       try {
         const selected = file.files[0];
-        if (selected) stage(selected, 'Arquivo selecionado · ' + selected.name);
+        if (selected) stage(selected, t('Arquivo selecionado · {name}', { name: selected.name }));
       } catch (error) { status.textContent = error.message || String(error); }
       finally { file.value = ''; }
     },
   });
-  const openFile = h('button', { type: 'button', class: 'btn', onClick: () => file.click() }, 'Carregar arquivo');
+  const openFile = h('button', { type: 'button', class: 'btn', onClick: () => file.click() }, t('Carregar arquivo'));
   const submit = h('button', { type: 'button', class: 'btn primary', async onClick() {
     submit.disabled = openFile.disabled = clear.disabled = field.readOnly = true;
-    status.textContent = 'Validando código…';
+    status.textContent = t('Validando código…');
     try {
       const path = await importPageCode(staged ?? field.value, parent, at, {
         signal: controller.signal,
@@ -942,14 +942,14 @@ function importSharedPage() {
       committing = false;
       dialog.close();
       await activateBoard(path, true);
-      toast('Página importada.');
+      toast(t('Página importada.'));
     } catch (error) {
       committing = false;
       if (controller.signal.aborted) return;
       status.textContent = error.message || String(error);
       submit.disabled = openFile.disabled = clear.disabled = field.readOnly = false;
     }
-  } }, 'Importar página');
+  } }, t('Importar página'));
   dialog.body.append(hint, field, status, file, h('div', { class: 'modal-actions' }, clear, openFile, submit));
   field.focus();
 }
@@ -970,11 +970,11 @@ function openExportMenu(anchor) {
         const title = ws.board.title;
         await W.flushBoardTasks();
         await W.flush();
-        if (ws.saveState === 'error') throw new Error('Salve a página antes de exportar.');
+        if (ws.saveState === 'error') throw new Error(t('Salve a página antes de exportar.'));
         if (await api.savePageZip(`${slugify(title).slice(0, 100)}.zip`, await pagePackageEntries(path))) {
-          toast('ZIP salvo.');
+          toast(t('ZIP salvo.'));
         }
-      } catch (error) { toast(`Não foi possível exportar: ${error.message || error}`, 'error'); }
+      } catch (error) { toast(t('Não foi possível exportar: {error}', { error: error.message || error }), 'error'); }
     } }] : []),
     { label: t('Baixar esta página (.md)'), icon: 'doc', run: () => download(`${slugify(ws.board.title)}.md`, serializeBoard(ws.board)) },
     { label: t('Copiar página como Markdown'), icon: 'copy', run: async () => { try { await navigator.clipboard.writeText(serializeBoard(ws.board)); toast(t('Copiado.')); } catch { toast(t('Não foi possível copiar.'), 'error'); } } },
@@ -996,7 +996,7 @@ async function revealSyncedReference(path) {
   const current = { path: ws.path, cards: ws.board.cards };
   const references = ({ cards }) => cards.find((card) => card.type === 'synced' && card.props.syncId === syncId);
   const host = references(current) ? current : (await W.listBoards({ includeCards: true })).find(references);
-  if (!host) throw new Error('Nenhuma referência deste grupo está disponível nas páginas do workspace.');
+  if (!host) throw new Error(t('Nenhuma referência deste grupo está disponível nas páginas do workspace.'));
   await W.openBoard(host.path, { existingOnly: true });
   refs.graph.close(false);
   revealCard(references(ws.board));
@@ -1060,10 +1060,10 @@ export async function openDocModal({ card = null, path = null, readonly = false,
   const topicId = card?.props.topicId || (path && searchLocation(path).topicId);
   const full = topicId ? W.topicFile(topicId) : card ? W.docFullPath(card.props.ref) : path;
   let doc;
-  try { doc = await W.readDoc(full); } catch (e) { toast(`Não foi possível abrir: ${e}`, 'error'); return; }
+  try { doc = await W.readDoc(full); } catch (e) { toast(t('Não foi possível abrir: {error}', { error: e }), 'error'); return; }
   let dirty = false;
   let visualEditor;
-  const status = h('span', { class: 'muted small' }, readonly ? 'somente leitura' : t('Salvo'));
+  const status = h('span', { class: 'muted small' }, readonly ? t('somente leitura') : t('Salvo'));
   const save = async () => {
     if (!dirty || readonly) return;
     dirty = false;
@@ -1073,7 +1073,7 @@ export async function openDocModal({ card = null, path = null, readonly = false,
       if (topicId) await W.writeTopic(topicId, next);
       else await W.writeDoc(full, next);
       status.textContent = t('Salvo');
-    } catch (e) { status.textContent = 'Erro ao salvar'; dirty = true; W.log('error', `doc ${full}: ${e}`); }
+    } catch (e) { status.textContent = t('Erro ao salvar'); dirty = true; W.log('error', `doc ${full}: ${e}`); }
   };
   const later = debounce(save, 600);
   let formatting;
@@ -1087,9 +1087,9 @@ export async function openDocModal({ card = null, path = null, readonly = false,
   const ta = h('textarea', { class: 'doc-text mono', spellcheck: 'false', readonly, placeholder: t('Escreva em Markdown…') });
   ta.value = doc.text;
   const preview = h('div', { class: 'md doc-preview' });
-  const paint = () => { preview.innerHTML = renderMarkdown(visualEditor?.source ?? ta.value) || '<p class="placeholder">Pré-visualização</p>'; };
+  const paint = () => { preview.innerHTML = renderMarkdown(visualEditor?.source ?? ta.value) || '<p class="placeholder">' + t('Pré-visualização') + '</p>'; };
   paint();
-  const touch = () => { dirty = true; status.textContent = 'Editando…'; paint(); later(); };
+  const touch = () => { dirty = true; status.textContent = t('Editando…'); paint(); later(); };
   ta.addEventListener('input', touch);
   titleInput.addEventListener('input', () => {
     dirty = true; later();
@@ -1106,7 +1106,7 @@ export async function openDocModal({ card = null, path = null, readonly = false,
     const boardPath = card ? ws.path : W.splitPath(full).slice(0, -2);
     followFolderLink(target.dataset.wiki, boardPath, { anchor: target, sourceId, beforeOpen: async () => {
       await save();
-      if (dirty) throw new Error('Salve o documento antes de abrir a página.');
+      if (dirty) throw new Error(t('Salve o documento antes de abrir a página.'));
       m.close();
     } }).catch((error) => toast(error.message || String(error), 'error'));
   });
@@ -1187,9 +1187,9 @@ function openSettings() {
       row(t('Largura das abas'), null, select('tabWidth', TAB_WIDTHS.map((width) => [width, `${width} px`]), Number))),
     h('section', {}, h('h3', {}, t('Editor')),
       row(t('Mostrar fonte Markdown'), t('Exibe a sintaxe de formatação durante a edição.'),
-        toggle('showMarkdownSource', 'Mostrar fonte Markdown')),
-      row('Seleção de texto em alto contraste', 'Mantém o trecho selecionado visível sobre fundos coloridos.',
-        toggle('contrastTextSelection', 'Seleção de texto em alto contraste'))),
+        toggle('showMarkdownSource', t('Mostrar fonte Markdown'))),
+      row(t('Seleção de texto em alto contraste'), t('Mantém o trecho selecionado visível sobre fundos coloridos.'),
+        toggle('contrastTextSelection', t('Seleção de texto em alto contraste')))),
     h('section', {}, h('h3', {}, t('Anvil Mods')),
       h('p', { class: 'muted small' }, t('Anvil Mods são plugins de terceiros. Coloque o manifesto plugin.json em uma subpasta de plugins/ e recarregue (Ctrl+R).')),
       plugins.length
@@ -1197,7 +1197,7 @@ function openSettings() {
           h('div', {}, h('b', {}, p.name), p.version ? h('span', { class: 'muted' }, ` v${p.version}`) : null, p.description ? h('div', { class: 'row-d' }, p.description) : null, p.error ? h('div', { class: 'err small' }, p.error) : null),
           h('div', { class: 'plugin-actions' },
             h('span', { class: `badge ${p.status}` }, {
-              ok: 'ativo', disabled: 'desligado', error: 'erro', legacy: 'formato antigo · requer migração',
+              ok: t('ativo'), disabled: t('desligado'), error: t('erro'), legacy: t('formato antigo · requer migração'),
             }[p.status])))))
         : h('div', { class: 'muted small' }, t('Nenhum mod instalado.')),
       h('div', { class: 'modal-actions left' }, h('button', { class: 'btn', onClick: () => commands.get('reload')?.run() }, t('Recarregar agora')))),
@@ -1319,11 +1319,11 @@ function renderSyncedEditor(draft) {
   refs.crumbs.classList.add('hidden');
 
   const cancel = h('button', { type: 'button', class: 'btn', onClick: () => finish(false) }, t('Cancelar'));
-  const apply = h('button', { type: 'button', class: 'btn primary', onClick: () => finish(true) }, 'Aplicar');
+  const apply = h('button', { type: 'button', class: 'btn primary', onClick: () => finish(true) }, t('Aplicar'));
   for (const button of [cancel, apply]) button.addEventListener('keydown', keepButtonActivation);
-  $('#board-path').append(h('div', { class: 'synced-editor-bar', role: 'group', 'aria-label': 'Edição do grupo sincronizado' },
+  $('#board-path').append(h('div', { class: 'synced-editor-bar', role: 'group', 'aria-label': t('Edição do grupo sincronizado') },
     h('span', { html: icon('sync', 16), 'aria-hidden': 'true' }),
-    h('span', { class: 'synced-editor-label' }, 'Editando grupo sincronizado'), cancel, apply));
+    h('span', { class: 'synced-editor-label' }, t('Editando grupo sincronizado')), cancel, apply));
 
   async function finish(save) {
     if (apply.disabled) return;

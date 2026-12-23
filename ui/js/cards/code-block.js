@@ -10,9 +10,9 @@ import { createScrollDots } from '../core/scroll-dots.js';
 
 const minimum = { w: 200, h: 100 };
 const sizes = [
-  { label: 'Pequeno', w: 400, h: 220 },
-  { label: 'Médio', w: 650, h: 400 },
-  { label: 'Grande', w: 940, h: 650 },
+  { label: t('Pequeno'), w: 400, h: 220 },
+  { label: t('Médio'), w: 650, h: 400 },
+  { label: t('Grande'), w: 940, h: 650 },
 ];
 
 export const codeBlock = {
@@ -32,16 +32,16 @@ export const codeBlock = {
         if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
       },
     });
-    const size = action('Tamanho do bloco de código', 'size', chooseSize, { 'aria-haspopup': 'menu' });
-    const copy = action('Copiar todo o código', 'copy', copyCode);
+    const size = action(t('Tamanho do bloco de código'), 'size', chooseSize, { 'aria-haspopup': 'menu' });
+    const copy = action(t('Copiar todo o código'), 'copy', copyCode);
     async function copyCode(value) {
       const card = ctx.card;
       if (!card) return;
       try {
         await writeClipboardText(typeof value === 'string' ? value : ctrl.editing ? editor.value : card.body);
-        ctx.toast('Código copiado.');
+        ctx.toast(t('Código copiado.'));
       } catch {
-        ctx.toast('Não foi possível copiar o código.', 'error');
+        ctx.toast(t('Não foi possível copiar o código.'), 'error');
       }
     }
     function chooseSize() {
@@ -54,7 +54,7 @@ export const codeBlock = {
         return { label: preset.label, hint: next.w + ' × ' + next.h,
           active: card.w === next.w && card.h === next.h,
           run() {
-            if (!ctx.resizeToFit(next)) ctx.toast('Mova o bloco de código para abrir espaço para esse tamanho.');
+            if (!ctx.resizeToFit(next)) ctx.toast(t('Mova o bloco de código para abrir espaço para esse tamanho.'));
             else ctx.commit('tamanho do bloco de código');
             size.focus({ preventScroll: true });
           },
@@ -66,12 +66,12 @@ export const codeBlock = {
       picker.el, h('div', { class: 'code-card-actions' }, size, copy));
     const source = h('code');
     const preview = h('pre', { class: 'code-card-preview', tabindex: '0' }, source);
-    const editor = h('textarea', { class: 'code-card-editor', 'aria-label': 'Editar código',
+    const editor = h('textarea', { class: 'code-card-editor', 'aria-label': t('Editar código'),
       'data-no-drag': '', spellcheck: 'false', autocomplete: 'off', wrap: 'off', hidden: true });
     const area = h('div', { class: 'code-scroll-area' }, preview, editor);
     const dots = createScrollDots(area, [preview, editor], {
       current: () => editor.hidden ? preview : editor,
-      label: 'do código', railClass: 'code-scroll-rail', dotClass: 'code-scroll-dot',
+      label: t('do código'), railClass: 'code-scroll-rail', dotClass: 'code-scroll-dot',
     });
     const resize = new ResizeObserver(dots.refresh);
     resize.observe(area);
@@ -90,7 +90,7 @@ export const codeBlock = {
         if (!card) return;
         picker.setLanguage(card.props.language);
         size.disabled = Boolean(ctx.readOnly) || isCardLocked(card);
-        paintCode(source, card.body || 'Clique para escrever código…', card.body ? card.props.language : '');
+        paintCode(source, card.body || t('Clique para escrever código…'), card.body ? card.props.language : '');
         preview.classList.toggle('code-empty', !card.body);
         dots.refresh();
       },
@@ -138,10 +138,10 @@ export const codeBlock = {
       const selected = preview.contains(selection?.anchorNode) && preview.contains(selection?.focusNode)
         ? selection.toString() : '';
       menu(preview, [
-        { label: 'Editar código', icon: 'text', disabled: ctx.readOnly, run: () => ctrl.edit() },
-        { label: 'Linguagem do código…', icon: 'code', disabled: ctx.readOnly, run: () => picker.el.click() },
-        ...(selected ? [{ label: 'Copiar seleção', icon: 'copy', run: () => copyCode(selected) }] : []),
-        { label: 'Copiar todo o código', icon: 'copy', run: copyCode },
+        { label: t('Editar código'), icon: 'text', disabled: ctx.readOnly, run: () => ctrl.edit() },
+        { label: t('Linguagem do código…'), icon: 'code', disabled: ctx.readOnly, run: () => picker.el.click() },
+        ...(selected ? [{ label: t('Copiar seleção'), icon: 'copy', run: () => copyCode(selected) }] : []),
+        { label: t('Copiar todo o código'), icon: 'copy', run: copyCode },
       ], { keyboard: true, point });
     }));
     preview.addEventListener('click', (event) => {

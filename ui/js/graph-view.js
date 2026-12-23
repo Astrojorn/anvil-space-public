@@ -81,9 +81,9 @@ export function initGraphView({ app, panel, toggle, openNode }) {
     onClick: saveGraph }, h('span', { html: icon('download', 17), 'aria-hidden': 'true' }), t('Salvar PNG'));
   const fitButton = h('button', { class: 'graph-zoom-fit', title: t('Ajustar grafo à tela'), 'aria-label': t('Ajustar grafo à tela'), onClick: fit });
   const zoomControls = h('div', { class: 'graph-zoom', role: 'group', 'aria-label': t('Zoom do grafo') },
-    h('button', { title: 'Reduzir grafo', 'aria-label': 'Reduzir grafo', html: icon('minus', 17), onClick: () => zoom(1 / 1.25) }),
+    h('button', { title: t('Reduzir grafo'), 'aria-label': t('Reduzir grafo'), html: icon('minus', 17), onClick: () => zoom(1 / 1.25) }),
     fitButton,
-    h('button', { title: 'Ampliar grafo', 'aria-label': 'Ampliar grafo', html: icon('plus', 17), onClick: () => zoom(1.25) }));
+    h('button', { title: t('Ampliar grafo'), 'aria-label': t('Ampliar grafo'), html: icon('plus', 17), onClick: () => zoom(1.25) }));
   const legend = h('p', { class: 'graph-legend' });
 
   const labels = h('input', { type: 'checkbox', onChange: drawPoints });
@@ -94,7 +94,7 @@ export function initGraphView({ app, panel, toggle, openNode }) {
     if (spatialView()) syncSpatialMotion();
     else drawPoints();
   } }, [['system', 'Sistema'], ['on', 'Ativada'], ['off', 'Desativada']].map(([value, text]) =>
-    h('option', { value, selected: value === motionMode }, text)));
+    h('option', { value, selected: value === motionMode }, t(text))));
   const sliders = new Map();
   const slider = (label, key, min, max) => {
     const input = h('input', { type: 'range', min, max, step: 5, value: options[key], 'aria-label': label });
@@ -111,9 +111,9 @@ export function initGraphView({ app, panel, toggle, openNode }) {
     h('div', { class: 'graph-settings-body' },
       h('label', { class: 'graph-setting-row' }, t('Animação'), motion),
       h('label', { class: 'graph-check graph-spatial-option' }, labels, t('Rótulos dos objetos')),
-      slider('Distância', 'distance', 45, 180),
-      slider('Agrupamento', 'cluster', 0, 180),
-      slider('Repulsão', 'repulsion', 20, 200),
+      slider(t('Distância'), 'distance', 45, 180),
+      slider(t('Agrupamento'), 'cluster', 0, 180),
+      slider(t('Repulsão'), 'repulsion', 20, 200),
       h('button', { type: 'button', class: 'graph-option', onClick: () => { settings.open = false; refresh(); } }, t('Recarregar grafo')),
       h('button', { type: 'button', class: 'graph-option', onClick: resetGraph }, t('Restaurar padrão'))));
   let pinned = false;
@@ -469,7 +469,7 @@ export function initGraphView({ app, panel, toggle, openNode }) {
     const node = data?.nodes[index];
     if (!node || !active || !isSelectable(index)) return;
     try { await openNode(node); close(); }
-    catch (error) { toast(`Não foi possível abrir no grafo: ${error.message || error}`, 'error'); }
+    catch (error) { toast(t('Não foi possível abrir no grafo: {error}', { error: error.message || error }), 'error'); }
   }
 
   function findMatches() {
@@ -494,7 +494,7 @@ export function initGraphView({ app, panel, toggle, openNode }) {
   }
 
   function updateMatchStatus(term) {
-    status.textContent = term && !matches.length ? (view === 'points' ? t('Nenhuma página encontrada.') : 'Nenhuma página ou objeto encontrado.') : '';
+    status.textContent = term && !matches.length ? (view === 'points' ? t('Nenhuma página encontrada.') : t('Nenhuma página ou objeto encontrado.')) : '';
     legend.classList.toggle('graph-filtered', !!term);
     if (term) legend.dataset.matches = `${matches.length} ${matches.length === 1 ? 'resultado' : 'resultados'}`;
   }
@@ -543,10 +543,10 @@ export function initGraphView({ app, panel, toggle, openNode }) {
     const connections = localNodes ? data.edges.filter(({source, target}) => localNodes.has(source) && localNodes.has(target)).length
       : data.edges.length;
     legend.replaceChildren(
-      h('span', {}, h('i', { class: 'graph-key-folder', 'aria-hidden': 'true' }), folders + (folders === 1 ? ' página' : ' páginas')),
+      h('span', {}, h('i', { class: 'graph-key-folder', 'aria-hidden': 'true' }), folders === 1 ? t('{count} página', { count: folders }) : t('{count} páginas', { count: folders })),
       spatialView() && h('span', {}, h('i', { class: 'graph-key-spatial-object', 'aria-hidden': 'true' }),
-        objects + (objects === 1 ? ' objeto' : ' objetos')),
-      h('span', {}, `${connections} ${connections === 1 ? 'conexão' : 'conexões'}`),
+        objects === 1 ? t('{count} objeto', { count: objects }) : t('{count} objetos', { count: objects })),
+      h('span', {}, connections === 1 ? t('{count} conexão', { count: connections }) : t('{count} conexões', { count: connections })),
       h('span', { class: 'graph-help' }, spatialView() ? t('Clique para aproximar · Arraste para girar · Dois cliques para abrir') : t('Clique para aproximar · Dois cliques para abrir') + ' · ' + t('Clique no fundo para ver o mapa inteiro')));
   }
 
@@ -555,13 +555,13 @@ export function initGraphView({ app, panel, toggle, openNode }) {
     caption.textContent = W.ws.board?.title || W.ws.settings.name;
     panel.setAttribute('aria-busy', 'true');
     save.disabled = true;
-    status.textContent = 'Carregando grafo…';
+    status.textContent = t('Carregando grafo…');
     try {
       const read = graphRead.then(async () => {
         if (latest !== request || !active) return;
         await W.flush();
         if (latest !== request || !active) return;
-        if (W.ws.saveState === 'error') throw new Error('Salve a página antes de atualizar o grafo.');
+        if (W.ws.saveState === 'error') throw new Error(t('Salve a página antes de atualizar o grafo.'));
         return api.graph([...W.ws.path], { ...options, local: false, pagesOnly: !spatialView(), spatial: spatialView() });
       });
       graphRead = read.catch(() => {});
@@ -569,10 +569,10 @@ export function initGraphView({ app, panel, toggle, openNode }) {
       if (latest !== request || !active) return;
       if (graph?.nodes.length) drawPageGraph(graph, keepCamera && Boolean(data?.nodes.length));
       else clearData();
-      if (!graph) status.textContent = 'O grafo em Rust está disponível no app desktop.';
-      else if (!graph.nodes.length) status.textContent = 'Nenhuma página encontrada no workspace.';
+      if (!graph) status.textContent = t('O grafo em Rust está disponível no app desktop.');
+      else if (!graph.nodes.length) status.textContent = t('Nenhuma página encontrada no workspace.');
     } catch (error) {
-      if (latest === request && active) status.textContent = `Não foi possível carregar o grafo. ${error.message || error}`;
+      if (latest === request && active) status.textContent = t('Não foi possível carregar o grafo. {error}', { error: error.message || error });
     } finally {
       if (latest === request) {
         panel.setAttribute('aria-busy', 'false');

@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { t } from '../i18n.js';
 import { uid } from './format.js';
 
 const directory = '.tela/transactions';
@@ -9,7 +10,7 @@ const persist = (id, state) => api.writeText(manifest(id), JSON.stringify(state)
 let recoveryRequired = false;
 
 export function assertStorageReady() {
-  if (recoveryRequired) throw new Error('Reabra o workspace para recuperar a operação de arquivos.');
+  if (recoveryRequired) throw new Error(t('Reabra o workspace para recuperar a operação de arquivos.'));
 }
 
 async function clear(id) {
@@ -38,11 +39,11 @@ async function undo(step, id) {
   if (step.op === 'restore' && Number.isSafeInteger(step.index) && step.index >= 0) {
     return api.copyFile(`${directory}/${id}-${step.index}.backup`, step.path);
   }
-  if (step.op !== 'rename') throw new Error('Operação desconhecida no diário de arquivos.');
+  if (step.op !== 'rename') throw new Error(t('Operação desconhecida no diário de arquivos.'));
   const [from, to] = await Promise.all([api.stat(step.from), api.stat(step.to)]);
   if (from && !to) return; // A etapa original ainda não havia sido executada, ou já foi revertida.
   if (!from && to) return api.rename(step.to, step.from);
-  throw new Error(`Os caminhos da operação interrompida precisam ser verificados: ${step.from} e ${step.to}`);
+  throw new Error(t('Os caminhos da operação interrompida precisam ser verificados: {from} e {to}', { from: step.from, to: step.to }));
 }
 
 async function rollback(id, state) {
@@ -67,7 +68,7 @@ export async function recoverStorage() {
     active.add(id);
     const state = JSON.parse(await api.readText(manifest(id)));
     if (state?.version !== 1 || typeof state.committed !== 'boolean' || !Array.isArray(state.steps)) {
-      throw new Error(`Diário de arquivos inválido: ${name}`);
+      throw new Error(t('Diário de arquivos inválido: {name}', { name }));
     }
     if (!state.committed) await rollback(id, state);
     await clear(id);
@@ -96,13 +97,13 @@ export async function storageTransaction(run, { trash, log = console.error } = {
     await protect({ op: 'restore', path, index });
   }
   async function create(path, operation) {
-    if (await api.stat(path)) throw new Error(`O arquivo já existe: ${path}`);
+    if (await api.stat(path)) throw new Error(t('O arquivo já existe: {path}', { path }));
     await protect({ op: 'remove', path });
     await operation();
   }
   const tx = {
     async rename(from, to) {
-      if (!await api.stat(from) || await api.stat(to)) throw new Error(`Não foi possível mover: ${from}`);
+      if (!await api.stat(from) || await api.stat(to)) throw new Error(t('Não foi possível mover: {from}', { from }));
       await protect({ op: 'rename', from, to });
       await api.rename(from, to);
     },
@@ -119,10 +120,10 @@ export async function storageTransaction(run, { trash, log = console.error } = {
       if (!entries.length) return;
       const paths = entries.map(({ path }) => path);
       if (new Set(paths.map((path) => path.toLowerCase())).size !== paths.length) {
-        throw new Error('Não foi possível criar arquivos duplicados.');
+        throw new Error(t('Não foi possível criar arquivos duplicados.'));
       }
       await batches(paths, async (path) => {
-        if (await api.stat(path)) throw new Error(`O arquivo já existe: ${path}`);
+        if (await api.stat(path)) throw new Error(t('O arquivo já existe: {path}', { path }));
       });
       await protect({ op: 'removeBatch', paths });
       await batches(entries, ({ path, text, data }) =>

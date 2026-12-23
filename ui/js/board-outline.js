@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { bus } from './core/bus.js';
 import { inlinePlainText } from './core/markdown.js';
 import { $, h, icon } from './core/util.js';
@@ -7,15 +8,15 @@ import { outlineLandmarks, revealPageEnd } from './canvas.js';
 
 export function initBoardOutline() {
   const root = $('#board-outline');
-  const list = h('ol', { class: 'outline-list', 'aria-label': 'Títulos do board' });
+  const list = h('ol', { class: 'outline-list', 'aria-label': t('Títulos do board') });
   const home = h('button', { class: 'outline-jump', type: 'button', onClick: () => jump(targets.get(firstId)?.reveal) },
-    h('span', { html: icon('back-to-top', 16) }), 'Ir ao início');
+    h('span', { html: icon('back-to-top', 16) }), t('Ir ao início'));
   const end = h('button', { class: 'outline-jump', type: 'button', onClick: () => jump(revealPageEnd) },
-    h('span', { html: icon('go-to-bottom', 16) }), 'Ir ao fim');
+    h('span', { html: icon('go-to-bottom', 16) }), t('Ir ao fim'));
   const flyout = h('div', { class: 'outline-flyout', id: 'board-outline-panel', hidden: true },
     h('div', { class: 'outline-panel' }, list, h('div', { class: 'outline-actions' }, home, end)));
   const trigger = h('button', {
-    class: 'outline-toggle', type: 'button', 'aria-label': 'Sumário',
+    class: 'outline-toggle', type: 'button', 'aria-label': t('Sumário'),
     'aria-controls': flyout.id, 'aria-expanded': 'false', html: icon('outline', 20),
     onClick: () => { pinned = !pinned; setOpen(pinned); },
   });
@@ -47,7 +48,7 @@ export function initBoardOutline() {
     const titles = landmarks.filter(({ type }) => type === 'title').map((card) => ({
       id: card.id,
       level: titleLevel(card),
-      label: inlinePlainText(card.body || '').trim().replace(/\s+/g, ' ') || 'Título sem texto',
+      label: inlinePlainText(card.body || '').trim().replace(/\s+/g, ' ') || t('Título sem texto'),
     }));
     firstId = (landmarks.find(({ type }) => type === 'banner') || titles[0])?.id;
     root.classList.toggle('hidden', !firstId);
