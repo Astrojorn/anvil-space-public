@@ -2,6 +2,7 @@ name: macOS universal preview (experimental)
 on:
   workflow_dispatch:
   push:
+    paths-ignore: ['tests/**', '**/*.md']
     branches: ['release/v*']
 
 permissions:

@@ -161,7 +161,7 @@ def check_tab_and_frame_colors(page):
     expect(row).not_to_have_attribute('data-tab-color', 'green')
     page.keyboard.press('Escape')
     expect(row).not_to_be_visible()
-    page.mouse.move(720, 340)
+    page.mouse.move(page.viewport_size['width'] - 12, page.viewport_size['height'] - 12)
     page.keyboard.press('f')
     page.mouse.click(720, 340)
     page.keyboard.press('Escape')

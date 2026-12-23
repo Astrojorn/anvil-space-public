@@ -25,7 +25,7 @@ def serve_ui(route):
 
 
 def hover_visible_tab(page, tab):
-    page.mouse.move(800, 290)
+    page.mouse.move(page.viewport_size['width'] - 12, page.viewport_size['height'] - 12)
     tab.evaluate("el => el.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'instant'})")
     expect(tab).to_be_in_viewport(ratio=0.9)
     tab.hover()

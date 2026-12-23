@@ -860,7 +860,7 @@ def check_tab_stacks(page):
     expect(stack_a).to_have_attribute('aria-selected', 'true')
     hover_visible_tab(page, stack_a)
     expect(hover).to_be_visible()
-    page.mouse.move(800, 290)
+    page.mouse.move(page.viewport_size['width'] - 12, page.viewport_size['height'] - 12)
     expect(hover).to_have_count(0)
     stack_a.press('ArrowDown')
     menu = page.get_by_role('menu')
@@ -3730,7 +3730,7 @@ def check_board_outline(page):
           ['pesquisa', 610, 320, 'h3', 'Abrir [[Pesquisa]]'],
           ['pendentes', 340, 320, 'h2', 'Pendentes'],
           ['projetos', 115, 90, 'h1', 'Projetos'],
-        ]) W.addCard({ id, type: 'title', x, y, body, props: {level} });
+        ]) W.addCard({ id, type: 'title', x, y, w: 360, h: 112, body, props: {level} });
         W.addCard({ id: 'arquivo-nota', type: 'note', x: 165, y: 1460, w: 370, h: 315, body: 'Conteúdo do arquivo' });
         W.addCard({ id: 'fim-esquerda', type: 'text', x: 165, y: 2400, w: 240, h: 72, body: 'Penúltimo' });
         W.addCard({ id: 'fim', type: 'note', x: 480, y: 2400, w: 240, h: 108, body: 'Último bloco' });

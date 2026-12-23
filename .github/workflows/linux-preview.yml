@@ -2,6 +2,7 @@ name: Linux Preview
 on:
   workflow_dispatch:
   push:
+    paths-ignore: ['tests/**', '**/*.md']
     branches: [codex/linux-preview, 'release/v*']
   pull_request:
     paths:
