@@ -16,15 +16,17 @@
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/windows.svg">
     <img src="docs/readme/windows-light.svg" width="232" alt="Baixar para Windows · .exe · x64">
   </picture></a>
-  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.3-1/Anvil-Space-0.7.3-Linux-Preview-x86_64.AppImage"><picture>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.4-1/Anvil-Space-0.7.4-Linux-Preview-x86_64.AppImage"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/appimage.svg">
     <img src="docs/readme/appimage-light.svg" width="232" alt="Baixar para Linux Preview · AppImage · x86-64">
   </picture></a>
-  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.3-1/Anvil-Space-0.7.3-Linux-Preview-amd64.deb"><picture>
+  <a href="https://github.com/Astrojorn/anvil-space-public/releases/download/linux-preview-0.7.4-1/Anvil-Space-0.7.4-Linux-Preview-amd64.deb"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/deb.svg">
     <img src="docs/readme/deb-light.svg" width="232" alt="Baixar para Linux Preview · DEB · amd64">
   </picture></a>
 </p>
+
+[macOS Universal · experimental](https://github.com/Astrojorn/anvil-space-public/releases/tag/macos-experimental-0.7.4-1) — Intel e Apple Silicon. Sem assinatura Developer ID ou notarização. O Gatekeeper pode bloquear a abertura. Teste com uma cópia do workspace.
 <p align="center">
   <a href="https://github.com/Astrojorn/anvil-space-public/releases"><img src="https://raw.githubusercontent.com/Astrojorn/anvil-space-public/readme-stats/badge.svg" width="244" alt="Versão estável e total de downloads para Windows e Linux"></a>
 </p>

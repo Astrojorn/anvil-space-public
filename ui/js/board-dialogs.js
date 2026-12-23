@@ -2,6 +2,7 @@ import { t } from './i18n.js';
 import { h, icon } from './core/util.js';
 import * as W from './core/workspace.js';
 import { modal } from './dialogs.js';
+import { iconPacks } from './icon-packs.js';
 import { createEmojiPicker, rememberEmoji } from './emoji-picker.js';
 
 const IMAGE_TYPES = 'image/png,image/jpeg,image/webp,image/gif';
@@ -89,7 +90,11 @@ export function editBoardIcon(tab, anchor) {
 }
 
 export function openIconPicker({ title, target, fallback, onSave, onClose }) {
-  const dialog = modal({ title, className: 'board-icon-editor', trapFocus: true, onClose });
+  const packs = iconPacks(file => save({ packFile: file }));
+  const dialog = modal({ title, className: 'board-icon-editor', trapFocus: true, onClose() {
+    packs.release();
+    onClose?.();
+  } });
   const picker = h('input', { type: 'file', hidden: true, accept: IMAGE_TYPES, 'aria-label': t('Arquivo de ícone') });
   const status = h('p', { class: 'small', role: 'status' });
   let saving = false;
@@ -100,7 +105,7 @@ export function openIconPicker({ title, target, fallback, onSave, onClose }) {
     status.textContent = t('Salvando…');
     status.className = 'small muted';
     try {
-      const file = choice.file ? await iconFile(choice.file) : null;
+      const file = choice.packFile || (choice.file ? await iconFile(choice.file) : null);
       if (!dialog.el.isConnected) return;
       await onSave({ emoji: choice.emoji, file });
       if (choice.emoji) rememberEmoji(choice.emoji);
@@ -121,12 +126,15 @@ export function openIconPicker({ title, target, fallback, onSave, onClose }) {
     h('div', { id: 'board-icon-emojis', role: 'tabpanel', 'aria-labelledby': 'board-icon-emoji-tab' }, emojiPicker.view),
     h('div', { id: 'board-icon-imagem', role: 'tabpanel', 'aria-labelledby': 'board-icon-image-tab', hidden: true },
       h('div', { class: 'board-image-picker' }, upload, h('span', { class: 'muted small' }, t('PNG, JPG, WebP ou GIF')), picker)),
+    packs.panel,
   ];
   const modes = [
     h('button', { id: 'board-icon-emoji-tab', role: 'tab', 'aria-controls': panels[0].id, onClick: () => selectMode(0) }, t('Emojis')),
     h('button', { id: 'board-icon-image-tab', role: 'tab', 'aria-controls': panels[1].id, onClick: () => selectMode(1) }, t('Imagem')),
+    h('button', { id: 'board-icon-pack-tab', role: 'tab', 'aria-controls': panels[2].id, onClick: () => selectMode(2) }, t('Pacotes de ícones')),
   ];
   function selectMode(index) {
+    if (index === 2) packs.open();
     modes.forEach((mode, i) => {
       mode.tabIndex = i === index ? 0 : -1;
       mode.setAttribute('aria-selected', String(i === index));
@@ -135,7 +143,9 @@ export function openIconPicker({ title, target, fallback, onSave, onClose }) {
   }
   const modeBar = h('div', { class: 'board-icon-modes', role: 'tablist', 'aria-label': t('Tipo de ícone'), onKeydown: (event) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - modes.indexOf(event.target);
+    const offset = event.key === 'ArrowLeft' ? -1 : 1;
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? modes.length - 1
+      : (modes.indexOf(event.target) + offset + modes.length) % modes.length;
     if (!modes[index]) return;
     event.preventDefault();
     selectMode(index);

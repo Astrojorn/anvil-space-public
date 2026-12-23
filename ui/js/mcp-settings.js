@@ -25,8 +25,15 @@ export function mcpSettings() {
       status.textContent = t('Configuração copiada.');
     } catch (error) { status.textContent = error.message || String(error); }
   } }, t(label));
-  const codex = copy('Copiar configuração Codex', ({ command, args }) => '[mcp_servers.anvil_space]\ncommand = ' + JSON.stringify(command) + '\nargs = ' + JSON.stringify(args) + '\n');
-  const others = copy('Copiar configuração Claude / Gemini', (config) => JSON.stringify({ mcpServers: { anvil_space: config } }, null, 2));
+  const codex = copy('Copiar configuração Codex', ({ command, cwd, args }) => [
+    '[mcp_servers.anvil_space]',
+    'command = ' + JSON.stringify(command),
+    'cwd = ' + JSON.stringify(cwd),
+    'args = ' + JSON.stringify(args),
+    '',
+  ].join('\n'));
+  const others = copy('Copiar configuração Claude / Gemini', ({ command, args }) =>
+    JSON.stringify({ mcpServers: { anvil_space: { command, args } } }, null, 2));
 
   function renderAccess() {
     access.value = mode ?? '';

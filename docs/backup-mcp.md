@@ -17,6 +17,28 @@ Open **Settings → Backup and restore** to add one or more folders. **Back up n
 
 ## MCP
 
+### Workspace name
+
+Call `read_workspace` with `{}` to obtain the display name and settings revision. With write access, call `rename_workspace` with `{"name":"Library","revision":"REV"}`. Use the workspace revision returned above. The folder and Space titles stay unchanged. Refresh the revision after concurrent edits.
+
+### Space icons and banners
+
+Read the page icon with `read_space` (also in summary mode). Use its revision in `edit_canvas` and replace the example IDs. The page icon belongs to the Space. A board shortcut's optional `icon` remains independent.
+
+```json
+{
+  "space": "books",
+  "revision": "REV",
+  "operations": [
+    {"op":"space_icon","icon":{"emoji":"📚"}},
+    {"op":"update","id":"banner_id","props":{"bannerIcon":true,"crop":"0,0.2,1,0.6","bannerPosition":"0.5,0.5"}}
+  ]
+}
+```
+
+Use `put_canvas_image` and pass its returned PNG reference as `{"op":"space_icon","icon":{"image":"media:…png"}}`. Use `"icon":null` to clear it. Omit the operation to keep the icon. Set `props.bannerIcon` to true, false or null to show, hide or inherit the local preference. Use `read_card` to inspect the stored attributes. For a new banner image use `{"op":"update","id":"banner_id","props":{"src":"media:…png","assetName":"cover.png"}}`. A different source resets omitted framing and filename fields. Crop uses normalized left, top, right and bottom edges. Position uses normalized x,y. Pixel rulers and hover hints belong to the editor.
+
+
 The app distributes `anvil-space-mcp.exe` alongside `Anvil Space.exe`. **Settings → MCP integration** copies the configuration for the open workspace. The server supports JSON-RPC over STDIO and MCP protocol revisions 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26, and 2024-11-05.
 
 Use `search` with `space` and `limit` to narrow its results. Canvas results may include the ID and type of a block so you can call `read_card` directly. Use `compact: true` with `read_space` for geometry, references, and colors without repeating every attribute. `create_space` accepts a card position in the parent and Markdown for an initial note.
@@ -29,7 +51,7 @@ In **Settings → MCP integration → MCP access for this workspace**, choose **
 
 ### Clients
 
-- **Codex**. Paste the copied configuration in `config.toml` or register it with `codex mcp add anvil_space -- <executável> --workspace <pasta>`. Point the command to the MCP executable and use an existing workspace. [Codex MCP documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+- **Codex**. **Copy Codex configuration** sets `cwd` to the directory containing the selected MCP executable or launcher. This keeps startup independent of the chat folder. Replace the existing `[mcp_servers.anvil_space]` section when updating. Paste the copied configuration in `config.toml` or register it with `codex mcp add anvil_space -- <executável> --workspace <pasta>`. Point the command to the MCP executable and use an existing workspace. [Codex MCP documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 - **Claude Desktop and Claude Code**. Add the copied entry to `mcpServers` in a local client or configure it as a STDIO server in the CLI. [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp)
 - **Gemini CLI**. Add the copied entry to `mcpServers` in `settings.json`. [Gemini CLI MCP documentation](https://geminicli.com/docs/tools/mcp-server/)
 - **ChatGPT on the web**. Subject to account and workspace policy, configure the official **Secure MCP Tunnel** with the STDIO profile. Use the MCP executable with `--workspace <pasta>` as the command. Add a custom MCP server in ChatGPT, choose **Tunnel**, and select the registered tunnel. The account owner configures credentials, authorizes the tunnel, and connects it to ChatGPT. [Secure MCP Tunnel documentation](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
@@ -153,6 +175,28 @@ Em **Configurações → Backup e restauração**, adicione uma ou mais pastas. 
 
 ## MCP
 
+### Nome do workspace
+
+Chame `read_workspace` com `{}` para consultar o nome e a revisão das configurações. Com acesso de escrita, use `rename_workspace` com `{"name":"Biblioteca","revision":"REV"}`. Substitua REV pela revisão do workspace. A pasta e os títulos dos Spaces permanecem iguais. Consulte a revisão novamente após edições simultâneas.
+
+### Ícones de Space e banners
+
+Consulte o ícone da página em `read_space`, inclusive com `summary:true`. Use a revisão retornada em `edit_canvas` e substitua os identificadores do exemplo. O campo `icon` do atalho de Space continua independente.
+
+```json
+{
+  "space": "books",
+  "revision": "REV",
+  "operations": [
+    {"op":"space_icon","icon":{"emoji":"📚"}},
+    {"op":"update","id":"banner_id","props":{"bannerIcon":true,"crop":"0,0.2,1,0.6","bannerPosition":"0.5,0.5"}}
+  ]
+}
+```
+
+Envie um PNG com `put_canvas_image` e use o valor de `src` em `{"op":"space_icon","icon":{"image":"media:…png"}}`. Use `"icon":null` para remover. Omita a operação para preservar. Em `props.bannerIcon`, use true para mostrar, false para ocultar e null para seguir a preferência local. Consulte os atributos com `read_card`. Para substituir a imagem, use `{"op":"update","id":"banner_id","props":{"src":"media:…png","assetName":"capa.png"}}`. Uma origem diferente limpa enquadramento e nome anteriores quando omitidos. O recorte usa as bordas esquerda, superior, direita e inferior de 0 a 1. A posição usa x,y de 0 a 1. Réguas e dicas ao passar o mouse são recursos do editor.
+
+
 O executável `anvil-space-mcp.exe` é distribuído ao lado de `Anvil Space.exe`. **Configurações → Integração MCP** copia a configuração para o workspace aberto. Há suporte a JSON-RPC sobre STDIO e às revisões MCP 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26 e 2024-11-05.
 
 Use `search` com `space` e `limit` para reduzir o retorno. Resultados de quadros podem incluir o ID e o tipo do bloco para chamar `read_card` diretamente. `read_space` aceita `compact: true` para listar geometria, referências e cores sem repetir todos os atributos. `create_space` aceita a posição do card no pai e o Markdown de uma nota inicial.
@@ -166,7 +210,7 @@ Em **Configurações → Integração MCP → Acesso MCP neste workspace**, esco
 
 ### Clientes
 
-- **Codex**. Cole a configuração copiada em `config.toml` ou registre com `codex mcp add anvil_space -- <executável> --workspace <pasta>`. O caminho deve apontar ao executável MCP, e o workspace precisa existir. [Documentação Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+- **Codex**. **Copiar configuração Codex** preenche `cwd` com a pasta do executável MCP ou do lançador selecionado. Assim, a inicialização independe da pasta da conversa. Ao atualizar, substitua a seção `[mcp_servers.anvil_space]` existente. Cole a configuração copiada em `config.toml` ou registre com `codex mcp add anvil_space -- <executável> --workspace <pasta>`. O caminho deve apontar ao executável MCP, e o workspace precisa existir. [Documentação Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 - **Claude Desktop e Claude Code**. Use a entrada copiada em `mcpServers` para o cliente local, ou configure como servidor STDIO no CLI. [Documentação Claude Code](https://code.claude.com/docs/en/mcp)
 - **Gemini CLI**. Adicione a entrada copiada em `mcpServers` no arquivo `settings.json`. [Documentação Gemini CLI](https://geminicli.com/docs/tools/mcp-server/)
 - **ChatGPT web**. Dentro das políticas da sua conta/workspace, configure o **Secure MCP Tunnel** oficial com o perfil STDIO e use como comando o executável MCP com `--workspace <pasta>`. No ChatGPT, adicione um servidor MCP personalizado com **Tunnel** e selecione o túnel registrado. As credenciais, a autorização do túnel e o vínculo ao ChatGPT precisam ser feitos na conta do titular. [Documentação Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)

@@ -128,7 +128,7 @@ const KINDS: &[Kind] = &[
         name: "banner",
         width: 720,
         height: 192,
-        props: "src crop cropBaseSize assetName imageHeight bannerPosition",
+        props: "src crop cropBaseSize assetName imageHeight bannerPosition bannerIcon",
     },
     Kind {
         name: "link",
@@ -173,7 +173,7 @@ const KINDS: &[Kind] = &[
         props: "",
     },
 ];
-const OPS: &str = "create {type, key?, markdown?, props?, data?, icon?, x?, y?, w?, h?, placement?, below?, copyHeight?}; update {id, markdown?, props?, data?, icon?, x?, y?, w?, h?, placement?}; topic {title, markdown?, key?, x?, y?, w?, h?}; records {id, upsert?, remove?}; format {source, sourceSpace?, targets, mode:'size'|'colors'|'both'}; arrange {ids, layout:'row'|'column'|'grid', x?, y?, gap?, columns?}; group/ungroup {ids}; lock {ids, locked}; move {ids, dx, dy}; remove {ids} (unlink only); sync {ids, title, key?}. A create key can be referenced as @key later in the batch. placement is 'snap' or 'insert'. below is a card ID or @key; copyHeight is optional.";
+const OPS: &str = "space_icon {icon:{emoji} or {image:PNG media ref} or null} sets the Space itself; create {type, key?, markdown?, props?, data?, icon?, x?, y?, w?, h?, placement?, below?, copyHeight?}; update {id, markdown?, props?, data?, icon?, x?, y?, w?, h?, placement?}; topic {title, markdown?, key?, x?, y?, w?, h?}; records {id, upsert?, remove?}; format {source, sourceSpace?, targets, mode:'size'|'colors'|'both'}; arrange {ids, layout:'row'|'column'|'grid', x?, y?, gap?, columns?}; group/ungroup {ids}; lock {ids, locked}; move {ids, dx, dy}; remove {ids} (unlink only); sync {ids, title, key?}. A create key can be referenced as @key later in the batch. placement is 'snap' or 'insert'. below is a card ID or @key; copyHeight is optional.";
 pub(super) fn shortcut_icon(attrs: &BTreeMap<String, String>) -> Value {
     if let Some(emoji) = attrs.get("iconEmoji").filter(|value| !value.is_empty()) {
         json!({"emoji":emoji})
@@ -204,7 +204,7 @@ pub(super) fn schema(args: &Value) -> Outcome<Value> {
     } else {
         Ok(
             json!({"types":KINDS.iter().map(|kind|kind.name).collect::<Vec<_>>(),"operations":OPS,
-            "references":"For Space aliases use board.props.target. In Markdown use [[Space/path]] to generate backlinks. Arrow props from/to reference card IDs or @keys. Images accept workspace media refs; upload via put_canvas_image."}),
+            "references":"For banners use props.bannerIcon true/false/null (inherit). Changing src clears omitted crop, bannerPosition and assetName. For Space aliases use board.props.target. In Markdown use [[Space/path]] to generate backlinks. Arrow props from/to reference card IDs or @keys. Images accept workspace media refs; upload via put_canvas_image."}),
         )
     }
 }
@@ -611,6 +611,13 @@ impl<'a> Edit<'a> {
         if card.get("type") != "board" {
             return Err("Use icon apenas em blocos de Space.".into());
         }
+        let (emoji, image) = self.icon_values(value)?;
+        card.set("iconEmoji", emoji);
+        card.set("iconImage", image);
+        Ok(())
+    }
+
+    fn icon_values(&self, value: &Value) -> Outcome<(String, String)> {
         let (emoji, image) = if value.is_null() {
             (String::new(), String::new())
         } else {
@@ -626,14 +633,27 @@ impl<'a> Edit<'a> {
                 return Err("Informe icon como {emoji}, {image} ou null.".into());
             }
         };
-        card.set("iconEmoji", emoji);
-        card.set("iconImage", image);
-        Ok(())
+        Ok((emoji, image))
     }
 
     fn modify(&mut self, card: &mut Card, op: &Value, fresh: bool) -> Outcome<()> {
         let old_url = card.get("url").to_owned();
-        self.props(card, &op["props"])?;
+        let props = &op["props"];
+        if card.get("type") == "banner" {
+            if let Some(value) = props.get("bannerIcon") {
+                if !value.is_null() && !value.is_boolean() && !matches!(value.as_str(), Some("true" | "false")) {
+                    return Err("bannerIcon deve ser true, false ou null.".into());
+                }
+            }
+            if props.get("src").is_some_and(|src| src != card.get("src")) {
+                for key in ["crop", "cropBaseSize", "bannerPosition", "assetName"] {
+                    if props.get(key).is_none() {
+                        card.set(key, String::new());
+                    }
+                }
+            }
+        }
+        self.props(card, props)?;
         if let Some(icon) = op.get("icon") {
             self.set_icon(card, icon)?;
         }
@@ -1276,7 +1296,17 @@ fn sync_name(value: &str) -> bool {
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
     })
 }
-fn meta_value(meta: &str, key: &str) -> Option<String> {
+pub(super) fn space_icon(meta: &str) -> Value {
+    if let Some(image) = meta_value(meta, "iconImage").filter(|v| !v.is_empty()) {
+        json!({"image":image})
+    } else if let Some(emoji) = meta_value(meta, "iconEmoji").filter(|v| !v.is_empty()) {
+        json!({"emoji":emoji})
+    } else {
+        Value::Null
+    }
+}
+
+pub(super) fn meta_value(meta: &str, key: &str) -> Option<String> {
     let raw = meta
         .lines()
         .find_map(|line| line.strip_prefix(key)?.strip_prefix(':'))?
@@ -1500,10 +1530,20 @@ pub(super) fn run(server: &Server, args: &Value) -> Outcome<Value> {
             })
             .collect(),
     };
+    let mut icon_update = None;
     let mut action_log = Vec::new();
     for (index, op) in operations.iter().enumerate() {
         let action = arg(op, "op")?;
         let result = match action {
+            "space_icon" => {
+                let value = op.get("icon").ok_or("Informe icon ou null para remover.")?;
+                let (emoji, image) = edit.icon_values(value)?;
+                if !image.is_empty() && !image.ends_with(".png") {
+                    return Err("O ícone do Space precisa de uma imagem PNG.".into());
+                }
+                icon_update = Some((emoji, image));
+                Ok(Vec::new())
+            }
             "create" => edit.create(op).map(|n| vec![n]),
             "update" => edit.update(op).map(|n| vec![n]),
             "topic" => edit.topic(op).map(|n| vec![n]),
@@ -1555,6 +1595,24 @@ pub(super) fn run(server: &Server, args: &Value) -> Outcome<Value> {
             updated.push_str(&card_source(&serialize_attrs(&card.attrs), &card.body));
         }
     }
+    // Apply metadata last so line numbers of the original cards stay valid.
+    let icon_changed = icon_update.is_some();
+    if let Some((emoji, image)) = icon_update {
+        let mut meta = String::new();
+        for line in layout.frontmatter.lines() {
+            if !line.split_once(':').is_some_and(|(key, _)| matches!(key.trim(), "iconEmoji" | "iconImage")) {
+                meta.push_str(line);
+                meta.push('\n');
+            }
+        }
+        for (key, value) in [("iconEmoji", emoji), ("iconImage", image)] {
+            if !value.is_empty() {
+                meta.push_str(&format!("{key}: {}\n", json!(value)));
+            }
+        }
+        updated.replace_range(4..4 + layout.frontmatter.len(), meta.trim_end_matches('\n'));
+    }
+    let persist = count > 0 || icon_changed;
     if updated.len() as u64 > MAX_TEXT {
         return Err("O Space ultrapassaria 1 MiB.".into());
     }
@@ -1569,7 +1627,7 @@ pub(super) fn run(server: &Server, args: &Value) -> Outcome<Value> {
             server.write_new(path, content)?;
             created.push(path);
         }
-        if count > 0 {
+        if persist {
             server
                 .workspace
                 .write_text(&file, &updated)
@@ -1591,7 +1649,7 @@ pub(super) fn run(server: &Server, args: &Value) -> Outcome<Value> {
         return Err(error);
     }
     Ok(
-        json!({"space":edit.space,"revision":if count>0 { revision(&updated) } else { revision(&before) },
+        json!({"space":edit.space,"revision":if persist { revision(&updated) } else { revision(&before) },
         "cardsChanged":count,"keys":edit.keys,"operations":action_log}),
     )
 }
@@ -1618,6 +1676,39 @@ mod tests {
             server,
             &json!({"space":"","revision":revision(&md),"operations":operations}),
         )
+    }
+
+    #[test]
+    fn page_icon_and_banner_use_native_fields_atomically() {
+        let (_root, server) = workspace();
+        let image = put_image(&server, &json!({"base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2sAAAAASUVORK5CYII="})).unwrap();
+        let result = batch(&server, json!([
+            {"op":"space_icon","icon":{"emoji":"🌙"}},
+            {"op":"create","type":"banner","key":"b","props":{"src":image["src"],"bannerIcon":false,"crop":"0,0,1,0.5"}}
+        ])).unwrap();
+        let id = &result["keys"]["b"];
+        let read = || server.call("read_space", &json!({"space":"","summary":true})).unwrap();
+        assert_eq!(read()["icon"]["emoji"], "🌙");
+        let before = server.read("board.md").unwrap();
+        assert_eq!(read_one(&server, "", id.as_str().unwrap()).unwrap().1.get("bannerIcon"), "false");
+        assert!(batch(&server, json!([
+            {"op":"space_icon","icon":null},{"op":"update","id":id,"props":{"bannerIcon":123}}
+        ])).is_err());
+        assert_eq!(before, server.read("board.md").unwrap());
+        assert!(batch(&server, json!([{"op":"space_icon"}])).is_err());
+        assert!(batch(&server, json!([{"op":"space_icon","icon":{"image":"missing.png"}}])).is_err());
+        batch(&server, json!([
+            {"op":"space_icon","icon":{"image":image["src"]}},
+            {"op":"update","id":id,"props":{"bannerIcon":null}}
+        ])).unwrap();
+        assert_eq!(read()["icon"]["image"], image["src"]);
+        let after = server.read("board.md").unwrap();
+        assert!(after.contains("custom: preserved") && after.contains("crop="));
+        assert!(!after.contains("bannerIcon") && !after.contains("iconEmoji"));
+        let cleared = batch(&server, json!([{"op":"space_icon","icon":null}])).unwrap();
+        assert_eq!(cleared["revision"], read()["revision"]);
+        assert_ne!(cleared["revision"], revision(&after));
+        assert!(read()["icon"].is_null());
     }
 
     #[test]

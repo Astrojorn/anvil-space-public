@@ -121,6 +121,7 @@ export function menu(anchor, items, { align = 'left', up = false, side, keyboard
       node.removeEventListener('pointerleave', leave);
     }
     (group || el).remove();
+    window.removeEventListener('resize', place);
     document.removeEventListener('pointerdown', away, true);
     document.removeEventListener('keydown', esc, true);
     parent?.onClose();
@@ -146,7 +147,14 @@ export function menu(anchor, items, { align = 'left', up = false, side, keyboard
         type: 'button', class: 'menu-swatch', role: 'menuitemradio',
         'aria-label': swatch.label, 'aria-checked': String(!!swatch.active), title: swatch.label,
         style: swatch.color ? '--swatch:' + swatch.color : undefined,
-        onClick: () => runItem(swatch),
+        onClick: () => {
+          if (!swatch.keepMenu) return runItem(swatch);
+          if (parent) {
+            anchor.focus({ preventScroll: true });
+            close();
+          }
+          swatch.run?.();
+        },
       }))));
       continue;
     }
@@ -238,6 +246,7 @@ export function menu(anchor, items, { align = 'left', up = false, side, keyboard
   }
   if (group) root().append(group);
   (group || parent?.group || root()).append(el);
+  window.addEventListener('resize', place);
   place();
   document.addEventListener('pointerdown', away, true);
   document.addEventListener('keydown', esc, true);

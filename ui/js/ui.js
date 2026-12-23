@@ -27,6 +27,7 @@ import { pageImage } from './export-png.js';
 import { exportPageCode, importPageCode } from './page-sharing.js';
 import { maxInputLength as codeInputLimit } from './page-codec.js';
 import { showBacklinks, showSearch } from './search-dialog.js';
+import { historyControls, setupWindowBar, windowBarSettings } from './window-bar.js';
 import { appearanceStyles } from './appearance.js';
 import { spellingSettings } from './spell/settings.js';
 import { mountSettingsNavigation } from './settings-navigation.js';
@@ -197,9 +198,11 @@ function buildTopbar() {
   refs.wsBtn.addEventListener('click', () => openWorkspaceMenu(refs.wsBtn));
 
   top.replaceChildren(
-    h('div', { class: 'top-left' }, refs.wsBtn, graph, h('span', { class: 'top-sep' }), refs.tabs, refs.tabAdd),
+    h('div', { class: 'top-left' }, historyControls(), h('span', { class: 'top-sep' }), refs.wsBtn, graph),
     h('div', { class: 'top-right' }, status, refs.undo, refs.redo, search, refs.backlinks, share, refs.gear),
   );
+  top.after(h('div', { id: 'tab-strip' }, refs.tabs, refs.tabAdd));
+  setupWindowBar(top);
   renderTopbar();
 }
 
@@ -210,6 +213,7 @@ function showCurrentCrumb() {
 function renderTopbar() {
   if (ws.syncedDraft) return;
   refs.backlinks.disabled = !ws.board || isSyncedPath(ws.path);
+  refs.wsBtn.title = ws.settings.name;
   refs.wsBtn.replaceChildren(h('span', { class: 'ws-name' }, ws.settings.name), h('span', { html: icon('down', 14), class: 'chev' }));
   refs.crumbs.replaceChildren();
   ws.titles.forEach((titleLabel, i) => {
@@ -229,7 +233,7 @@ function renderTopbar() {
         if (isContextKey(event)) { event.preventDefault(); event.stopPropagation(); open(crumb); }
       },
       onDblclick: last ? () => { closeMenu(); renameCurrentBoard(); } : null,
-    }, titleLabel);
+    }, ws.icons[i] ? boardIconGlyph({ path, icon: ws.icons[i] }) : null, h('span', { class: 'crumb-title' }, titleLabel));
     refs.crumbs.append(crumb);
   });
   showCurrentCrumb();
@@ -354,6 +358,9 @@ function openPageActions(anchor, path, { title, rename = false } = {}) {
   menu(anchor, [
     ...(title ? [{ header: title }] : []),
     favoriteAction(path, anchor),
+    { label: t('Alterar ícone da página…'), icon: 'image', run() {
+      editBoardIcon({ path, title: ws.titles[path.length], icon: ws.icons[path.length] }, anchor);
+    } },
     ...(rename ? [{ label: t('Renomear página…'), icon: 'edit', run: renameCurrentBoard }] : []),
   ], { keyboard: true });
 }
@@ -376,7 +383,8 @@ function tabColorActions(tab) {
     { swatches: themeColors.map(([value, label]) => ({
       label: t(label), color: value && 'var(--c-' + value + ')',
       active: (tab.color || '') === value,
-      run: () => W.setBoardTabColor(tab.path, value).then(focusCurrentTab),
+      keepMenu: !!tab.stack,
+      run: () => W.setBoardTabColor(tab.path, value).then(tab.stack ? undefined : focusCurrentTab),
     })) },
   ];
 }
@@ -680,13 +688,27 @@ function renderHistory() {
   refs.redo.disabled = !W.canRedo();
 }
 
+async function renameWorkspace() {
+  const name = await askText(t('Nome do workspace'), { initial: ws.settings.name, okLabel: t('Renomear') });
+  if (!name || name === ws.settings.name) return;
+  try { await W.saveSettings({ name }); }
+  catch (error) { toast(error.message || String(error), 'error'); }
+}
+
 async function openWorkspaceMenu(anchor) {
   const { recents } = await W.readRecents();
-  const others = recents.filter((r) => r !== ws.root);
+  const others = [...new Set(recents)].filter(path => path !== ws.root);
+  const displayPath = path => path.replace(/^\\\\\?\\UNC\\/i, '\\\\').replace(/^\\\\\?\\(?=[a-z]:\\)/i, '');
   menu(anchor, [
     { header: t('Workspace') },
-    { label: ws.settings.name, icon: 'check', active: true, run: () => {} },
-    ...others.map((r) => ({ label: r.split(/[\\/]/).filter(Boolean).pop() || r, hint: '', icon: 'folder', run: () => switchWorkspace(r).catch((error) => toast(error.message || String(error), 'error')) })),
+    { label: ws.settings.name, icon: 'check', active: true, className: 'workspace-current',
+      hint: h('span', { html: icon('edit', 16), 'aria-label': t('Renomear workspace…') }),
+      tooltip: ws.settings.name + '\n' + t('Renomear workspace…'), run: renameWorkspace },
+    ...others.map(path => {
+      const name = W.workspaceLabel(path), folder = displayPath(path);
+      return { label: name, hint: h('bdi', { dir: 'ltr' }, folder), tooltip: name + '\n' + folder, className: 'workspace-recent', icon: 'folder',
+        run: () => switchWorkspace(path).catch(error => toast(error.message || String(error), 'error')) };
+    }),
     { sep: true },
     { label: t('Objetos do workspace'), icon: 'note', run: () => showObjects(anchor) },
     { label: t('Lixeira'), icon: 'trash', run: () => showObjects(anchor, 'trash') },
@@ -696,9 +718,9 @@ async function openWorkspaceMenu(anchor) {
       { label: t('Novo workspace…'), icon: 'plus', run: createWorkspace },
       { label: t('Abrir pasta…'), icon: 'folder', run: () => pickWorkspace() },
     ] : []),
-    { label: t('Renomear workspace…'), icon: 'note', run: async () => { const n = await askText(t('Nome do workspace'), { initial: ws.settings.name, okLabel: t('Salvar') }); if (n) { await W.saveSettings({ name: n }); renderTopbar(); } } },
+    { label: t('Renomear workspace…'), icon: 'edit', run: renameWorkspace },
     ...(isTauri ? [{ label: t('Mostrar pasta no sistema'), icon: 'share', run: () => api.reveal(ws.root) }] : []),
-  ]);
+  ], { className: 'workspace-menu', keyboard: true });
 }
 
 function confirmMediaCleanup() {
@@ -1170,9 +1192,15 @@ function openSettings() {
     h('img', { src: './data/anvil-space.png', width: 64, height: 64, alt: '' }),
     h('strong', {}, 'Anvil Space'),
     version);
+  const workspaceLabel = h('span', { title: ws.settings.name }, ws.settings.name);
   content.append(
     h('section', {}, h('h3', {}, t('Workspace')), brand,
-      row(t('Nome'), null, h('span', { class: 'muted' }, ws.settings.name)),
+      row(t('Nome'), null, h('div', { class: 'workspace-rename' },
+        workspaceLabel,
+        h('button', { type: 'button', class: 'btn', onClick: async () => {
+          await renameWorkspace();
+          workspaceLabel.textContent = workspaceLabel.title = ws.settings.name;
+        } }, t('Renomear')))),
       row(t('Pasta'), t('Páginas, documentos, mídias, logs e Anvil Mods ficam nesta pasta.'), h('code', { class: 'path' }, ws.root)),
       isTauri ? row(t('Abrir no sistema'), null, h('button', { class: 'btn', onClick: () => api.reveal(ws.root) }, t('Mostrar pasta'))) : null,
       storage.panel),
@@ -1184,6 +1212,8 @@ function openSettings() {
       row(t('Roda do mouse dá zoom'), t('Desligado: a roda move o canvas e Ctrl+roda dá zoom.'), toggle('scrollZoom'))),
     h('section', {}, h('h3', {}, t('Aparência')),
       appearanceStyles(),
+      row(t('Mostrar ícone do Space no banner'), null, toggle('showBannerIcon')),
+      isTauri ? windowBarSettings(row) : null,
       row(t('Largura das abas'), null, select('tabWidth', TAB_WIDTHS.map((width) => [width, `${width} px`]), Number))),
     h('section', {}, h('h3', {}, t('Editor')),
       row(t('Mostrar fonte Markdown'), t('Exibe a sintaxe de formatação durante a edição.'),
@@ -1251,7 +1281,7 @@ export function initUI() {
       if (cardId && W.findCard(cardId)) { C.select([cardId]); C.centerOn(cardId); }
     },
     renameSpace: renameCurrentBoard,
-    workspaces: isTauri ? { open: switchWorkspace, pick: () => pickWorkspace(), create: createWorkspace } : null,
+    workspaces: isTauri ? { rename: renameWorkspace, open: switchWorkspace, pick: () => pickWorkspace(), create: createWorkspace } : null,
   });
   renderSave(ws.saveState);
   renderHistory();
@@ -1281,7 +1311,13 @@ export function initUI() {
   bus.on('board:opened', renderTopbar);
   bus.on('board:titled', renderTopbar);
   bus.on('tabs:changed', renderBoardTabs);
-  bus.on('settings:changed', () => { applyTheme(); renderTopbar(); });
+  bus.on('board:icon-changed', renderTopbar);
+  bus.on('settings:changed', () => {
+    applyTheme();
+    renderTopbar();
+    const name = document.querySelector('.workspace-rename span');
+    if (name) name.textContent = name.title = ws.settings.name;
+  });
   bus.on('view:changed', (v) => {
     const label = `${Math.round(v.zoom * 100)}%`;
     if (refs.zoomLabel.textContent !== label) refs.zoomLabel.textContent = label;
@@ -1305,6 +1341,7 @@ export function initUI() {
 function renderSyncedEditor(draft) {
   const topbar = $('#topbar');
   $('.top-left', topbar).inert = Boolean(draft);
+  $('#tab-strip').inert = Boolean(draft);
   for (const child of $('.top-right', topbar).children) {
     if (child !== refs.undo && child !== refs.redo && !child.classList.contains('save-slot')) child.inert = Boolean(draft);
   }

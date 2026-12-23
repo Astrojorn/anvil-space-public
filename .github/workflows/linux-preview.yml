@@ -2,7 +2,8 @@ name: Linux Preview
 on:
   workflow_dispatch:
   push:
-    branches: [codex/linux-preview]
+    paths-ignore: ['tests/**', '**/*.md']
+    branches: [codex/linux-preview, 'release/v*']
   pull_request:
     paths:
       - '.github/workflows/linux-preview.yml'
@@ -57,7 +58,7 @@ jobs:
           if [ -d target/release/bundle ]; then mv target/release/bundle "$RUNNER_TEMP/previous-bundle"; fi
           npx --yes @tauri-apps/cli@2.13.1 build --ci --bundles deb,appimage -- --locked
       - uses: actions/cache/save@v4
-        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' && github.event_name == 'push' }}
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/codex/linux-preview' }}
         with:
           path: |
             ~/.cargo/registry

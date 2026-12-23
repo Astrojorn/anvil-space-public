@@ -84,32 +84,68 @@ export function resizeForImageCrop(card, value, img, minSize) {
   card.h = Math.max(minSize.h, Math.round(h) + padding) + header;
 }
 
-export async function editImageCrop(asset, savedCrop, apply) {
-  let lease;
-  const dialog = modal({ title: t('Recortar imagem'), wide: true, className: 'crop-dialog',
+export async function editImageCrop(asset, savedCrop, apply, bannerCrop = null, replace = null) {
+  let lease, saving = false;
+  const dialog = modal({ title: bannerCrop ? t('Recortar banner') : t('Recortar imagem'), wide: true,
+    className: bannerCrop ? 'crop-dialog banner-crop' : 'crop-dialog', canClose: () => !saving,
     onClose() { lease?.release(); } });
   const status = h('p', { class: 'crop-status', role: 'status' }, t('Carregando imagem…'));
   const cancel = h('button', { class: 'btn', onClick: dialog.close }, t('Cancelar'));
-  dialog.body.append(status, h('div', { class: 'modal-actions' }, cancel));
+  const change = replace && h('button', { class: 'btn crop-change', disabled: true, onClick: () => load(replace()) },
+    t('Trocar imagem do banner'));
+  dialog.body.append(status, h('div', { class: 'modal-actions' }, ...(change ? [change] : []), cancel));
   cancel.focus();
 
-  const img = h('img', { alt: t('Imagem original'), draggable: 'false' });
-  try {
-    lease = await asset;
-    if (!dialog.el.isConnected) { lease.release(); return; }
-    img.src = lease.url;
-    await img.decode();
-    if (!img.naturalWidth || !img.naturalHeight) throw new Error();
-  } catch {
-    status.textContent = t('Não foi possível abrir a imagem.');
-    return;
+  async function load(source) {
+    if (change) change.disabled = true;
+    let next;
+    try {
+      next = await source;
+      if (!next) return;
+      const img = h('img', { alt: t('Imagem original'), draggable: 'false', src: next.url });
+      await img.decode();
+      if (!img.naturalWidth || !img.naturalHeight) throw new Error();
+      if (!dialog.el.isConnected) return;
+      lease?.release();
+      lease = next;
+      next = null;
+      status.textContent = '';
+      mountCrop(dialog, img, cancel, change, status, lease.store ? '' : savedCrop, bannerCrop, !!lease.store,
+        async value => {
+          if (saving) return;
+          saving = true;
+          dialog.body.inert = true;
+          try {
+            await apply(value, img, lease.store);
+            saving = false;
+            dialog.close();
+          } catch (error) {
+            status.textContent = error.message || String(error);
+          } finally {
+            saving = false;
+            dialog.body.inert = false;
+          }
+        });
+    } catch (error) {
+      status.textContent = error.message || String(error);
+    } finally {
+      next?.release();
+      if (change) change.disabled = false;
+    }
   }
-  if (!dialog.el.isConnected) return;
+  await load(asset);
+}
 
-  let edges = readImageCrop(savedCrop) || [...FULL_IMAGE];
+function mountCrop(dialog, img, cancel, change, status, savedCrop, bannerCrop, replacing, apply) {
+  const initial = bannerCrop ? bannerCrop(img, replacing) : readImageCrop(savedCrop) || [...FULL_IMAGE];
+  const original = bannerCrop ? bannerCrop(img, true) : FULL_IMAGE;
+  const ratio = (original[2] - original[0]) / (original[3] - original[1]);
+  let edges = [...initial];
+  let restored = false;
   let gesture;
   const minX = Math.max(1 / img.naturalWidth, .0001), minY = Math.max(1 / img.naturalHeight, .0001);
   const instructions = h('p', { id: 'crop-instructions', class: 'crop-status' },
+    bannerCrop ? t('Arraste o recorte para mover. Use os cantos para ajustar o tamanho.') :
     t('Arraste para selecionar a área que quer manter. Ajuste pelos cantos ou use as setas com um canto em foco.'));
   const shade = h('div', { class: 'crop-shade', 'aria-hidden': 'true' });
   const handles = CORNERS.map((corner, index) => h('button', {
@@ -125,12 +161,24 @@ export async function editImageCrop(asset, savedCrop, apply) {
   }));
   const stage = h('div', { class: 'crop-stage' }, img, h('div', { class: 'crop-mask' }, shade), ...handles);
   stage.style.setProperty('--crop-aspect', img.naturalWidth / img.naturalHeight);
-  const reset = h('button', { class: 'btn crop-reset', onClick: () => { edges = [...FULL_IMAGE]; render(); } }, t('Restaurar original'));
+  const rulerX = h('div', { class: 'crop-ruler horizontal', 'aria-hidden': 'true' }, h('span'));
+  const rulerY = h('div', { class: 'crop-ruler vertical', 'aria-hidden': 'true' }, h('span'));
+  const size = h('strong', { class: 'crop-dimensions', role: 'status' });
+  if (bannerCrop) stage.append(rulerX, rulerY);
+  const reset = h('button', { class: 'btn crop-reset', onClick: () => {
+    edges = [...original];
+    restored = true;
+    render();
+  } }, t('Restaurar original'));
   const save = h('button', { class: 'btn primary', onClick: () => {
-    const value = readImageCrop(edges.join(',')) ? edges.map((edge) => Number(edge.toFixed(6))).join(',') : '';
-    apply(readImageCrop(value) ? value : '', img);
-    dialog.close();
-  } }, t('Aplicar recorte'));
+    if (bannerCrop && !replacing && !restored && edges.every((edge, i) => edge === initial[i])) {
+      dialog.close();
+      return;
+    }
+    const value = readImageCrop(edges.join(',')) && !restored ? edges.map(edge => Number(edge.toFixed(8))).join(',') : '';
+    const defaultFrame = replacing && edges.every((edge, i) => edge === original[i]);
+    apply(!defaultFrame && readImageCrop(value) ? value : '');
+  } }, replacing ? t('Aplicar banner') : t('Aplicar recorte'));
 
   function render() {
     const [left, top, right, bottom] = edges;
@@ -142,11 +190,36 @@ export async function editImageCrop(asset, savedCrop, apply) {
       handle.style.left = `${(i % 2 ? right : left) * 100}%`;
       handle.style.top = `${(i >= 2 ? bottom : top) * 100}%`;
     }
-    reset.disabled = edges.every((edge, i) => edge === FULL_IMAGE[i]);
+    reset.disabled = edges.every((edge, i) => edge === original[i]) && !(bannerCrop && savedCrop && !restored);
+    if (bannerCrop) {
+      const pixels = cropPixels(img, edges);
+      const width = Math.max(1, Math.round(pixels.w)), height = Math.max(1, Math.round(pixels.h));
+      size.textContent = width + ' × ' + height + ' px';
+      rulerX.style.left = shade.style.left;
+      rulerX.style.width = shade.style.width;
+      rulerY.style.top = shade.style.top;
+      rulerY.style.height = shade.style.height;
+      rulerX.firstChild.textContent = width + ' px';
+      rulerY.firstChild.textContent = height + ' px';
+    }
   }
 
   function adjustCorner(index, x, y) {
     const right = index % 2 === 1, bottom = index >= 2;
+    restored = false;
+    if (bannerCrop) {
+      const ox = edges[right ? 0 : 2], oy = edges[bottom ? 1 : 3];
+      const dx = (x - ox) * (right ? 1 : -1), dy = (y - oy) * (bottom ? 1 : -1);
+      const previous = edges[3] - edges[1];
+      const desired = Math.abs(dx / ratio - previous) > Math.abs(dy - previous) ? dx / ratio : dy;
+      const limit = Math.min((right ? 1 - ox : ox) / ratio, bottom ? 1 - oy : oy);
+      const height = clamp(desired, Math.min(limit, Math.max(minX / ratio, minY)), limit);
+      edges[right ? 2 : 0] = ox + (right ? 1 : -1) * height * ratio;
+      edges[bottom ? 3 : 1] = oy + (bottom ? 1 : -1) * height;
+      edges = edges.map(edge => clamp(edge, 0, 1));
+      render();
+      return;
+    }
     edges[right ? 2 : 0] = right ? clamp(x, edges[0] + minX, 1) : clamp(x, 0, edges[2] - minX);
     edges[bottom ? 3 : 1] = bottom ? clamp(y, edges[1] + minY, 1) : clamp(y, 0, edges[3] - minY);
     render();
@@ -164,7 +237,12 @@ export async function editImageCrop(asset, savedCrop, apply) {
     handle?.focus();
     event.preventDefault();
     gesture = { pointer: event.pointerId, corner: handle ? Number(handle.dataset.corner) : null,
-      start: point(event), original: [...edges] };
+      start: point(event), original: [...edges], restored };
+    if (bannerCrop && !handle) {
+      const { x, y } = gesture.start;
+      gesture.pan = x >= edges[0] && x <= edges[2] && y >= edges[1] && y <= edges[3];
+      stage.classList.toggle('moving', gesture.pan);
+    }
     stage.setPointerCapture(event.pointerId);
   });
   function move(event) {
@@ -175,7 +253,21 @@ export async function editImageCrop(asset, savedCrop, apply) {
       return;
     }
     const { x: fromX, y: fromY } = gesture.start;
+    if (bannerCrop) {
+      const [left, top, right, bottom] = gesture.original;
+      if (gesture.pan) {
+        const dx = clamp(x - fromX, -left, 1 - right), dy = clamp(y - fromY, -top, 1 - bottom);
+        edges = [left + dx, top + dy, right + dx, bottom + dy];
+        if (dx || dy) restored = false;
+        render();
+      } else if (Math.abs(x - fromX) >= minX && Math.abs(y - fromY) >= minY) {
+        edges = [fromX, fromY, fromX, fromY];
+        adjustCorner(Number(x > fromX) + 2 * Number(y > fromY), x, y);
+      }
+      return;
+    }
     if (Math.abs(x - fromX) < minX || Math.abs(y - fromY) < minY) return;
+    restored = false;
     edges = [Math.min(x, fromX), Math.min(y, fromY), Math.max(x, fromX), Math.max(y, fromY)];
     render();
   }
@@ -183,18 +275,25 @@ export async function editImageCrop(asset, savedCrop, apply) {
   stage.addEventListener('pointerup', (event) => {
     if (gesture?.pointer !== event.pointerId) return;
     move(event);
+    stage.classList.remove('moving');
     gesture = null;
   });
   stage.addEventListener('lostpointercapture', (event) => {
     if (gesture?.pointer !== event.pointerId) return;
+    stage.classList.remove('moving');
+    restored = gesture.restored;
     edges = gesture.original;
     gesture = null;
     render();
   });
 
   dialog.el.setAttribute('aria-describedby', instructions.id);
-  dialog.body.replaceChildren(instructions, h('div', { class: 'crop-preview' }, stage),
-    h('div', { class: 'modal-actions crop-actions' }, reset, cancel, save));
+  const header = bannerCrop ? h('div', { class: 'crop-measures' },
+    h('span', {}, t('Imagem original'), ' · ', img.naturalWidth + ' × ' + img.naturalHeight + ' px'),
+    size) : instructions;
+  dialog.body.replaceChildren(header, h('div', { class: 'crop-preview' }, stage),
+    status, h('div', { class: 'modal-actions crop-actions' }, change, reset, cancel, save));
+  if (bannerCrop) header.after(instructions);
   render();
   handles[0].focus({ preventScroll: true });
 }

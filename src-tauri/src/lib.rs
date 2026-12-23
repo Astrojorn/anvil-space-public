@@ -243,6 +243,7 @@ fn mcp_configuration(state: State<AppState>) -> Result<serde_json::Value, String
         {
             return Ok(serde_json::json!({
                 "command": tela_core::backup::display_path(&image),
+                "cwd": tela_core::backup::display_path(image.parent().ok_or("Invalid AppImage path")?),
                 "args": ["--mcp", "--workspace", workspace]
             }));
         }
@@ -265,9 +266,12 @@ fn mcp_configuration(state: State<AppState>) -> Result<serde_json::Value, String
     if !executable.is_file() {
         return Err("O executável MCP não está ao lado do Anvil Space.".into());
     }
-    Ok(
-        serde_json::json!({"command":tela_core::backup::display_path(&executable),"args":["--workspace",workspace]}),
-    )
+    let cwd = executable.parent().ok_or("Pasta do servidor MCP inválida.")?;
+    Ok(serde_json::json!({
+        "command": tela_core::backup::display_path(&executable),
+        "cwd": tela_core::backup::display_path(cwd),
+        "args": ["--workspace", workspace],
+    }))
 }
 
 #[tauri::command]

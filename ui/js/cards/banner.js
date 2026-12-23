@@ -10,13 +10,30 @@ const STOP_HEIGHT = 5;
 const EDGE_WIDTH = 3;
 const CENTER = [.5, .5];
 
-function fit(target, { w, h, props }) {
+function geometryFor(target, { w, h, props }) {
   const area = cropPixels(target, readImageCrop(props.crop) || undefined);
   const scale = Math.max(w / area.w, h / area.h);
   const extra = [Math.max(0, area.w * scale - w), Math.max(0, area.h * scale - h)];
+  return { area, w, h, scale, extra };
+}
+
+function fit(target, card) {
+  const geometry = geometryFor(target, card);
+  const { scale } = geometry;
   target.style.width = `${target.naturalWidth * scale}px`;
   target.style.height = `${target.naturalHeight * scale}px`;
-  return { area, w, h, scale, extra };
+  return geometry;
+}
+
+// Match precisely the area that cover scaling and manual positioning reveal.
+export function visibleBannerCrop(img, card) {
+  const { area, scale, extra, w, h } = geometryFor(img, card);
+  const [x, y] = positionOf(card);
+  const left = area.x + extra[0] * x / scale;
+  const top = area.y + extra[1] * y / scale;
+  return [left / img.naturalWidth, top / img.naturalHeight,
+    (left + w / scale) / img.naturalWidth, (top + h / scale) / img.naturalHeight]
+    .map(value => clamp(value, 0, 1));
 }
 
 function placeImage(target, { area, scale, extra }, [x, y]) {
@@ -117,7 +134,8 @@ export const banner = {
       'aria-pressed': 'false', title: t('Reposicionar imagem do banner'), html: icon('reframe', 16), hidden: true,
     });
     el.append(imageWindow, status);
-    if (!ctx.bannerReadOnly) el.append(handle);
+    if (!ctx.bannerReadOnly) el.append(
+      h('span', { class: 'banner-edit-hint', 'aria-hidden': 'true' }, t('Duplo clique para editar')), handle);
 
     let lease, assetPath, geometry, sample, gesture;
     let paintFrame = 0;

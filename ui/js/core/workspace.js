@@ -25,6 +25,7 @@ export const DEFAULTS = {
   scrollZoom: false,
   showMarkdownSource: false,
   contrastTextSelection: true,
+  showBannerIcon: true,
   trashRetentionDays: 0,
 };
 
@@ -32,6 +33,7 @@ export const ws = {
   root: '',
   settings: { ...DEFAULTS },
   path: [],        // pastas a partir da raiz, ex.: ['tarefas']
+  icons: [],
   titles: [],      // títulos dos boards do breadcrumb (raiz … atual)
   tabs: [],        // boards abertos, na ordem da barra de abas
   board: null,
@@ -134,6 +136,8 @@ async function updateModsGuide() {
 
 export async function initWorkspace(rootPath) {
   const info = await api.wsOpen(rootPath);
+  visits.length = 0;
+  visitIndex = -1;
   ws.root = info.root;
   try { await recoverStorage(); }
   catch (error) {
@@ -150,6 +154,7 @@ export async function initWorkspace(rootPath) {
   } else {
     ws.settings = { ...DEFAULTS, ...parseWorkspace(await api.readText('workspace.md')) };
   }
+  cacheWorkspaceName();
   try { await updateModsGuide(); }
   catch (error) { log('warn', 'guia de Anvil Mods: ' + (error.message || error)); }
   log('info', `workspace aberto: ${ws.root}`);
@@ -179,10 +184,47 @@ async function seedWelcome() {
   await api.writeText('board.md', serializeBoard(b));
 }
 
-export async function saveSettings(patch) {
-  Object.assign(ws.settings, patch);
-  await api.writeText('workspace.md', serializeWorkspace(ws.settings));
+// Recent workspaces are paths. Remember the last name read from each
+// workspace.md so switching workspaces never needs to open another folder.
+function cacheWorkspaceName() {
+  try { localStorage.setItem('anvil.workspaceName:' + ws.root, ws.settings.name); }
+  catch { /* The name on disk remains authoritative. */ }
+}
+
+export function workspaceLabel(path) {
+  try {
+    const name = localStorage.getItem('anvil.workspaceName:' + path);
+    if (name) return name;
+  } catch { /* Storage can be unavailable. */ }
+  return path.split(/[\\/]/).filter(Boolean).at(-1) || path;
+}
+
+let settingsQueue = Promise.resolve();
+
+function applyWorkspaceName(name) {
+  if (typeof name !== 'string' || !name.trim() || name === ws.settings.name) return;
+  ws.settings.name = name;
+  cacheWorkspaceName();
   bus.emit('settings:changed', ws.settings);
+}
+
+export function saveSettings(patch) {
+  const save = settingsQueue.then(async () => {
+    const previous = await api.readText('workspace.md');
+    const { meta, body } = parseFrontmatter(previous);
+    const next = { ...ws.settings, ...meta, ...patch };
+    const content = body.replace(/^(\s*# )([^\n]*)/, (line, prefix, title) =>
+      title === meta.name ? prefix + next.name : line);
+    await api.writeText('workspace.md', stringifyFrontmatter({ tela: 1, kind: 'workspace', ...next }) + content, previous);
+    Object.assign(ws.settings, patch);
+    if (next.name !== ws.settings.name) applyWorkspaceName(next.name);
+    else {
+      if ('name' in patch) cacheWorkspaceName();
+      bus.emit('settings:changed', ws.settings);
+    }
+  });
+  settingsQueue = save.catch(() => {});
+  return save;
 }
 
 // ---------------------------------------------------------------- boards
@@ -227,8 +269,12 @@ async function saveBeforeBoardChange() {
 }
 
 export async function flushBeforeAppUpdate() {
+  return flushBeforeExit('Conclua a operação atual antes de atualizar.');
+}
+
+export async function flushBeforeExit(busyMessage = 'Conclua a operação atual antes de fechar.') {
   await flushNavigation();
-  if (ws.objectBusy || ws.syncedDraft) throw new Error(t('Conclua a operação atual antes de atualizar.'));
+  if (ws.objectBusy || ws.syncedDraft) throw new Error(t(busyMessage));
   assertStorageReady();
   await saveBeforeBoardChange();
   await flushTabSession();
@@ -487,17 +533,42 @@ export async function restoreBoardTabs() {
   await openBoard((active || ws.tabs[0])?.path || []);
 }
 
-function parentTitles(path) {
+function parentInfo(path) {
   return Promise.all(path.map(async (_, i) => {
     const fallback = i ? path[i - 1] : 'Meu canvas';
     try {
-      const t = parseFrontmatter(await api.readText(boardFile(path.slice(0, i)))).meta.title;
-      return t !== undefined && t !== '' ? String(t) : fallback;
-    } catch { return fallback; }
+      const { meta } = parseFrontmatter(await api.readText(boardFile(path.slice(0, i))));
+      return { title: meta.title !== undefined && meta.title !== '' ? String(meta.title) : fallback, icon: boardIcon(meta) };
+    } catch { return { title: fallback, icon: null }; }
   }));
 }
 
-async function loadBoard(path, { keepHistory = false, existingOnly = false, closing = null, reuseCurrentTab = false } = {}) {
+// Session navigation is independent from undo and tab recency.
+const visits = [];
+let visitIndex = -1;
+
+export function canNavigate(step) {
+  return !ws.syncedDraft && !!visits[visitIndex + step];
+}
+
+export function navigateVisit(step) {
+  return queueNavigation(async () => {
+    while (canNavigate(step)) {
+      const index = visitIndex + step;
+      const path = visits[index];
+      const stat = await api.stat(boardFile(path));
+      if (stat && !stat.is_dir && boardDir(path) !== boardDir()) {
+        return loadBoard(path, { existingOnly: true, reuseCurrentTab: true, visit: index });
+      }
+      // Discard deleted Spaces without recreating them.
+      visits.splice(index, 1);
+      if (index < visitIndex) visitIndex--;
+      bus.emit('visits:changed');
+    }
+  }).then(result => result && finishBoardLoad(result));
+}
+
+async function loadBoard(path, { visit = null, keepHistory = false, existingOnly = false, closing = null, reuseCurrentTab = false } = {}) {
   await saveBeforeBoardChange();
   const file = boardFile(path);
   async function readBoard() {
@@ -512,7 +583,7 @@ async function loadBoard(path, { keepHistory = false, existingOnly = false, clos
     await api.writeText(file, source);
     return { board, stat: await api.stat(file), source };
   }
-  const [{ board, stat, source }, parents] = await Promise.all([readBoard(), parentTitles(path)]);
+  const [{ board, stat, source }, parents] = await Promise.all([readBoard(), parentInfo(path)]);
   await saveBeforeBoardChange();
   const current = reuseCurrentTab && !closing && !ws.syncedDraft ? tabFor(ws.path) : null;
   const tab = tabFor(path);
@@ -520,7 +591,8 @@ async function loadBoard(path, { keepHistory = false, existingOnly = false, clos
   ws.board = board;
   ws.mtime = stat?.mtime || 0;
   ws.diskSource = source;
-  ws.titles = [...parents, board.title];
+  ws.titles = [...parents.map(parent => parent.title), board.title];
+  ws.icons = [...parents.map(parent => parent.icon), boardIcon(board.meta)];
   if (closing) removeTab(closing);
   const info = { title: board.title, icon: boardIcon(board.meta), lastOpened: ++tabVisit };
   if (tab) Object.assign(tab, info);
@@ -529,6 +601,12 @@ async function loadBoard(path, { keepHistory = false, existingOnly = false, clos
     removeTab(current);
     ws.tabs.splice(index, 0, { path, ...info });
   } else ws.tabs.push({ path, ...info });
+  if (visit !== null) visitIndex = visit;
+  else if (visitIndex < 0 || boardDir(visits[visitIndex]) !== boardDir(path)) {
+    visits.splice(visitIndex + 1, Infinity, [...path]);
+    if (visits.length > 100) visits.shift();
+    visitIndex = visits.length - 1;
+  }
   useBoardHistory(keepHistory);
   setSaveState('saved');
   bus.emit('board:opened', board);
@@ -642,6 +720,7 @@ export function setBoardIcon(path, { emoji, file }) {
 
     const tab = tabFor(path);
     const icon = boardIcon(next);
+    if (path.length <= ws.path.length && path.every((part, i) => ws.path[i] === part)) ws.icons[path.length] = icon;
     if (tab) {
       tab.icon = icon;
       bus.emit('tabs:changed');
@@ -748,7 +827,7 @@ export function setBoardTabColor(path, color) {
     if (!tab || !isThemeColor(color) || (tab.color || '') === color) return;
     if (color) tab.color = color;
     else delete tab.color;
-    return persistTabs();
+    return persistTabs(tab.stack ? { stack: tab.stack } : undefined);
   });
 }
 
@@ -784,6 +863,10 @@ export function closeBoardTab(path) {
 /** Relê o board do disco se outro programa o alterou (ex.: editado em outro editor .md). */
 export function checkExternalChange(force = false) {
   return queueNavigation(async () => {
+    await settingsQueue;
+    const pending = settingsQueue;
+    const config = await api.readText('workspace.md');
+    if (pending === settingsQueue) applyWorkspaceName(parseWorkspace(config).name);
     if (!ws.board || ws.syncedDraft || ws.dirty || pendingBoardTasks.size) return false;
     const st = await api.stat(boardFile());
     if (ws.dirty || pendingBoardTasks.size || !st || (!force && st.mtime <= ws.mtime)) return false;

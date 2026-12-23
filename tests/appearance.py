@@ -23,6 +23,18 @@ def check_appearance(page):
     appearance = open_settings()
     expect(appearance.get_by_role('button', name='Forja de Campo', exact=True)).to_have_attribute('aria-pressed', 'true')
 
+    aurora = appearance.get_by_role('button', name='Forja de Campo · Aurora', exact=True)
+    expect(aurora.locator('.style-preview')).to_be_visible()
+    aurora.click()
+    expect(html).to_have_attribute('data-style', 'field-forge-aurora')
+    expect(page.locator('#viewport')).to_have_css('background-color', 'rgb(19, 29, 25)')
+    expect(html).to_have_css('--sel-bg', '#cbb6e1')
+    expect(html).to_have_css('--c-teal', '#7fc4b1')
+    page.reload()
+    page.locator('#app.ready').wait_for()
+    appearance = open_settings()
+    expect(aurora).to_have_attribute('aria-pressed', 'true')
+
     gruvbox = appearance.get_by_role('button', name='Gruvbox Dark', exact=True)
     expect(gruvbox.locator('.style-preview')).to_be_visible()
     gruvbox.focus()

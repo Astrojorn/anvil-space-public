@@ -34,6 +34,33 @@ Importar tema|Import theme|Importar tema|Importer un thème|导入主题|Имп�
 Exportar tema|Export theme|Exportar tema|Exporter un thème|导出主题|Экспортировать тему
 Arquivo de tema JSON|JSON theme file|Archivo de tema JSON|Fichier de thème JSON|JSON 主题文件|Файл темы JSON
 Arquivo de tema JSON inválido.|Invalid JSON theme file.|Archivo de tema JSON no válido.|Fichier de thème JSON non valide.|无效的 JSON 主题文件。|Недопустимый файл темы JSON.
+Buscar atalho|Search shortcuts|Buscar atajo|Rechercher un raccourci|搜索快捷键|Поиск сочетаний клавиш
+Buscar por nome, tecla ou combinação…|Search by name, key or shortcut…|Buscar por nombre, tecla o combinación…|Rechercher par nom, touche ou combinaison…|按名称、按键或组合键搜索…|Поиск по названию, клавише или сочетанию…
+Detectar teclas|Detect keys|Detectar teclas|Détecter les touches|检测按键|Определить клавиши
+Pressione as teclas…|Press keys…|Pulsa las teclas…|Appuyez sur les touches…|请按键…|Нажмите клавиши…
+Nenhum atalho encontrado.|No shortcuts found.|No se encontraron atajos.|Aucun raccourci trouvé.|未找到快捷键。|Сочетания клавиш не найдены.
+Alterar ícone da página…|Change page icon…|Cambiar icono de la página…|Changer l’icône de la page…|更改页面图标…|Изменить значок страницы…
+Duplo clique para editar|Double-click to edit|Doble clic para editar|Double-cliquez pour modifier|双击编辑|Дважды щёлкните для редактирования
+Trocar imagem do banner|Change banner image|Cambiar imagen del banner|Changer l’image de la bannière|更换横幅图片|Заменить изображение баннера
+Aplicar banner|Apply banner|Aplicar banner|Appliquer la bannière|应用横幅|Применить баннер
+Alterar emoji ou ícone|Change emoji or icon|Cambiar emoji o icono|Changer l’emoji ou l’icône|更改表情或图标|Изменить эмодзи или значок
+Ocultar ícone neste banner|Hide icon on this banner|Ocultar icono en este banner|Masquer l’icône sur cette bannière|在此横幅上隐藏图标|Скрыть значок на этом баннере
+Mostrar ícone neste banner|Show icon on this banner|Mostrar icono en este banner|Afficher l’icône sur cette bannière|在此横幅上显示图标|Показать значок на этом баннере
+Imagem original|Original image|Imagen original|Image originale|原始图片|Исходное изображение
+Recortar banner|Crop banner|Recortar banner|Recadrer la bannière|裁剪横幅|Обрезать баннер
+Arraste o recorte para mover. Use os cantos para ajustar o tamanho.|Drag the crop to move it. Resize using the corners.|Arrastra el recorte para moverlo. Ajusta el tamaño desde las esquinas.|Faites glisser la sélection pour la déplacer. Ajustez les coins pour la redimensionner.|拖动裁剪区域以移动，拖动边角以调整大小。|Перемещайте область мышью. Потяните за угол, чтобы изменить размер.
+Mostrar ícone do Space no banner|Show Space icon on banner|Mostrar icono del Space en el banner|Afficher l’icône du Space sur la bannière|在横幅上显示空间图标|Показывать значок Space на баннере
+Pacotes de ícones|Icon packs|Paquetes de iconos|Packs d’icônes|图标包|Наборы значков
+Importar pasta|Import folder|Importar carpeta|Importer un dossier|导入文件夹|Импортировать папку
+Escolher arquivos|Choose files|Elegir archivos|Choisir des fichiers|选择文件|Выбрать файлы
+Buscar ícone…|Search icons…|Buscar icono…|Rechercher une icône…|搜索图标…|Поиск значка…
+ícones por pacote|icons per pack|iconos por paquete|icônes par pack|个图标每包|значков в наборе
+Nenhum ícone encontrado.|No icons found.|No se encontraron iconos.|Aucune icône trouvée.|未找到图标。|Значки не найдены.
+Escolha de 1 a 256 imagens.|Choose 1 to 256 images.|Elige de 1 a 256 imágenes.|Choisissez de 1 à 256 images.|请选择 1 到 256 张图片。|Выберите от 1 до 256 изображений.
+Ícones importados|Icons imported|Iconos importados|Icônes importées|已导入图标|Импортировано значков
+Remover o pacote deste dispositivo? Os ícones já aplicados serão mantidos.|Remove this pack from the device? Applied icons will be kept.|¿Eliminar el paquete del dispositivo? Se conservarán los iconos aplicados.|Supprimer ce pack de l’appareil ? Les icônes appliquées seront conservées.|从设备中删除此图标包？已使用的图标将保留。|Удалить набор с устройства? Применённые значки сохранятся.
+Inserir emoji|Insert emoji|Insertar emoji|Insérer un emoji|插入表情符号|Вставить эмодзи
+Nenhum emoji encontrado.|No emojis found.|No se encontraron emojis.|Aucun emoji trouvé.|未找到表情符号。|Эмодзи не найдены.
 Atalhos|Shortcuts|Atajos|Raccourcis|快捷键|Горячие клавиши
 Nome|Name|Nombre|Nom|名称|Название
 Pasta|Folder|Carpeta|Dossier|文件夹|Папка
@@ -177,6 +204,13 @@ Reduzir|Zoom out|Alejar|Réduire|缩小|Уменьшить
 Ampliar|Zoom in|Acercar|Agrandir|放大|Увеличить
 Ajustar à tela|Fit to screen|Ajustar a la pantalla|Adapter à l’écran|适应屏幕|Вписать в экран
 Ajustar à tela (Ctrl+1)|Fit to screen (Ctrl+1)|Ajustar a la pantalla (Ctrl+1)|Adapter à l’écran (Ctrl+1)|适应屏幕 (Ctrl+1)|Вписать в экран (Ctrl+1)
+Voltar|Back|Atrás|Retour|后退|Назад
+Avançar|Forward|Adelante|Suivant|前进|Вперёд
+Minimizar|Minimize|Minimizar|Réduire|最小化|Свернуть
+Maximizar|Maximize|Maximizar|Agrandir|最大化|Развернуть
+Ocultar barra de título do sistema|Hide system title bar|Ocultar la barra de título del sistema|Masquer la barre de titre du système|隐藏系统标题栏|Скрыть системный заголовок окна
+Arraste a área livre da barra superior para mover a janela.|Drag an empty area of the top bar to move the window.|Arrastra un área libre de la barra superior para mover la ventana.|Faites glisser une zone vide de la barre supérieure pour déplacer la fenêtre.|拖动顶部栏的空白区域来移动窗口。|Перетащите свободную область верхней панели, чтобы переместить окно.
+Ocultar botões de minimizar, maximizar e fechar|Hide minimize, maximize and close buttons|Ocultar los botones de minimizar, maximizar y cerrar|Masquer les boutons de réduction, d’agrandissement et de fermeture|隐藏最小化、最大化和关闭按钮|Скрывать кнопки сворачивания, разворачивания и закрытия
 Voltar a 100%|Reset to 100%|Volver al 100 %|Revenir à 100 %|恢复到 100%|Вернуть 100%
 Painel do grafo|Graph panel|Panel del grafo|Panneau du graphe|图谱面板|Панель графа
 Fixar painel do grafo|Pin graph panel|Fijar panel del grafo|Épingler le panneau du graphe|固定图谱面板|Закрепить панель графа
@@ -258,6 +292,17 @@ Cor da borda|Border color|Color del borde|Couleur de la bordure|边框颜色|Ц�
 Space|Space|Espacio|Espace|空间|Пространство
 Space (B)|Space (B)|Espacio (B)|Espace (B)|空间 (B)|Пространство (B)
 Novo Space|New Space|Nuevo espacio|Nouvel espace|新建空间|Новое пространство
+dois cliques para abrir|double-click to open|doble clic para abrir|double-cliquer pour ouvrir|双击打开|двойной щелчок для открытия
+{folder}/ · dois cliques para abrir|{folder}/ · double-click to open|{folder}/ · doble clic para abrir|{folder}/ · double-cliquer pour ouvrir|{folder}/ · 双击打开|{folder}/ · двойной щелчок для открытия
+Atalho para Space · dois cliques para abrir|Space shortcut · double-click to open|Acceso directo al espacio · doble clic para abrir|Raccourci vers un espace · double-cliquer pour ouvrir|空间快捷方式 · 双击打开|Ярлык пространства · двойной щелчок для открытия
+Novo registro|New record|Nuevo registro|Nouvel enregistrement|新建记录|Новая запись
+Sem opção|No option|Sin opción|Sans option|无选项|Без варианта
+Registros|Records|Registros|Enregistrements|记录|Записи
+Buscar registros…|Search records…|Buscar registros…|Rechercher des enregistrements…|搜索记录…|Поиск записей…
+Buscar registros|Search records|Buscar registros|Rechercher des enregistrements|搜索记录|Поиск записей
+{count} registro|{count} record|{count} registro|{count} enregistrement|{count} 条记录|Всего записей — {count}
+{count} registros|{count} records|{count} registros|{count} enregistrements|{count} 条记录|Всего записей — {count}
+{start}–{end} de {count} registros|{start}–{end} of {count} records|{start}–{end} de {count} registros|{start}–{end} sur {count} enregistrements|第 {start}–{end} 条，共 {count} 条记录|Записи {start}–{end} из {count}
 Space de referência|Space reference|Referencia a un espacio|Référence à un espace|空间引用|Ссылка на пространство
 Escolher Space de referência|Choose a Space to reference|Elegir un espacio de referencia|Choisir un espace de référence|选择要引用的空间|Выбрать пространство для ссылки
 Trocar Space de referência|Change referenced Space|Cambiar el espacio de referencia|Changer l’espace de référence|更换引用的空间|Изменить ссылку на пространство
@@ -300,6 +345,8 @@ Ver log de hoje|View today’s log|Ver registro de hoy|Afficher le journal du jo
 Log de hoje|Today’s log|Registro de hoy|Journal du jour|今日日志|Журнал за сегодня
 Código da página|Page code|Código de la página|Code de la page|页面代码|Код страницы
 Cole o código aqui…|Paste the code here…|Pega el código aquí…|Collez le code ici…|在此粘贴代码…|Вставьте код сюда…
+Space copiado como referência.|Space copied as a reference.|Espacio copiado como referencia.|Espace copié comme référence.|已将空间复制为引用。|Пространство скопировано как ссылка.
+Seleção copiada. Os Spaces serão colados como referências.|Selection copied. Spaces will be pasted as references.|Selección copiada. Los espacios se pegarán como referencias.|Sélection copiée. Les espaces seront collés comme références.|已复制所选内容。空间将作为引用粘贴。|Выделение скопировано. Пространства будут вставлены как ссылки.
 Copiado.|Copied.|Copiado.|Copié.|已复制。|Скопировано.
 Não foi possível copiar.|Could not copy.|No se pudo copiar.|Impossible de copier.|无法复制。|Не удалось скопировать.
 Buscar no workspace…|Search workspace…|Buscar en el espacio…|Rechercher dans l’espace…|搜索工作区…|Поиск в рабочем пространстве…

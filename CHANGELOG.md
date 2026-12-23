@@ -8,9 +8,21 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 ## Unreleased
 
+## 0.7.4 — 2026-12-23
+
+- Navigate back and forward between Spaces, customize window controls and find shortcuts by name or key combination.
+- Choose the softer Forja de Campo · Aurora theme. Tab stacks stay open when changing colors. A copied Space becomes a marked reference.
+- Type `::` to insert emoji. Import icon packs and show icons in breadcrumbs and banners. Double-click a banner to replace its image, crop with pixel guides or hide its icon.
+- Rename a workspace without moving it. MCP supports workspace names, Space icons and banner settings. Copied Codex configurations include the working directory.
+- The silver icon ships with the app and Windows installer. Setup supports English, Brazilian Portuguese, Spanish, French, Simplified Chinese and Russian.
+
 - English now covers the interface language setting, backup and MCP settings, canvas actions, cards, dialogs, database controls, and the static empty-canvas hint. Newly created board, database, synced group, and welcome defaults follow the selected language, and the malformed PNG export and audio recording translations were corrected.
 
 - Text selection stays visible in decorated notes and editors even when the WebView does not paint CSS custom highlights.
+
+- Experimental universal DMG for macOS and updated Linux Preview packages. The graph button remains accessible in small windows.
+
+## Earlier development notes
 
 - The README now offers Windows, Linux Preview AppImage and DEB downloads in both themes. The counter includes Linux packages.
 
@@ -495,9 +507,21 @@ As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lan
 
 ## Em desenvolvimento
 
+## 0.7.4 — 2026-12-23
+
+- Volte e avance entre Spaces, personalize os controles da janela e procure atalhos por nome ou combinação de teclas.
+- Experimente os tons suaves de Forja de Campo · Aurora. A pilha permanece aberta ao mudar cores. Um Space copiado vira uma referência marcada com ↗.
+- Digite `::` para inserir emojis. Importe pacotes de ícones e mostre os ícones na navegação e nos banners. Clique duas vezes no banner para trocar a imagem, recortar com réguas em pixels ou ocultar o ícone.
+- Renomeie o workspace sem mover a pasta. O MCP permite alterar nomes de workspace, ícones e banners. A configuração copiada para o Codex inclui o diretório de trabalho.
+- O app e o instalador do Windows usam o ícone Prata. O instalador oferece inglês, português brasileiro, espanhol, francês, chinês simplificado e russo.
+
 - O inglês agora cobre a opção de idioma da interface, as configurações de backup e MCP, ações do canvas, cards, diálogos, controles de base de dados e a dica estática do canvas vazio. Novos boards, bases de dados, grupos sincronizados e conteúdo de boas-vindas seguem o idioma selecionado, e as traduções corrompidas de exportação PNG e gravação de áudio foram corrigidas.
 
 - A seleção de texto permanece visível em notas e editores decorados mesmo quando a WebView não pinta destaques CSS personalizados.
+
+- DMG universal experimental para macOS e pacotes atualizados do Linux Preview. O botão do grafo permanece acessível em janelas estreitas.
+
+## Notas anteriores de desenvolvimento
 
 - O README traz botões para Windows, AppImage e DEB do Linux Preview nos dois temas. O contador inclui os pacotes Linux.
 

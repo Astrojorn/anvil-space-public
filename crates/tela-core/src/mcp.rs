@@ -670,9 +670,10 @@ impl Server {
     fn tools(&self) -> Vec<Value> {
         use Field::*;
         let mut list = vec![
+            tool("read_workspace", "Read the connected workspace display name and its settings revision only.", true, &[]),
             tool("count_spaces", "Count all Spaces in the workspace, including its root. Returns only the total.", true, &[]),
             tool("list_spaces", "List child Spaces. Empty parent is root. Set titles:false for IDs only.", true, &[("parent", Text, false), ("offset", Offset, false), ("limit", Offset, false), ("titles", Bool, false)]),
-            tool("read_space", "Read revision and paginated blocks. Use summary:true for revision and block count or compact:true for shorter cards.", true, &[("space", Text, true), ("offset", Offset, false), ("limit", Offset, false), ("compact", Bool, false), ("summary", Bool, false)]),
+            tool("read_space", "Read the Space icon, revision and paginated blocks. Use summary:true for revision and block count or compact:true for shorter cards.", true, &[("space", Text, true), ("offset", Offset, false), ("limit", Offset, false), ("compact", Bool, false), ("summary", Bool, false)]),
             tool("read_audio", "Read an audio block as MCP audio content plus its description and Space revision. Use update_card to write a description.", true, &[("space", Text, true), ("id", Text, true)]),
             tool("read_card", "Read the Markdown and full attributes of one block.", true, &[("space", Text, true), ("id", Text, true)]),
             tool("list_documents", "List shared Topics or legacy Markdown documents in a Space.", true, &[("space", Text, false), ("shared", Bool, false), ("offset", Offset, false), ("limit", Offset, false)]),
@@ -684,7 +685,8 @@ impl Server {
         ];
         if self.write {
             list.extend([
-                tool("edit_canvas", "Create and edit native blocks, links, topics, tables and databases in one atomic Space batch. Use canvas_schema for syntax. compact:true returns revision, changed count and keys only.", false, &[("space", Text, true), ("revision", Text, true), ("operations", Operations, true), ("compact", Bool, false)]),
+                tool("rename_workspace", "Rename the connected workspace without moving its folder. Use the revision from read_workspace.", false, &[("revision", Text, true), ("name", Text, true)]),
+                tool("edit_canvas", "Set the Space icon with space_icon. Create and edit native blocks, links, topics, tables and databases in one atomic Space batch. Use canvas_schema for syntax. compact:true returns revision, changed count and keys only.", false, &[("space", Text, true), ("revision", Text, true), ("operations", Operations, true), ("compact", Bool, false)]),
                 tool("put_canvas_image", "Add a PNG, JPEG, GIF, WebP, BMP or ICO (base64, max 1 MiB) to workspace media. Use the returned src in edit_canvas.", false, &[("base64", Text, true)]),
                 tool("create_space", "Create a child Space. Optionally supply a first note (markdown) and the link rectangle in the parent.", false, &[("parent", Text, true), ("slug", Text, true), ("title", Text, true), ("markdown", Text, false), ("x", Coord, false), ("y", Coord, false), ("w", Coord, false), ("h", Coord, false), ("below", Text, false), ("copyHeight", Bool, false)]),
                 tool("import_space", "Import a self-contained board Markdown with text blocks. Use restore_workspace for a full workspace archive.", false, &[("parent", Text, true), ("slug", Text, true), ("title", Text, true), ("markdown", Text, true)]),
@@ -716,6 +718,51 @@ impl Server {
 
     fn call(&self, name: &str, args: &Value) -> Outcome<Value> {
         match name {
+            "read_workspace" | "rename_workspace" => {
+                let rename = name == "rename_workspace";
+                let _lock = if rename { Some(self.mutation()?) } else { None };
+                let before = self.read("workspace.md")?;
+                let source = normalize(&before);
+                let (meta, body) = source.strip_prefix("---\n")
+                    .and_then(|s| s.split_once("\n---"))
+                    .filter(|(_, body)| body.is_empty() || body.starts_with('\n'))
+                    .ok_or("Cabeçalho do workspace inválido.")?;
+                let old = canvas::meta_value(meta, "name");
+                if !rename {
+                    return Ok(json!({"name":old,"revision":revision(&before)}));
+                }
+                required_revision(args, &before)?;
+                let new = arg(args, "name")?.trim();
+                if new.is_empty() || new.chars().any(char::is_control) {
+                    return Err("Nome de workspace inválido.".into());
+                }
+                let mut after = String::from("---\n");
+                for line in meta.lines() {
+                    if !line.starts_with("name:") {
+                        after.push_str(line);
+                        after.push('\n');
+                    }
+                }
+                after.push_str(&format!("name: {}\n---", json!(new)));
+                // Only update the generated heading, leaving hand-written content alone.
+                let mut replaced = false;
+                for line in body.split_inclusive('\n') {
+                    if !replaced && !line.trim().is_empty() {
+                        replaced = true;
+                        if line.trim_end().strip_prefix("# ") == old.as_deref() && old.is_some() {
+                            after.push_str(&format!("# {new}"));
+                            if line.ends_with('\n') { after.push('\n'); }
+                            continue;
+                        }
+                    }
+                    after.push_str(line);
+                }
+                if after.len() as u64 > MAX_TEXT {
+                    return Err("Configuração de workspace grande demais.".into());
+                }
+                self.workspace.write_text("workspace.md", &after).map_err(string)?;
+                Ok(json!({"name":new,"revision":revision(&after)}))
+            }
             "count_spaces" => Ok(json!({"spaces": count_spaces(&self.workspace)?})),
             "list_spaces" => {
                 let parent = space_path(args["parent"].as_str().unwrap_or(""))?;
@@ -776,7 +823,7 @@ impl Server {
                     return Err("Bloco indisponível.".into());
                 }
                 if args["summary"] == true {
-                    return Ok(json!({"space":space,"revision":rev,"cardCount":board.cards.len()}));
+                    return Ok(json!({"space":space,"revision":rev,"icon":canvas::space_icon(board.frontmatter),"cardCount":board.cards.len()}));
                 }
                 let compact = args["compact"] == true;
                 let mut page_args = args.clone();
@@ -800,7 +847,7 @@ impl Server {
                     json!({"order":index + offset,"id":attrs.get("id"),"type":attrs.get("type"),"rect":rect,"attributes":attrs,"preview":preview})
                 }).collect();
                 Ok(
-                    json!({"space":space,"title":title(board.frontmatter, &space),"revision":rev,"cards":cards,"nextOffset":next}),
+                    json!({"space":space,"title":title(board.frontmatter, &space),"icon":canvas::space_icon(board.frontmatter),"revision":rev,"cards":cards,"nextOffset":next}),
                 )
             }
             "search" => {
@@ -1687,6 +1734,25 @@ mod tests {
                 &tools,
             )
             .unwrap()
+    }
+
+    #[test]
+    fn workspace_rename_keeps_other_settings_and_checks_revision() {
+        let (root, server) = setup();
+        let file = root.path().join("workspace.md");
+        fs::write(&file, "---\ntela: 1\nkind: workspace\nname: Test\ncustom: true\n---\n\n# Test\n\nNotes\n").unwrap();
+        let current = server.call("read_workspace", &json!({})).unwrap();
+        assert_eq!(current["name"], "Test");
+        let args = json!({"revision":current["revision"],"name":"  Livros: 2026  "});
+        let result = server.call("rename_workspace", &args).unwrap();
+        assert_eq!(result["name"], "Livros: 2026");
+        assert_eq!(result, server.call("read_workspace", &json!({})).unwrap());
+        assert!(server.call("rename_workspace", &args).is_err());
+        let text = fs::read_to_string(&file).unwrap();
+        assert!(text.contains("custom: true\n") && text.ends_with("# Livros: 2026\n\nNotes\n"));
+        set_workspace_access_mode(&server.workspace, WorkspaceAccess::ReadOnly).unwrap();
+        assert!(server.call("rename_workspace", &json!({"name":"invalid","revision":result["revision"]})).is_err());
+        assert_eq!(text, fs::read_to_string(file).unwrap());
     }
 
     #[test]
