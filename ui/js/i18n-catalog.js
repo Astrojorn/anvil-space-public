@@ -115,6 +115,7 @@ Não foi possível medir o workspace.|Could not measure workspace storage.|No se
 Adicionar áudio|Add audio|Agregar audio|Ajouter un fichier audio|添加音频|Добавить аудио
 Escolher arquivo de áudio|Choose audio file|Elegir archivo de audio|Choisir un fichier audio|选择音频文件|Выбрать аудиофайл
 Gravar|Record|Grabar|Enregistrer|录制|Записать
+Não foi possível acessar o microfone.|Could not access the microphone.|No se pudo acceder al micrófono.|Impossible d’accéder au microphone.|无法访问麦克风。|Не удалось получить доступ к микрофону.
 Microfone|Microphone|Micrófono|Microphone|麦克风|Микрофон
 Microfone padrão|Default microphone|Micrófono predeterminado|Microphone par défaut|默认麦克风|Микрофон по умолчанию
 Identificar microfones|Identify microphones|Identificar micrófonos|Identifier les microphones|识别麦克风|Определить микрофоны
@@ -220,6 +221,7 @@ Versão indisponível|Version unavailable|Versión no disponible|Version indispo
 Versão {value}|Version {value}|Versión {value}|Version {value}|版本 {value}|Версия {value}
 Nenhum mod instalado.|No mods installed.|No hay mods instalados.|Aucun mod installé.|未安装模组。|Моды не установлены.
 Recarregar agora|Reload now|Recargar ahora|Recharger maintenant|立即重新加载|Перезагрузить сейчас
+Selecionar|Select|Seleccionar|Sélectionner|选择|Выбрать
 Selecionar tudo|Select all|Seleccionar todo|Tout sélectionner|全选|Выделить всё
 Apagar seleção|Delete selection|Eliminar selección|Supprimer la sélection|删除所选内容|Удалить выделенное
 Zoom 100%|Zoom 100%|Zoom 100 %|Zoom 100 %|缩放 100%|Масштаб 100%

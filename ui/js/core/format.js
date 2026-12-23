@@ -267,7 +267,8 @@ function boardFromFields(meta) {
   const { tela, kind, id, title, created, ...extra } = meta;
   return {
     id: id || uid('b'),
-    title: title !== undefined ? String(title) : t('Sem título'),
+    // Legacy files must have the same fallback in every interface language.
+    title: title !== undefined ? String(title) : 'Sem título',
     created: created || new Date().toISOString(),
     intro: '',
     meta: extra,
