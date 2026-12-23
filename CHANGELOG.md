@@ -20,6 +20,10 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 - Text selection stays visible in decorated notes and editors even when the WebView does not paint CSS custom highlights.
 
+- Experimental universal DMG for macOS and updated Linux Preview packages. The graph button remains accessible in small windows.
+
+## Earlier development notes
+
 - The README now offers Windows, Linux Preview AppImage and DEB downloads in both themes. The counter includes Linux packages.
 
 - [Linux Preview](docs/linux-preview.md) adds x86-64 AppImage and DEB packages with the MCP server.
@@ -514,6 +518,10 @@ As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lan
 - O inglês agora cobre a opção de idioma da interface, as configurações de backup e MCP, ações do canvas, cards, diálogos, controles de base de dados e a dica estática do canvas vazio. Novos boards, bases de dados, grupos sincronizados e conteúdo de boas-vindas seguem o idioma selecionado, e as traduções corrompidas de exportação PNG e gravação de áudio foram corrigidas.
 
 - A seleção de texto permanece visível em notas e editores decorados mesmo quando a WebView não pinta destaques CSS personalizados.
+
+- DMG universal experimental para macOS e pacotes atualizados do Linux Preview. O botão do grafo permanece acessível em janelas estreitas.
+
+## Notas anteriores de desenvolvimento
 
 - O README traz botões para Windows, AppImage e DEB do Linux Preview nos dois temas. O contador inclui os pacotes Linux.
 
