@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   universal:
-    if: github.repository == 'Astrojorn/anvil-space-public' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/v'))
-    runs-on: macos-15
+    if: github.repository == 'Astrojorn/anvil-space-public' && (github.ref == 'refs/heads/build/mac-intel-074' || startsWith(github.ref, 'refs/heads/release/v'))
+    runs-on: macos-15-intel
     timeout-minutes: 90
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
