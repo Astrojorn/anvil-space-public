@@ -493,7 +493,17 @@ pub(super) fn resolve(root: &Path, id: &str) -> Result<Option<(DictionaryBytes, 
     }
     Err("Pacote corrompido. Reinstale o idioma.".into())
 }
-fn gate(root: &Path) -> Result<File, String> {
+struct InstallLock(File);
+
+impl Drop for InstallLock {
+    fn drop(&mut self) {
+        // A concurrent fork can hold another descriptor until exec. Closing only
+        // our copy would leave the install lock held during that interval.
+        let _ = self.0.unlock();
+    }
+}
+
+fn gate(root: &Path) -> Result<InstallLock, String> {
     fs::create_dir_all(root).map_err(message)?;
     package_exists(root)?;
     let lock = root.join(".install.lock");
@@ -513,7 +523,7 @@ fn gate(root: &Path) -> Result<File, String> {
         .map_err(message)?;
     f.try_lock()
         .map_err(|_| "Outra instalação está em andamento.")?;
-    Ok(f)
+    Ok(InstallLock(f))
 }
 pub fn installed(root: &Path) -> Result<Vec<Installed>, String> {
     let mut result = installed_local(root)?;
@@ -871,6 +881,21 @@ mod tests {
         let asset=next_url(&tag,"https://release-assets.githubusercontent.com/github-production-release-asset/42/uuid?x=1").unwrap();
         assert!(next_url(&asset, first.as_str()).is_err());
     }
+    #[cfg(unix)]
+    #[test]
+    fn install_lock_releases_even_with_an_inherited_descriptor() {
+        let tmp = tempfile::tempdir().unwrap();
+        let guard = gate(tmp.path()).unwrap();
+        let inherited = guard.0.try_clone().unwrap();
+        assert!(gate(tmp.path()).is_err());
+        drop(guard);
+        let next = gate(tmp.path()).unwrap();
+        drop(inherited);
+        assert!(gate(tmp.path()).is_err());
+        drop(next);
+        assert!(gate(tmp.path()).is_ok());
+    }
+
     #[test]
     fn interruption_and_rollback() {
         let tmp = tempfile::tempdir().unwrap();
