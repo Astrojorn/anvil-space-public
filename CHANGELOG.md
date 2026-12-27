@@ -8,6 +8,9 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 ## Unreleased
 
+- Check spelling offline in Brazilian Portuguese, US English, Spanish, French and Russian. Enable languages and choose a primary dictionary in Settings.
+- Pin, organize and reuse blocks, styles and sizes from the template library or MCP. Search results show readable text and support keyboard navigation. Tall tab stacks stay below the tab bar.
+
 ## 0.7.4 — 2026-12-23
 
 - Navigate back and forward between Spaces, customize window controls and find shortcuts by name or key combination.
@@ -506,6 +509,9 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lançar uma versão, mova essas entradas para uma seção com o número e a data do lançamento.
 
 ## Em desenvolvimento
+
+- Confira a ortografia offline em português do Brasil, inglês dos EUA, espanhol, francês e russo. Ative os idiomas e escolha o dicionário principal nas configurações.
+- Fixe, organize e reutilize blocos, estilos e tamanhos pela biblioteca de modelos ou pelo MCP. A busca mostra texto legível e aceita navegação por teclado. Pilhas altas ficam abaixo da barra de abas.
 
 ## 0.7.4 — 2026-12-23
 

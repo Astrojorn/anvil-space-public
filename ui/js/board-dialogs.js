@@ -1,7 +1,7 @@
 import { t } from './i18n.js';
 import { h, icon } from './core/util.js';
 import * as W from './core/workspace.js';
-import { modal } from './dialogs.js';
+import { navigateResults, modal } from './dialogs.js';
 import { iconPacks } from './icon-packs.js';
 import { createEmojiPicker, rememberEmoji } from './emoji-picker.js';
 
@@ -51,9 +51,7 @@ export function openBoardPicker({ anchor, onOpen, onCreate, onSelect, title = t(
   }
 
   query.addEventListener('input', render);
-  query.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') results.querySelector('button')?.click();
-  });
+  navigateResults(query, results);
   query.focus();
   W.listBoards().then((list) => {
     boards = list;

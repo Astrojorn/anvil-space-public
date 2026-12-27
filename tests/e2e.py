@@ -26,9 +26,9 @@ from topic_styles import check_topic_styles
 from appearance import check_appearance
 from graph_presentation import check_dense_graph, check_graph_presentation, check_graph_transitions, check_point_graph
 from settings_navigation import check_settings_navigation
-from tab_context import check_stack_dividers, check_stacked_tab_context, check_tab_dragging, check_tab_and_frame_colors
+from tab_context import check_tall_stack, check_stack_dividers, check_stacked_tab_context, check_tab_dragging, check_tab_and_frame_colors
 from workspace_audio import check_workspace_audio
-from scratchpad import check_scratchpad
+from scratchpad import check_scratchpad, check_presets
 from framed_image import check_framed_image
 from spell_browser import check_spell_browser
 from plugin_trust import check_plugin_trust
@@ -101,16 +101,16 @@ def check_backlinks_and_search_filters(page):
     search = page.get_by_role('dialog', name='Buscar')
     search.get_by_role('searchbox').fill('termopiloto')
     search.get_by_label('Tipo', exact=True).select_option('document')
-    search.get_by_label('Onde buscar').select_option('page')
+    search.get_by_role('radio', name='Página atual', exact=True).click()
     search.get_by_role('status').get_by_text('1 resultado', exact=True).wait_for()
     check('filtros de tipo e página exibem apenas os documentos da página atual',
           search.locator('.result').count() == 1 and 'no guia' in search.locator('.result').inner_text())
-    search.get_by_label('Onde buscar').select_option('branch')
+    search.get_by_role('radio', name='Página e subpáginas', exact=True).click()
     search.get_by_role('status').get_by_text('2 resultados', exact=True).wait_for()
     check('o escopo de subpáginas inclui documentos descendentes',
           search.locator('.result').filter(has_text='na rotina').count() == 1)
     search.get_by_label('Tipo', exact=True).select_option('page')
-    search.get_by_label('Onde buscar').select_option('all')
+    search.get_by_role('radio', name='Todo o workspace', exact=True).click()
     search.locator('.result').filter(has_text='segunda linha').click()
     page.locator('[data-id="segunda-linha"].selected').wait_for(state='attached')
     check('resultados repetidos abrem o card da linha selecionada',
@@ -4452,6 +4452,7 @@ def run():
     for scenarios in (
         (check_stacked_tab_context,),
         (check_tab_dragging,),
+        (check_tall_stack,),
         (check_stack_dividers,),
         (check_tab_and_frame_colors,),
         (check_header_layout,),
@@ -4515,7 +4516,7 @@ if __name__ == '__main__':
         page.locator('#app.ready').wait_for()
         check_plugin_trust(page)
     run()
-    for scenario in (check_metadata, check_contact_blocks, check_save_revision, check_rename_revision, check_trash_management, check_trash_retention, check_point_graph, check_graph_presentation, check_dense_graph, check_graph_transitions, check_settings_navigation, check_framed_image, check_spell_browser, check_workspace_audio, check_individual_card_drag, check_scratchpad):
+    for scenario in (check_metadata, check_contact_blocks, check_save_revision, check_rename_revision, check_trash_management, check_trash_retention, check_point_graph, check_graph_presentation, check_dense_graph, check_graph_transitions, check_settings_navigation, check_framed_image, check_spell_browser, check_workspace_audio, check_individual_card_drag, check_scratchpad, check_presets):
         with open_page() as page:
             page.goto(APP_URL)
             page.locator('#app.ready').wait_for()

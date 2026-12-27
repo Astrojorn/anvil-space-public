@@ -8,7 +8,7 @@ import { createPageResolver, normalizePageName as normalized } from './core/page
 import { bus } from './core/bus.js';
 import * as W from './core/workspace.js';
 import * as O from './core/objects.js';
-import { modal } from './dialogs.js';
+import { navigateResults, modal } from './dialogs.js';
 
 const pathLabel = (path) => path.length ? `/${W.boardDir(path)}` : t('Raiz do workspace');
 const cardLabel = (card) => (card.type === 'audio' && card.props.audioTitle)
@@ -37,9 +37,7 @@ export function chooseFolder({ title, boards, onChoose, anchor }) {
     if (!filtered.length) list.append(h('p', { class: 'object-empty muted' }, t('Nenhuma página encontrada.')));
   };
   search.addEventListener('input', render);
-  search.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') list.querySelector('button')?.click();
-  });
+  navigateResults(search, list);
   dialog.body.append(search, list);
   search.focus();
   list.append(h('p', { class: 'object-empty muted', role: 'status' }, t('Carregando páginas…')));
@@ -420,6 +418,7 @@ export function openObjects({ anchor, onLocate, mode = 'active' }) {
     renderTrashSelection();
   }
 
+  navigateResults(search, list, { selector: 'button.object-result, .trash-row-check input' });
   search.addEventListener('input', () => { selectedTrash.clear(); page = 0; render(); });
   dialog.body.append(h('div', { class: 'object-manager-tools' },
     h('div', { class: 'object-view-tabs', role: 'tablist', 'aria-label': t('Estado dos objetos') }, toggles), search), filter, trashTools, list, pager, status);

@@ -22,6 +22,13 @@ verify_app() {
 }
 
 verify_app "$app"
+desktop="$app/Contents/MacOS/Anvil Space"
+for arch in arm64 x86_64; do
+  slice="$RUNNER_TEMP/anvil-offline-$arch"
+  lipo "$desktop" -thin "$arch" -output "$slice"
+  python3 scripts/check-offline.py "$slice"
+done
+python3 scripts/check-offline.py --run "$desktop"
 hdiutil verify "$dmg"
 mount=$(mktemp -d "$RUNNER_TEMP/anvil.XXXXXX")
 hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"

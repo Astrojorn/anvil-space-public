@@ -4,6 +4,40 @@ import { h, $, icon } from './core/util.js';
 
 const root = () => $('#overlay-root');
 
+// Move real focus so Enter, Space, Tab and assistive technology use the same button.
+export function navigateResults(input, list, { selector = 'button', grid = false } = {}) {
+  function navigate(event) {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const { key, target } = event;
+    const searching = target === input;
+    const vertical = key === 'ArrowDown' || key === 'ArrowUp';
+    const lateral = grid && !searching && (key === 'ArrowLeft' || key === 'ArrowRight');
+    if (!vertical && !lateral && !(searching && key === 'Enter')) return;
+
+    const items = [...list.querySelectorAll(selector)].filter(el => !el.disabled && !el.hidden);
+    if (!items.length) return;
+    const index = searching ? -1 : items.indexOf(target);
+    if (!searching && index < 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (key === 'Enter') {
+      // Never toggle trash selection from the search field.
+      if (!event.repeat && items[0].matches('button')) items[0].click();
+      return;
+    }
+    const forward = key === 'ArrowDown' || key === 'ArrowRight';
+    const columns = grid && vertical ? getComputedStyle(list).gridTemplateColumns.split(' ').length : 1;
+    const next = searching ? (forward ? 0 : items.length - 1) : index + (forward ? columns : -columns);
+    let destination = items[next];
+    if (next < 0) destination = input || items.at(-1);
+    else if (!destination) destination = grid ? items.at(-1) : items[0];
+    destination.focus({ preventScroll: true });
+    destination.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  input?.addEventListener('keydown', navigate);
+  list.addEventListener('keydown', navigate);
+}
+
 /** Abre um modal. Devolve { el, body, close }. `onClose` roda ao fechar. */
 export function modal({ title = '', wide = false, full = false, trapFocus = full, className = '', anchor, onClose, canClose = () => true } = {}) {
   const body = h('div', { class: 'modal-body' });
@@ -89,7 +123,7 @@ export function closeMenu() { openMenu?.(); openMenu = null; }
  * Menu popover ancorado em `anchor`.
  * items: { label, icon?, glyph?, hint?, className?, run, disabled?, sep?, header?, swatches?, panel?, context? }
  */
-export function menu(anchor, items, { align = 'left', up = false, side, keyboard = !!side, className = '', hoverRegion, point, preserveFocus = false, reorder, contextClassName = '', parent } = {}) {
+export function menu(anchor, items, { align = 'left', up = false, side, keyboard = !!side, className = '', hoverRegion, point, preserveFocus = false, reorder, contextClassName = '', minTop, parent } = {}) {
   if (!parent) closeMenu();
   const el = h('div', { class: `menu ${className}`, role: 'menu' });
   const group = !parent && items.some((item) => item.context) ? h('div') : null;
@@ -98,7 +132,7 @@ export function menu(anchor, items, { align = 'left', up = false, side, keyboard
     closeChild?.();
     stay();
     closeChild = menu(anchor, items, {
-      side: 'right', className: `menu-context ${contextClassName}`,
+      side: 'right', minTop, className: `menu-context ${contextClassName}`,
       parent: { group, onClose: () => { closeChild = null; } },
     });
   };
@@ -237,12 +271,14 @@ export function menu(anchor, items, { align = 'left', up = false, side, keyboard
   }
   function place() {
     const r = anchor.getBoundingClientRect();
+    const floor = minTop?.() ?? 8;
+    if (minTop) el.style.maxHeight = Math.max(0, window.innerHeight - floor - 8) + 'px';
     const w = el.offsetWidth, hh = el.offsetHeight;
     const left = point ? point.x : side === 'right' ? (r.right + w + 16 <= window.innerWidth ? r.right + 8 : r.left - w - 8)
       : align === 'right' ? r.right - w : r.left;
     const top = point ? point.y : side ? r.top : up ? r.top - hh - 8 : r.bottom + (hoverRegion ? 3 : 8);
     el.style.left = Math.max(8, Math.min(left, window.innerWidth - w - 8)) + 'px';
-    el.style.top = Math.max(8, Math.min(top, window.innerHeight - hh - 8)) + 'px';
+    el.style.top = Math.max(floor, Math.min(top, window.innerHeight - hh - 8)) + 'px';
   }
   if (group) root().append(group);
   (group || parent?.group || root()).append(el);

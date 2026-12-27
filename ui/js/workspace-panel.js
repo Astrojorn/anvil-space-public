@@ -158,6 +158,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
   const mcpStatus = h('span', { class: 'mcp-status', role: 'status', hidden: true });
   dock.append(handle, h('div', { class: 'activity-drawer' }, panel), mcpStatus);
   const mcpActions = {
+    list_models: 'Listar modelos', read_model: 'Ler modelo', manage_model: 'Gerenciar modelos',
     count_spaces: 'Contar Spaces', list_spaces: 'Listar Spaces', read_space: 'Ler Space', read_card: 'Ler bloco',
     list_documents: 'Listar documentos', read_document: 'Ler documento', search: 'Buscar',
     export_space: 'Exportar Space', create_space: 'Criar Space', import_space: 'Importar Space',
@@ -214,6 +215,9 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
               bus.emit('topic:changed', { id: topic[1] });
             }
           }
+        }
+        if (snapshot.events.some(event => event.tool === 'manage_model' && event.status === 'done' && !known.has(event.id))) {
+          bus.emit('models:changed', root);
         }
         events = snapshot.events;
         const mutation = events.filter((event) => event.write && event.status === 'done')

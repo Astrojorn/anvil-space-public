@@ -4,7 +4,7 @@ import { isImageType, mediaPath } from './core/media.js';
 import { normalizePageName } from './core/page-references.js';
 import { h, icon } from './core/util.js';
 import * as W from './core/workspace.js';
-import { modal } from './dialogs.js';
+import { navigateResults, modal } from './dialogs.js';
 import { createEmojiPicker } from './emoji-picker.js';
 
 const PAGE_SIZE = 20;
@@ -207,6 +207,7 @@ export function openImageGallery({ quoteIcon, framed, banner } = {}) {
       } }, label);
       controls.replaceChildren(step(-1, t('Anterior'), !page), h('span', {}, t('{page} de {total}', { page: page + 1, total })), step(1, t('Próxima'), page + 1 >= total));
     }
+    navigateResults(search, list, { grid: true });
     search.addEventListener('input', () => { page = 0; render(); });
     function loadLibrary() {
       if (libraryRequested) return;

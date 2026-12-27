@@ -16,6 +16,8 @@ node tests/format.test.mjs
 node --test tests/layout.test.mjs
 ```
 
+For optimized desktop integration tests, use `cargo test --locked --profile release-test -p tela --test offline --test spell_limits`. This isolates the test artifacts and uses a single panic strategy for the test harness and native libraries. The distribution profile still aborts on panic.
+
 Use `cargo check -p tela --locked` when changing the desktop shell. This command requires the [native dependencies of the Tauri](https://v2.tauri.app/start/prerequisites/) of the platform. The Rust core can be tested on its own.
 
 ## Canvas and graph performance
@@ -158,6 +160,14 @@ Update the field and run `cargo build --release -p tela` to refresh `Cargo.lock`
 
 ## Spelling and the catalog
 
+Windows, Linux and macOS use the same five archives under src-tauri/dictionaries. The desktop executable embeds the files and payload.json at compile time. Only active dictionaries are verified and loaded. The default is pt-BR. Existing local packs and removal records take precedence. Users can disable built-in languages. No network, signing key or writable installation directory is required.
+
+Run `python scripts/check-offline.py --run "<desktop executable>"` on each packaged desktop. The check compares the five embedded ZIPs with their source hashes and exercises the parser without opening a workspace. On Linux use `--launcher` with the extracted AppRun and pass the executable under usr/bin for byte verification. On macOS inspect both slices with lipo and run the universal binary on the host architecture. Verify the DMG against the original app before distribution.
+
+The parser child has five seconds of CPU time to load a dictionary. Windows limits committed process memory via a Job Object. Linux and macOS sample the virtual mappings before reading the dictionary and allow up to 256 MiB of additional address space. A stricter inherited limit still applies. On macOS, keep the libmalloc settings in the worker launcher and scripts/check-offline.py in sync. Only the child uses compact allocation to avoid large virtual reservations.
+
+When updating, check the upstream revision and hashes in sources.json, replace the matching archives and payload, update src-tauri/src/offline.rs and regenerate ui/dictionary-notices.txt from the LICENSE entries in filename order. Run cargo test --locked -p tela --test offline and verify all five languages in the packaged app on each target. Online updates are optional and separate.
+
 The test package lives in `crates/tela-core/tests/fixtures/spell/`. The catalog uses `versao: 1` and a `pacotes` array. Each package includes `id`, `nome`, `versao`, an HTTPS `url`, the final ZIP's `sha256`, `tamanho` in bytes, and `licenca`.
 
 1. Generate an Ed25519 key offline with `openssl genpkey -algorithm ED25519 -out chave.pem`. Keep the private key off the repository, hosting service, and build machine.
@@ -212,6 +222,8 @@ cargo test -p tela-core -p tela-format --locked
 node tests/format.test.mjs
 node --test tests/layout.test.mjs
 ```
+
+Para os testes de integração otimizados do desktop, execute `cargo test --locked --profile release-test -p tela --test offline --test spell_limits`. O perfil isola os artefatos de teste e usa a mesma estratégia de pânico nos testes e nas bibliotecas nativas. A distribuição continua encerrando o processo em caso de pânico.
 
 Use `cargo check -p tela --locked` ao alterar o shell desktop. Esse comando requer as [dependências nativas do Tauri](https://v2.tauri.app/start/prerequisites/) da plataforma. O núcleo Rust pode ser testado por conta própria.
 
@@ -354,6 +366,14 @@ A versão do desktop é o campo `version` em [`src-tauri/Cargo.toml`](../src-tau
 Ao preparar uma versão, altere esse campo, compile com `cargo build --release -p tela` para atualizar o `Cargo.lock` e registre a publicação no changelog. O alvo do Cargo gera `anvil-space.exe` no Windows. O nome da cópia de distribuição e do binário empacotado pelo Tauri é `Anvil Space.exe`.
 
 ## Ortografia e catálogo
+
+Windows, Linux e macOS usam os mesmos cinco arquivos de src-tauri/dictionaries. O executável incorpora os pacotes e o payload.json na compilação. Apenas os idiomas ativos passam pela verificação e pelo carregamento. O padrão é pt-BR. Pacotes locais e registros de remoção têm precedência. É possível desativar os idiomas incluídos. O uso offline dispensa rede, chave de assinatura e escrita na pasta de instalação.
+
+Execute `python scripts/check-offline.py --run "<executável do app>"` em cada pacote. O teste compara os cinco ZIPs incorporados com os hashes de origem e executa o corretor sem abrir um workspace. No Linux, use `--launcher` com o AppRun extraído e informe o executável de usr/bin para a verificação dos bytes. No macOS, inspecione as duas arquiteturas com lipo e execute o binário universal na arquitetura do computador. Compare o DMG com o app original antes da distribuição.
+
+O processo do corretor dispõe de cinco segundos de CPU para carregar cada dicionário. O Windows limita a memória comprometida pelo processo com um Job Object. Linux e macOS medem os mapeamentos virtuais antes de ler o dicionário e permitem até 256 MiB adicionais de espaço de endereçamento. Limites herdados mais restritos continuam valendo. No macOS, mantenha as opções da libmalloc iguais no código que inicia o corretor e em scripts/check-offline.py. Apenas o processo auxiliar usa alocação compacta para evitar grandes reservas de memória virtual.
+
+Ao atualizar, confira a revisão e os hashes de origem em sources.json, substitua os pacotes e o manifesto correspondentes, atualize src-tauri/src/offline.rs e gere ui/dictionary-notices.txt com os textos LICENSE em ordem de nome dos arquivos. Execute cargo test --locked -p tela --test offline e confira os cinco idiomas no aplicativo empacotado em cada sistema. As atualizações online são opcionais e independentes.
 
 O pacote de teste fica em `crates/tela-core/tests/fixtures/spell/`. O catálogo usa `versao: 1` e um array `pacotes`. Cada pacote contém `id`, `nome`, `versao`, `url` HTTPS, `sha256` do ZIP final, `tamanho` em bytes e `licenca`.
 

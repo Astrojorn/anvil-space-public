@@ -22,7 +22,7 @@ def check_scratchpad(page):
     panel = page.get_by_role('dialog', name='Modelos salvos')
     panel.get_by_role('button', name='Salvar seleção').click()
     expect(panel.get_by_role('button', name='Inserir 2 blocos')).to_be_visible()
-    panel.get_by_role('button', name='Renomear modelo').first.click()
+    panel.get_by_role('button', name='Inserir 2 blocos').locator('..').get_by_role('button', name='Renomear modelo').click()
     name = panel.get_by_role('textbox', name='Nome do modelo')
     name.fill(label)
     name.press('Enter')
@@ -37,7 +37,7 @@ def check_scratchpad(page):
     page.reload()
     page.locator('#app.ready').wait_for()
     tool.click()
-    item = panel.get_by_role('button', name='Inserir ' + label)
+    item = panel.get_by_role('button', name='Inserir ' + label).first
     item.click()
     expect(page.locator('#cards-layer .card[data-type=note]')).to_have_count(1)
     saved = page.evaluate("""async () => (await import('/js/core/workspace.js')).ws.board.cards""")
@@ -54,3 +54,51 @@ def check_scratchpad(page):
     item.locator('..').get_by_role('button', name='Mover modelo para a lixeira').click()
     expect(item).to_have_count(0)
     print('OK: modelo persistente, cor, medidas, conteúdo, conexões, clique, arraste e lixeira.')
+
+def check_presets(page):
+    page.wait_for_selector('#app.ready')
+    page.evaluate("""async () => {
+      const W = await import('/js/core/workspace.js'), C = await import('/js/canvas.js');
+      W.addCard({id:'source',type:'note',x:80,y:260,w:312,h:208,body:'Exemplo',props:{color:'pink',borderColor:'#234567',align:'right'}});
+      W.addCard({id:'target',type:'note',x:480,y:270,w:250,h:160,body:'Preservado',props:{color:'blue'}});
+      W.commit(); C.select(['source']);
+    }""")
+    tool = page.get_by_role('button', name='Salvar formato', exact=True)
+    tool.click()
+    panel = page.get_by_role('dialog', name='Modelos salvos')
+    panel.get_by_text('Salvar tamanho', exact=True).click()
+    expect(panel.locator('.model-size')).to_have_count(1)
+    panel.get_by_text('Salvar estilo', exact=True).click()
+    expect(panel.get_by_text('Estilo · Exemplo')).to_be_visible()
+    panel.get_by_text('Ver todos e gerenciar').click()
+    manager = page.get_by_role('dialog', name='Gerenciar modelos')
+    pins = manager.locator('.model-pins')
+    all_items = manager.get_by_role('region', name='Todos os modelos')
+    all_items.get_by_text('Estilo · Exemplo').drag_to(pins)
+    expect(pins.get_by_text('Estilo · Exemplo')).to_be_visible()
+    all_items.get_by_role('button', name='Fixar modelo',exact=True).first.click()
+    expect(pins.locator('.scratchpad-row')).to_have_count(2)
+    page.keyboard.press('Escape')
+    page.evaluate("async () => (await import('/js/canvas.js')).select(['target'])")
+    tool.click()
+    pinned = panel.locator('.model-pins')
+    pinned.get_by_role('button', name='Fixados').click()
+    expect(pinned.locator('.model-grid')).not_to_be_visible()
+    pinned.get_by_role('button', name='Fixados').click()
+    pinned.get_by_text('312 × 208 px').click()
+    def card():
+        return page.evaluate("async () => (await import('/js/core/workspace.js')).findCard('target')")
+    target = card()
+    assert (target['w'],target['h'],target['props']['color'])==(312,208,'blue'),target
+    expect(panel.get_by_role('region',name='Usados por último').locator('.scratchpad-row')).to_have_count(1)
+    pinned.get_by_text('Estilo · Exemplo').click()
+    expect(panel.get_by_role('region',name='Mais usados').locator('.scratchpad-row')).to_have_count(2)
+    target=card()
+    assert target['props']['color']=='pink' and target['props']['borderColor']=='#234567'
+    assert target['body']=='Preservado' and (target['w'],target['h'])==(312,208)
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    tool.click()
+    expect(pinned.locator('.scratchpad-row')).to_have_count(2)
+    page.keyboard.press('Escape')
+    print('OK tamanho, estilo, arraste, fixação, uso e persistência')

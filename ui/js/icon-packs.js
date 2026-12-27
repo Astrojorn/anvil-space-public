@@ -1,4 +1,4 @@
-import { modal } from './dialogs.js';
+import { navigateResults, modal } from './dialogs.js';
 import { uid } from './core/format.js';
 import { h } from './core/util.js';
 import { t } from './i18n.js';
@@ -109,6 +109,7 @@ export function iconPacks(choose) {
     finally { add.disabled = select.disabled = remove.disabled = false; }
   }
   files.onchange = folder.onchange = importFiles;
+  navigateResults(query, grid, { grid: true });
   query.oninput = render;
   pack.onchange = () => { query.value = ''; render(); };
   remove.onclick = () => {

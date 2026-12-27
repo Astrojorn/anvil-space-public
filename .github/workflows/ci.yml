@@ -25,6 +25,8 @@ jobs:
           python-version: '3.13'
       - name: Install JavaScript development dependencies
         run: npm ci --ignore-scripts
+      - name: Verify offline archives, source hashes and licenses
+        run: python scripts/check-offline.py
       - name: Check browser module syntax
         shell: bash
         run: git ls-files -z 'ui/js/*.js' | xargs -0 -n1 node --check

@@ -17,6 +17,28 @@ Open **Settings → Backup and restore** to add one or more folders. **Back up n
 
 ## MCP
 
+### Saved templates
+
+Use `list_models` with `category` set to `all`, `pinned`, `frequent` or `recent`. The last three return up to six templates each. Use `offset` and `limit` for pagination. `read_model {"id":"modelo_abcdefgh"}` returns geometry and style by default. Add `full:true` for content.
+
+Use `manage_model` with the current Space revision for saving and applying. Use comma-separated block IDs. Saving a size or style takes one source. Applying it accepts several targets. All actions on existing templates require their current `modelRevision`.
+
+```json
+{"action":"save","kind":"size","title":"Wide note","ids":"c_source","space":"","revision":"…"}
+{"action":"apply","id":"modelo_abcdefgh","modelRevision":"…","space":"","revision":"…","ids":"c_a,c_b"}
+{"action":"pin","id":"modelo_abcdefgh","modelRevision":"…","position":0}
+```
+
+Choose `style` for appearance or `blocks` for a selection with its groups and internal arrows. Applying blocks accepts `x` and `y` instead of target IDs. Use `rename` with `title`, `unpin`, or `trash` to manage saved templates. Pinning an existing item at a new position reorders it. The app and MCP share usage data in the workspace. If a committed application returns `usageRecorded:false`, avoid repeating the insertion.
+
+### Search, inspection and smaller responses
+
+- `search {"query":"desobediencia","compact":true,"context":true,"limit":10}` ignores accents and returns one excerpt per matching block. Use `block` with `tag`, `mention` or `rating` (e.g. `"query":"4"`), or filter by `type`. Follow `nextOffset` using `offset`. Check `skippedFiles` before assuming the answer is exhaustive. Boards are limited to 8 MiB and documents to 1 MiB. Global topic hits may have up to eight owners. The in-memory cache checks file size and modification time.
+- `find_objects {"space":"","type":"audio"}` lists a type. `read_region {"space":"","x":0,"y":0,"w":800,"h":600}` returns intersecting blocks and accepts `color` and `type`. `read_connections {"space":"","id":"c_start"}` returns direct relationships in this Space.
+- `read_space {"space":"","fields":"type,preview,groupId","previewChars":60,"track":true}` always includes IDs. Use `read_changes {"space":"","revision":"…"}` on the same connection. It compares canvas attributes, order and bodies, excluding external files. On `resyncRequired`, repeat the tracked read. Up to eight snapshots are retained. Use `edit_canvas` with `compact:true` for batches. Clients reading structured content can set `params._meta["anvil/structuredOnly"]` to true to omit duplicate JSON text.
+- `render_space {"space":"","maxEdge":800}` draws a schematic PNG with labels. Use the four region bounds to zoom. For actual pixels use `read_image {"space":"","id":"…","field":"src"}` on a media block. Maximum output edge is 1600 px. No OCR or desktop screenshot.
+- `create_card` and `edit_canvas` support `tag` (one #tag or @mention per line) and `rating` (0–5). For audio, call `put_canvas_audio {"file":"sample.wav","extension":"wav"}` from the exchange directory (24 MiB maximum), or replace file with `base64` (1 MiB decoded). Use the returned reference in an `edit_canvas` operation such as `{"op":"create","type":"audio","props":{"src":"media:…","audioTitle":"Interview"},"markdown":"Description"}`. Only request media when needed. The client receives the data.
+
 ### Workspace name
 
 Call `read_workspace` with `{}` to obtain the display name and settings revision. With write access, call `rename_workspace` with `{"name":"Library","revision":"REV"}`. Use the workspace revision returned above. The folder and Space titles stay unchanged. Refresh the revision after concurrent edits.
@@ -174,6 +196,28 @@ Em **Configurações → Backup e restauração**, adicione uma ou mais pastas. 
 - O desktop salva as edições antes da captura. Se arquivos duráveis mudarem durante a leitura ou se houver um diário de transação pendente, o backup falha e pode ser repetido.
 
 ## MCP
+
+### Modelos salvos
+
+Use `list_models` com `category` igual a `all`, `pinned`, `frequent` ou `recent`. As três últimas categorias retornam até seis modelos cada. Use `offset` e `limit` para paginar. `read_model {"id":"modelo_abcdefgh"}` retorna medidas e estilo. Inclua `full:true` para ler o conteúdo.
+
+Use `manage_model` com a revisão atual do Space ao salvar ou aplicar. Separe os IDs por vírgula. Salve tamanho ou estilo de um bloco e aplique em vários. Informe a `modelRevision` atual nas ações sobre modelos existentes.
+
+```json
+{"action":"save","kind":"size","title":"Nota larga","ids":"c_origem","space":"","revision":"…"}
+{"action":"apply","id":"modelo_abcdefgh","modelRevision":"…","space":"","revision":"…","ids":"c_a,c_b"}
+{"action":"pin","id":"modelo_abcdefgh","modelRevision":"…","position":0}
+```
+
+Escolha `style` para a aparência e `blocks` para uma seleção com seus grupos e setas internas. Para inserir blocos, use `x` e `y` no lugar dos IDs de destino. Use `rename` com `title`, `unpin` ou `trash` para renomear, desafixar ou enviar à lixeira. Fixar novamente em outra posição altera a ordem. O app e o MCP compartilham os dados de uso no workspace. Se a aplicação retornar `usageRecorded:false`, o conteúdo já foi gravado. Evite repetir a inserção.
+
+### Busca, inspeção e respostas menores
+
+- `search {"query":"desobediencia","compact":true,"context":true,"limit":10}` ignora acentos e traz um trecho por bloco encontrado. Use `block` com `tag`, `mention` ou `rating` (por exemplo, `"query":"4"`), ou filtre por `type`. Passe `nextOffset` como `offset` na próxima página. Verifique `skippedFiles` antes de considerar a busca completa. O limite é 8 MiB por canvas e 1 MiB por documento. Tópicos na busca global podem indicar até oito origens. O cache em memória verifica tamanho e data de modificação.
+- `find_objects {"space":"","type":"audio"}` lista por tipo. `read_region {"space":"","x":0,"y":0,"w":800,"h":600}` localiza blocos que intersectam a área e aceita `color` e `type`. `read_connections {"space":"","id":"c_start"}` mostra relações diretas no Space.
+- `read_space {"space":"","fields":"type,preview,groupId","previewChars":60,"track":true}` inclui sempre o ID. Use `read_changes {"space":"","revision":"…"}` na mesma conexão. Compara atributos, ordem e conteúdo dos blocos, sem arquivos externos. Ao receber `resyncRequired`, repita a leitura com `track`. São mantidas até oito revisões. Use `edit_canvas` com `compact:true` para lotes. Clientes que leem dados estruturados podem definir `params._meta["anvil/structuredOnly"]` como true para omitir o texto JSON duplicado.
+- `render_space {"space":"","maxEdge":800}` desenha um mapa esquemático PNG com rótulos. Para ampliar, informe os quatro limites de região. Para ver os pixels use `read_image {"space":"","id":"…","field":"src"}` em um bloco de mídia. O lado máximo de saída é 1600 px. Não há OCR nem captura da janela.
+- `create_card` e `edit_canvas` aceitam `tag` (uma #tag ou @menção por linha) e `rating` (0–5). Use `put_canvas_audio {"file":"sample.wav","extension":"wav"}` com a pasta de troca (até 24 MiB) ou troque file por `base64` (até 1 MiB decodificado). Use a referência retornada em uma operação de `edit_canvas` como `{"op":"create","type":"audio","props":{"src":"media:…","audioTitle":"Entrevista"},"markdown":"Descrição"}`. Solicite mídia apenas quando necessário. O cliente recebe os dados.
 
 ### Nome do workspace
 
