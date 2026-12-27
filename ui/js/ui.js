@@ -313,7 +313,10 @@ function tabDropMode(event, members) {
   return position >= .5 ? 'after' : 'before';
 }
 
-const tabMenuOptions = { keyboard: true, className: 'tab-stack-menu' };
+const tabMenuOptions = {
+  keyboard: true, className: 'tab-stack-menu',
+  minTop: () => Math.ceil($('#tab-strip').getBoundingClientRect().bottom) + 2,
+};
 
 function focusCurrentTab() {
   refs.tabs.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });

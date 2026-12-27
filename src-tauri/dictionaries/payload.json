@@ -1,0 +1,55 @@
+{
+  "versao": 1,
+  "pacotes": [
+    {
+      "id": "pt-BR",
+      "nome": "Português (Brasil)",
+      "versao": "2",
+      "origem": "79195b017e6d70151337856c59e7d13d311d6630",
+      "url": "https://github.com/Astrojorn/anvil-space-dictionaries/releases/download/d2/pt-BR-2.zip",
+      "tamanho": 5544400,
+      "sha256": "39826d87d16162f6dcd18e9a0f2a4fcae6684b193f4757f8a64f944ee96e269c",
+      "licenca": "LGPL-3.0 / MPL-1.1"
+    },
+    {
+      "id": "en-US",
+      "nome": "English (US)",
+      "versao": "2",
+      "origem": "79195b017e6d70151337856c59e7d13d311d6630",
+      "url": "https://github.com/Astrojorn/anvil-space-dictionaries/releases/download/d2/en-US-2.zip",
+      "tamanho": 571225,
+      "sha256": "60a53442f630b12d22920eef693b356415f032940fdb5ac3d80621eaad596a3d",
+      "licenca": "SCOWL composite notices"
+    },
+    {
+      "id": "es-ES",
+      "nome": "Español",
+      "versao": "2",
+      "origem": "79195b017e6d70151337856c59e7d13d311d6630",
+      "url": "https://github.com/Astrojorn/anvil-space-dictionaries/releases/download/d2/es-ES-2.zip",
+      "tamanho": 932120,
+      "sha256": "5137dd9c4629edbd347c14ba0f53dc06c2cddfa5561cc9fd19bafa7f9b8180c1",
+      "licenca": "LGPL-3.0-or-later"
+    },
+    {
+      "id": "fr-FR",
+      "nome": "Français",
+      "versao": "2",
+      "origem": "79195b017e6d70151337856c59e7d13d311d6630",
+      "url": "https://github.com/Astrojorn/anvil-space-dictionaries/releases/download/d2/fr-FR-2.zip",
+      "tamanho": 1456372,
+      "sha256": "f371e5ec7e3ab8573d601fbaebaca66e24f5018c3b2d5e5af38dc5f49bd7289f",
+      "licenca": "MPL-2.0"
+    },
+    {
+      "id": "ru-RU",
+      "nome": "Русский",
+      "versao": "2",
+      "origem": "79195b017e6d70151337856c59e7d13d311d6630",
+      "url": "https://github.com/Astrojorn/anvil-space-dictionaries/releases/download/d2/ru-RU-2.zip",
+      "tamanho": 3546862,
+      "sha256": "f4d92019bea8adaa02e0d99b0f4d53065f3909b9beffc8e84d5cb3799ba91dd2",
+      "licenca": "Lebedev permissive license"
+    }
+  ]
+}

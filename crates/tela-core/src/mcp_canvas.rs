@@ -10,6 +10,9 @@ struct Kind {
 }
 
 const KINDS: &[Kind] = &[
+    Kind { name: "rating", width: 234, height: 56, props: "" },
+    Kind { name: "tag", width: 266, height: 56, props: "" },
+    Kind { name: "audio", width: 360, height: 176, props: "src assetName audioTitle" },
     Kind {
         name: "note",
         width: 288,
@@ -197,6 +200,9 @@ pub(super) fn schema(args: &Value) -> Outcome<Value> {
             "size":[kind.width,kind.height],"icon":if name == "board" { "{emoji} or {image:media reference}; null clears" } else { "" },"data":match name {
                 "database" => "object with name, properties [{id,name,type,options?}], records [{id,name,values,topicId?}], view? and views?",
                 "database-query" => "object with name, source (database ID or @key), property (field ID), view? and views?; supply source or property",
+                "rating" => "markdown: integer string 0 to 5",
+                "tag" => "markdown: one #tag or @mention per line",
+                "audio" => "props.src from put_canvas_audio; optional audioTitle and assetName; markdown description",
                 "table" => "object with columns [{color?,align?}] and rows [{color?,cells:[strings]}]",
                 _ => "",
             }}),
@@ -397,6 +403,7 @@ impl<'a> Edit<'a> {
                     let checked = positioned(BTreeMap::new(), &args)?;
                     rendered = checked.get(key).cloned().unwrap_or_default();
                 }
+                "src" if def.name == "audio" => {},
                 "src" | "alarmImage" | "quoteImage" => self.media(&rendered)?,
                 "from" | "to" => rendered = self.cards[self.lookup(&rendered)?].get("id").into(),
                 "language" => {
@@ -682,6 +689,19 @@ impl<'a> Edit<'a> {
             card.changed = true;
         } else if fresh && matches!(card.get("type"), "database" | "table" | "database-query") {
             card.body = self.compiled_data(card.get("type"), json!({}), true)?;
+        }
+        if fresh && card.get("type") == "rating" && op.get("markdown").is_none() {
+            card.body = "0".into();
+        }
+        if fresh || op.get("markdown").is_some() {
+            validate_marker(card.get("type"), &card.body)?;
+        }
+        if card.get("type") == "audio" && (fresh || props.get("src").is_some()) {
+            let src = card.get("src");
+            crate::media::audio_mime(src).ok_or("Formato de áudio inválido.")?;
+            let bytes = self.server.workspace.read_audio(src).map_err(string)?;
+            check_audio(&bytes, src.rsplit('.').next().unwrap_or(""))?;
+            card.set("bytes", bytes.len().to_string());
         }
         self.verify(card, old_url != card.get("url"), fresh)
     }
@@ -1363,7 +1383,7 @@ fn validate_data_keys(value: &Value) -> Outcome<()> {
     Ok(())
 }
 
-fn db_payload(body: &str) -> Outcome<Value> {
+pub(crate) fn db_payload(body: &str) -> Outcome<Value> {
     let body = body.trim();
     let payload = body
         .split_once("\n\x60\x60\x60json\n")
@@ -1441,6 +1461,48 @@ pub(super) fn read_data(server: &Server, args: &Value) -> Outcome<Value> {
         _ => json!({"attributes":card.attrs,"markdown":card.body}),
     };
     Ok(json!({"space":space,"id":id,"type":typ,"revision":revision,"data":data,"nextOffset":next}))
+}
+
+
+fn check_audio(bytes: &[u8], ext: &str) -> Outcome<()> {
+    let ok = match ext {
+        "wav" => bytes.starts_with(b"RIFF") && bytes.get(8..12)==Some(b"WAVE"),
+        "mp3" => bytes.starts_with(b"ID3") || matches!(bytes, [255, 224..=255, ..]),
+        "aac" => matches!(bytes, [255, 240..=255, ..]),
+        "ogg"|"oga"|"opus"=>bytes.starts_with(b"OggS"),
+        "m4a"=>bytes.get(4..8)==Some(b"ftyp"),
+        "flac"=>bytes.starts_with(b"fLaC"),
+        "webm"=>bytes.starts_with(&[26,69,223,163]),
+        _=>false,
+    };
+    if !ok {return Err("Formato de áudio incompatível com a extensão.".into())}
+    Ok(())
+}
+
+pub(super) fn put_audio(server:&Server, args:&Value)->Outcome<Value>{
+    let ext=arg(args,"extension")?.to_ascii_lowercase();
+    let data=match (args["base64"].as_str(),args["file"].as_str()){
+        (Some(data),None) if data.len()<=1_400_000=>{
+            let bytes=STANDARD.decode(data).map_err(string)?;
+            if bytes.len()>1024*1024{return Err("Áudio base64 acima de 1 MiB.".into())}
+            bytes
+        }
+        (None,Some(name)) if safe_part(name) && name.to_ascii_lowercase().ends_with(&format!(".{ext}"))=>{
+            let dir=server.exchange.as_ref().ok_or("Configure --exchange.")?;
+            let path=dir.join(name).canonicalize().map_err(string)?;
+            if path.parent()!=Some(dir.as_path()) || !path.is_file(){return Err("Arquivo fora da pasta de troca.".into())}
+            let mut bytes=Vec::new();
+            const MAX:u64=24*1024*1024;
+            File::open(path).map_err(string)?.take(MAX+1).read_to_end(&mut bytes).map_err(string)?;
+            if bytes.len() as u64>MAX{return Err("Áudio acima de 24 MiB.".into())}
+            bytes
+        }
+        _=>return Err("Informe base64 até 1 MiB ou file na pasta de troca.".into()),
+    };
+    check_audio(&data,&ext)?;
+    let _lock=server.mutation()?;
+    let reference=server.workspace.put_media(&data,&ext).map_err(string)?;
+    Ok(json!({"src":reference,"bytes":data.len()}))
 }
 
 pub(super) fn put_image(server: &Server, args: &Value) -> Outcome<Value> {
@@ -1613,8 +1675,8 @@ pub(super) fn run(server: &Server, args: &Value) -> Outcome<Value> {
         updated.replace_range(4..4 + layout.frontmatter.len(), meta.trim_end_matches('\n'));
     }
     let persist = count > 0 || icon_changed;
-    if updated.len() as u64 > MAX_TEXT {
-        return Err("O Space ultrapassaria 1 MiB.".into());
+    if updated.len() as u64 > MAX_BOARD {
+        return Err("O Space ultrapassaria 8 MiB.".into());
     }
     let mut created = Vec::new();
     let commit = (|| {

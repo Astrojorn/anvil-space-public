@@ -69,6 +69,8 @@ jobs:
           $releases = "https://github.com/$env:DISTRIBUTION_REPOSITORY/releases"
           ./scripts/build-windows-release.ps1 -OutputDirectory target/production-release -Tag $env:RELEASE_TAG `
             -UpdateEndpoint "$releases/latest/download/latest.json" -ReleaseBaseUrl "$releases/download/$env:RELEASE_TAG"
+      - name: Verify the five offline dictionaries and the desktop parser
+        run: python scripts/check-offline.py --run "target/release/Anvil Space.exe"
       - name: Upload to a draft
         env:
           GH_TOKEN: ${{ github.token }}

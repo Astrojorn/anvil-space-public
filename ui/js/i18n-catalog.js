@@ -1,6 +1,8 @@
 // Ordem das traduções: en-US, es, fr, zh-CN, ru.
 export const messages = new Map(`Configurações|Settings|Configuración|Paramètres|设置|Настройки
 Idiomas e ortografia|Languages and spelling|Idiomas y ortografía|Langues et orthographe|语言和拼写|Языки и проверка правописания
+Licenças dos dicionários|Dictionary licenses|Licencias de los diccionarios|Licences des dictionnaires|词典许可|Лицензии словарей
+Incluído no app|Built in|Incluido en la aplicación|Intégré à l’application|应用内置|Встроено в приложение
 Idioma da interface|Interface language|Idioma de la interfaz|Langue de l’interface|界面语言|Язык интерфейса
 Muda o idioma dos menus e das configurações.|Changes the language of menus and settings.|Cambia el idioma de los menús y la configuración.|Change la langue des menus et des paramètres.|更改菜单和设置的语言。|Меняет язык меню и настроек.
 Buscar configuração|Search settings|Buscar ajustes|Rechercher un paramètre|搜索设置|Поиск настроек
@@ -1421,7 +1423,27 @@ Tamanho do arquivo|File size||||
 Mídias|Media||||
 Arquivos|Files||||
 Pastas|Folders||||
-Escrita|Write||||`.split('\n').map((row) => {
+Escrita|Write||||
+Salvar tamanho|Save size|Guardar tamaño|Enregistrer la taille|保存尺寸|Сохранить размер
+Salvar estilo|Save style|Guardar estilo|Enregistrer le style|保存样式|Сохранить стиль
+Selecione um bloco no canvas.|Select a block on the canvas.|Selecciona un bloque en el lienzo.|Sélectionnez un bloc sur le canevas.|请选择画布上的一个块。|Выберите блок на холсте.
+Aplicar {name}|Apply {name}|Aplicar {name}|Appliquer {name}|应用 {name}|Применить {name}
+Aplique à seleção ou arraste sobre um bloco.|Apply to the selection or drag onto a block.|Aplica a la selección o arrastra a un bloque.|Appliquez à la sélection ou faites glisser sur un bloc.|应用到所选内容或拖到块上。|Примените к выделению или перетащите на блок.
+Desafixar modelo|Unpin template|Desfijar modelo|Détacher le modèle|取消固定模板|Открепить шаблон
+Fixar modelo|Pin template|Fijar modelo|Épingler le modèle|固定模板|Закрепить шаблон
+Desafixe um modelo para fixar outro.|Unpin a template to pin another.|Desfija un modelo para fijar otro.|Détachez un modèle pour en épingler un autre.|请先取消固定一个模板。|Открепите шаблон, чтобы закрепить другой.
+Fixe até seis modelos.|Pin up to six templates.|Fija hasta seis modelos.|Épinglez jusqu’à six modèles.|最多可固定六个模板。|Можно закрепить до шести шаблонов.
+Nenhum uso ainda.|No uses yet.|Aún sin usar.|Aucune utilisation.|尚未使用。|Пока не использовались.
+Fixados|Pinned|Fijados|Épinglés|已固定|Закреплённые
+Todos os modelos|All templates|Todos los modelos|Tous les modèles|所有模板|Все шаблоны
+Mais usados|Most used|Más usados|Les plus utilisés|最常用|Часто используемые
+Usados por último|Recently used|Usados recientemente|Utilisés récemment|最近使用|Недавние
+Salvos recentemente|Recently saved|Guardados recientemente|Enregistrés récemment|最近保存|Недавно сохранённые
+Alguns modelos não puderam ser lidos.|Some templates could not be read.|No se pudieron leer algunos modelos.|Certains modèles sont illisibles.|部分模板无法读取。|Не удалось прочитать некоторые шаблоны.
+Gerenciar modelos|Manage templates|Gestionar modelos|Gérer les modèles|管理模板|Управление шаблонами
+Arraste para Fixados ou use o alfinete.|Drag to Pinned or use the pin button.|Arrastra a Fijados o usa la chincheta.|Faites glisser vers Épinglés ou utilisez l’épingle.|拖到已固定或使用固定按钮。|Перетащите в закреплённые или нажмите на булавку.
+Ver todos e gerenciar|View and manage all|Ver y gestionar todos|Tout afficher et gérer|查看和管理全部|Просмотр и управление
+O nome do modelo foi alterado. Abra a lista novamente.|The template name changed. Reopen the list.|El nombre del modelo cambió. Abre la lista de nuevo.|Le nom du modèle a changé. Rouvrez la liste.|模板名称已更改。请重新打开列表。|Имя шаблона изменилось. Откройте список снова.`.split('\n').map((row) => {
   const [source, ...translations] = row.split('|');
   return [source, translations];
 }));

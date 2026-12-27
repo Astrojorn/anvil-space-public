@@ -53,7 +53,9 @@ def check_metadata(page):
     connect(text, rating)
     expect(page.locator('.context-link')).to_have_count(2)
     choose_marking('Tag ou menção')
-    page.locator('#viewport').click(position={'x': 800, 'y': 260})
+    # Crie a segunda marcação fora do texto e das ligações já desenhadas.
+    page.mouse.click(825,480)
+    expect(page.locator('.card[data-type="tag"]')).to_have_count(2)
     tag = page.locator('.card[data-type="tag"]').last
     expect(tag.get_by_role('combobox')).to_be_visible()
     tag.get_by_role('combobox').fill('#livros')

@@ -302,8 +302,8 @@ const todo = {
         if (ctrl.editing) return;
         ctrl.editing = true;
         label.style.display = 'none';
-        editText(label.parentElement, ctx.card.body, {
-          multiline: true, placeholder: t('Descreva a tarefa'), className: 'todo-edit', pageLinks: true, caret,
+        return editText(label.parentElement, ctx.card.body, {
+          multiline: true, placeholder: 'Descreva a tarefa', className: 'todo-edit', pageLinks: true, caret,
           onControlEnter: () => ctx.insertTaskAfter(),
           onDone(v) {
             ctrl.editing = false;
@@ -319,6 +319,7 @@ const todo = {
       ctx.commit('concluir tarefa');
       ctrl.paint();
     });
+    observeSpellView(label, (caret) => ctrl.edit(caret));
     editFromText(label, (caret) => ctrl.edit(caret));
     ctrl.paint();
     return ctrl;

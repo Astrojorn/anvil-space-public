@@ -27,6 +27,7 @@ struct Session {
 
 struct Loaded {
     active: Vec<String>,
+    warnings: Vec<String>,
     spell: RwLock<SpellSet>,
 }
 
@@ -35,6 +36,7 @@ pub struct Status {
     workspace: Option<String>,
     loading: bool,
     active: Vec<String>,
+    warnings: Vec<String>,
     error: Option<String>,
 }
 
@@ -47,7 +49,10 @@ impl Session {
             ..Default::default()
         };
         match loaded {
-            Some(Ok(loaded)) => status.active = loaded.active.clone(),
+            Some(Ok(loaded)) => {
+                status.active = loaded.active.clone();
+                status.warnings = loaded.warnings.clone();
+            }
             Some(Err(error)) => status.error = Some(error.clone()),
             None => {}
         }
@@ -84,14 +89,27 @@ impl Runtime {
             let _ = app.emit("spell-loading", session.status());
         }
         tauri::async_runtime::spawn_blocking(move || {
+            static LOAD: Mutex<()> = Mutex::new(());
+            let Ok(_gate) = LOAD.lock() else { return };
+            if !app
+                .state::<Runtime>()
+                .session()
+                .ok()
+                .flatten()
+                .is_some_and(|s| Arc::ptr_eq(&s, &session))
+            {
+                return;
+            }
             session.loaded.get_or_init(|| {
                 let directory = dictionary_directory(&app)?;
                 let ids = active_ids(&app)?;
                 let ids: Vec<_> = ids.iter().map(String::as_str).collect();
-                let spell = SpellSet::load(workspace, &directory, &ids).map_err(err)?;
+                let (spell, warnings) =
+                    SpellSet::load_resilient(workspace, &directory, &ids).map_err(err)?;
                 let active = spell.active().map(str::to_owned).collect();
                 Ok(Loaded {
                     active,
+                    warnings,
                     spell: RwLock::new(spell),
                 })
             });
@@ -159,8 +177,8 @@ pub async fn spell_check_words(
     words: Vec<String>,
     runtime: State<'_, Runtime>,
 ) -> Result<Vec<String>, String> {
-    if words.len() > MAX_BATCH {
-        return Err("Cada verificação aceita até 4096 palavras.".into());
+    if words.len() > MAX_BATCH || words.iter().any(|w| w.len() > 512) {
+        return Err("Máximo de 4096 palavras de até 512 bytes.".into());
     }
     runtime.read(move |spell| spell.check_words(&words)).await
 }
@@ -315,6 +333,7 @@ fn store_ids(app: &AppHandle, ids: &[String]) -> Result<(), String> {
 #[derive(Serialize)]
 pub struct InstalledPacks {
     packages: Vec<packs::Installed>,
+    online: bool,
     active: Vec<String>,
 }
 
@@ -331,6 +350,7 @@ pub async fn spell_catalog(runtime: State<'_, Runtime>) -> Result<packs::Catalog
 pub async fn spell_installed(app: AppHandle) -> Result<InstalledPacks, String> {
     tauri::async_runtime::spawn_blocking(move || {
         Ok(InstalledPacks {
+            online: packs::catalog_configured(),
             packages: packs::installed(&dictionary_directory(&app)?)?,
             active: active_ids(&app)?,
         })

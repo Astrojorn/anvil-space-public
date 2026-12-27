@@ -134,6 +134,17 @@ export function createEmojiPicker(onChoose, current) {
 
   query.addEventListener('input', render);
   query.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const options = results.querySelectorAll('.board-emoji-option');
+      const target = options[event.key === 'ArrowDown' ? 0 : options.length - 1];
+      if (!target) return;
+      event.preventDefault();
+      target.parentElement.querySelector('[tabindex="0"]').tabIndex = -1;
+      target.tabIndex = 0;
+      target.focus();
+      return;
+    }
     if (event.key !== 'Enter') return;
     const value = query.value.trim();
     if (isSingleEmoji(value)) onChoose(value);

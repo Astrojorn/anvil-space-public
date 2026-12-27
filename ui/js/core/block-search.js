@@ -8,7 +8,9 @@ const labelOf = (card) => card.type === 'rating' ? '★ ' + card.body + '/5'
 
 export function blockSearch(path, text, query, { block, contextual, suggestions }, limit) {
   const synced = isSyncedPath(path.split('/'));
-  if (!block && (!contextual || (!synced && !/(?:type=tag|type=rating|context=true|groupId=|contactId=)/.test(text)))) return null;
+  if (!block && !contextual) return null;
+  const fold = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  query = fold(query);
   const ranges = [];
   const { cards } = parseBoard(text, (card, first, last) => ranges.push({ card, first, last }));
   const byId = new Map(cards.map((card) => [card.id, card]));
@@ -63,7 +65,7 @@ export function blockSearch(path, text, query, { block, contextual, suggestions 
         if (/^[0-5]$/.test(value) && (!term || value === term)) results.push(hit(card, first, labelOf(card)));
       } else if (card.type === 'tag' && block !== 'rating') {
         for (const value of tagEntries(card.body)) {
-          if (value.startsWith(block === 'tag' ? '#' : '@') && value.toLowerCase().includes(term)) {
+          if (value.startsWith(block === 'tag' ? '#' : '@') && fold(value).includes(term)) {
             results.push(hit(card, first, value));
             if (!suggestions && results.length >= limit) return results;
           }
@@ -72,14 +74,19 @@ export function blockSearch(path, text, query, { block, contextual, suggestions 
       if (!suggestions && results.length >= limit) break;
     }
   } else {
-    let index = 0;
-    const lines = text.replace(/\r\n?/g, '\n').split('\n');
-    for (let i = 0; i < lines.length && results.length < limit; i++) {
-      if (!lines[i].toLowerCase().includes(query)) continue;
-      const line = i + 1;
-      while (ranges[index]?.last < line) index++;
-      const entry = ranges[index];
-      results.push(hit(entry?.first <= line ? entry.card : null, line, lines[i].trim().slice(0, 200)));
+    function consider(card, first, value) {
+      const plain = value.replace(/<\/?(?:span|strong|em|b|i|u|s|mark|br|font|sub|sup|div|p)\b[^>]*>/gi, '').trim();
+      const at = fold(plain).indexOf(query);
+      if (at < 0) return;
+      const start = Math.max(0, at - 50);
+      results.push(hit(card, first, (start ? '…' : '') + plain.slice(start, start + Math.max(200, query.length + 60))));
+    }
+    const title = text.split(/^:::/m, 1)[0].match(/^title:\s*(.+)$/m);
+    if (title) consider(null, text.slice(0, title.index).split('\n').length, title[1]);
+    for (const {card, first} of ranges) {
+      if (results.length >= limit) break;
+      const values = ['audioTitle', 'imageTitle', 'assetName', 'bookmarkTitle', 'url', 'target'].map(k => card.props[k]);
+      consider(card, first, [card.body, ...values].filter(Boolean).join(' '));
     }
   }
   return results;

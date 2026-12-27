@@ -37,3 +37,14 @@ LangString AnvilCloseMcp 1049 "Закройте все клиенты MCP, ис�
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro AnvilWaitForMcp
 !macroend
+
+!macro NSIS_HOOK_POSTINSTALL
+  ; Silent installs skip the language dialog. Remember the resolved language
+  ; so a future passive update does not stop at the first-run prompt.
+  ${If} ${Silent}
+    ReadRegStr $R0 "${MUI_LANGDLL_REGISTRY_ROOT}" "${MUI_LANGDLL_REGISTRY_KEY}" "${MUI_LANGDLL_REGISTRY_VALUENAME}"
+    ${If} $R0 == ""
+      WriteRegStr "${MUI_LANGDLL_REGISTRY_ROOT}" "${MUI_LANGDLL_REGISTRY_KEY}" "${MUI_LANGDLL_REGISTRY_VALUENAME}" $LANGUAGE
+    ${EndIf}
+  ${EndIf}
+!macroend

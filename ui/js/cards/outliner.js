@@ -10,7 +10,7 @@ import { createScrollDots } from '../core/scroll-dots.js';
 import { mountOutlineThreads } from './outline-threads.js';
 import { mediaReferences } from '../core/media.js';
 import { createOutlineContent, isOutlineMedia, mountOutlineCommands, outlineImageFiles, renderOutlineMedia } from './outliner-content.js';
-import { modal, menu } from '../dialogs.js';
+import { navigateResults, modal, menu } from '../dialogs.js';
 import { followFolderLink } from '../object-dialogs.js';
 import { enhancePageLinks } from '../page-links.js';
 import { enhanceTextFormat } from './text-format.js';
@@ -43,6 +43,7 @@ function chooseTopic() {
         create.disabled = false;
       }
     } }, t('Criar tópico novo'));
+    navigateResults(search, list);
     dialog.body.append(create, search, list);
     list.textContent = t('Carregando tópicos…');
     search.focus();

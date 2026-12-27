@@ -1,3 +1,4 @@
+import { highlightSupported } from './highlight.js';
 import { api, isTauri } from '../core/api.js';
 import { h } from '../core/util.js';
 import * as W from '../core/workspace.js';
@@ -19,7 +20,7 @@ export function spellingSettings() {
       await W.flushTabSession();
       await flushActivity();
       await W.flushLogs();
-      if (W.ws.saveState === 'error') throw Error(t('Salve a página antes de trocar o idioma.'));
+      if (W.ws.saveState === 'error') throw Error('Salve a página antes de trocar o idioma.');
       saveInterfaceLanguage(locale.value);
       location.reload();
     } catch (error) {
@@ -50,6 +51,7 @@ export function spellingSettings() {
     try {
       saveSpellingPreference(!spellingPreference());
       syncToggle();
+      render();
     } catch {
       notice.textContent = t('Não foi possível salvar a preferência.');
     }
@@ -66,6 +68,20 @@ export function spellingSettings() {
   panel.append(h('div', { class: 'spell-settings-head' }, h('h4', {}, t('Pacotes de ortografia')), refresh),
     h('p', { class: 'muted' }, t('As palavras são verificadas no dispositivo. Você pode ativar vários dicionários.')),
     notice, list);
+  const notices = h('pre', { class: 'muted small', style: {
+    whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '16rem', overflow: 'auto',
+  } });
+  panel.append(h('details', { onToggle: async (event) => {
+    if (!event.target.open || notices.textContent) return;
+    try {
+      const response = await fetch(new URL('../../dictionary-notices.txt', import.meta.url));
+      if (!response.ok) throw new Error(String(response.status));
+      notices.textContent = await response.text();
+    } catch (error) { notice.textContent = String(error); }
+  } }, h('summary', {}, t('Licenças dos dicionários')), notices));
+  const statusLine = h('p', { role: 'status', class: 'muted small' });
+  notice.before(statusLine);
+  let status = {};
 
   let catalog = [], installed = [], desired = [], busy = false, opened = false;
   const size = (bytes) => bytes > 0 ? new Intl.NumberFormat(interfaceLanguage(), {
@@ -77,35 +93,44 @@ export function spellingSettings() {
     return [...new Set([...local.keys(), ...remote.keys()])].map((id) => {
       const pkg = remote.get(id), own = local.get(id);
       const isInstalled = local.has(id);
+      const builtin = installed.some((item) => item.id === id && item.bundled);
       const active = desired.includes(id);
       const update = isInstalled && pkg && (!own || own.versao !== pkg.versao || own.sha256 !== pkg.sha256);
-      const name = pkg?.nome || own?.nome || languages.find(([key]) => key === id)?.[1] || id;
+      const language = languages.find(([key]) => key === id)
+        || languages.find(([key]) => key === id.split('-')[0]);
+      const name = pkg?.nome || own?.nome || language?.[1] || id;
       const meta = [
-        update ? t('Atualização disponível') : isInstalled ? t('Instalado') : t('Disponível'),
+        update ? t('Atualização disponível') : builtin ? t('Incluído no app') : isInstalled ? t('Instalado') : t('Disponível'),
         own?.versao || pkg?.versao, size(pkg?.tamanho || own?.tamanho || 0), pkg?.licenca || own?.licenca,
         active && desired[0] === id ? t('Principal') : '',
+        spellingPreference() && status.active?.includes(id) ? t('Ativo') : '',
       ].filter(Boolean).join(' · ');
       const button = (label, invoke) => h('button', { type: 'button', class: 'btn', disabled: busy, onClick: invoke }, t(label));
       const changeActive = (ids) => perform(() => api.spellSetActive(ids));
       return h('div', { class: 'spell-pack' },
         h('div', {}, h('strong', {}, name), h('div', { class: 'muted small' }, meta)),
         h('div', { class: 'spell-pack-actions' },
-          pkg && (!isInstalled || update) && button(update ? 'Atualizar' : 'Baixar', () => download(pkg)),
+          pkg && (!isInstalled || update || status.warnings?.some((msg) => msg.includes(id))) && button(update ? 'Atualizar' : 'Baixar', () => download(pkg)),
           isInstalled && button(active ? 'Desativar' : 'Ativar', () => changeActive(
             active ? desired.filter((key) => key !== id)
               : [...desired.filter((key) => local.has(key)), id])),
           isInstalled && active && desired[0] !== id && button('Tornar principal', () => changeActive([id, ...desired.filter((key) => key !== id && local.has(key))])),
-          isInstalled && button('Remover', () => perform(() => api.spellRemove(id), { log: 'remoção ' + id }))));
+          isInstalled && !builtin && button('Remover', () => perform(() => api.spellRemove(id), { log: 'remoção ' + id }))));
     });
   }
   function render() {
     if (!panel.isConnected) return;
+    statusLine.textContent = !highlightSupported() || typeof Intl.Segmenter !== 'function'
+      ? t('Destaque ortográfico indisponível neste sistema.')
+      : [status.loading ? t('Carregando…') : '', status.error, ...(status.warnings || [])].filter(Boolean).join(' · ');
     refresh.disabled = busy;
     const rows = packageRows();
     list.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted' }, t('Nenhum dicionário instalado.'))]));
   }
   async function refreshInstalled() {
     const result = await api.spellInstalled();
+    status = await api.spellStatus();
+    refresh.hidden = !result.online;
     installed = result.packages;
     desired = result.active;
   }
@@ -143,6 +168,12 @@ export function spellingSettings() {
     open() {
       if (opened) return;
       opened = true;
+      const onStatus = ({ detail }) => {
+        if (!panel.isConnected) return document.removeEventListener('spell-status', onStatus);
+        status = detail;
+        render();
+      };
+      document.addEventListener('spell-status', onStatus);
       refreshInstalled().then(render).catch((error) => { notice.textContent = String(error); });
     },
   };

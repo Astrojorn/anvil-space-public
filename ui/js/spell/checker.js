@@ -31,6 +31,10 @@ export function saveSpellingPreference(value) {
 }
 
 export function wordTokens(text, locale = 'pt-BR') {
+  return Array.from(tokens(text, locale));
+}
+
+function* tokens(text, locale) {
   if (!segmenters.has(locale)) {
     let segmenter;
     try { segmenter = new Intl.Segmenter(locale, { granularity: 'word' }); }
@@ -40,77 +44,127 @@ export function wordTokens(text, locale = 'pt-BR') {
   const segmenter = segmenters.get(locale);
   const lines = text.split('\n');
   const code = markdownCodeLines(lines);
-  const result = [];
   let offset = 0;
   for (const [i, line] of lines.entries()) {
     if (!code[i]) {
-      const spans = [...line.matchAll(exclusions)];
+      // Bound regex work on pasted data and keep UTF-16 offsets intact.
+      const plain = line.length > 512 ? line.replace(/\S{513,}/g, part => ' '.repeat(part.length)) : line;
+      const spans = [...plain.matchAll(exclusions)];
       let next = 0;
-      for (const part of segmenter.segment(line)) {
-        if (!part.isWordLike) continue;
+      for (const part of segmenter.segment(plain)) {
+        if (!part.isWordLike || part.segment.length > 128) continue;
         const { index, segment: word } = part;
         while (next < spans.length && spans[next].index + spans[next][0].length <= index) next++;
         if (next < spans.length && spans[next].index < index + word.length) continue;
-        result.push({ word, start: offset + index, end: offset + index + word.length });
+        yield { word, start: offset + index, end: offset + index + word.length };
       }
     }
     offset += line.length + 1;
   }
-  return result;
 }
 
-function occurrences(root) {
+// Keep ranges only for errors. A live Range per correct word slows down DOM edits.
+function* occurrences(root) {
   const runs = textRuns(root);
   const input = mirrors.get(root);
   const locale = state.active[0];
   if (input) {
-    if (root.textContent !== input.value) return [];
-    return wordTokens(input.value, locale).map((hit) => ({
-      ...hit, root, input, range: wordRange(runs, hit.start, hit.end),
-    })).filter(({ range }) => range);
+    if (root.textContent !== input.value) return;
+    for (const hit of tokens(input.value, locale)) yield { ...hit, root, input, runs };
+    return;
   }
-  return runs.flatMap((entry) => entry.skipped ? [] : wordTokens(entry.node.data, locale).map((hit) => ({
-    ...hit, root, range: wordRange([entry], entry.start + hit.start, entry.start + hit.end),
-    caret: { text: entry.node.data, offset: hit.start, approximate: entry.start + hit.start },
-  })));
+  for (const entry of runs) {
+    if (entry.skipped) continue;
+    for (const hit of tokens(entry.node.data, locale)) yield { ...hit, root, entry };
+  }
 }
 
-const roots = '.md, .txt, .title-text, .visual-editor-mirror';
+function materialize({ runs, entry, ...hit }) {
+  const offset = entry?.start ?? 0;
+  const range = wordRange(runs ?? [entry], offset + hit.start, offset + hit.end);
+  if (!range || range.toString() !== hit.word) return null;
+  const caret = entry && { text: entry.node.data, offset: hit.start, approximate: offset + hit.start };
+  return { ...hit, range, caret };
+}
+
+let composing = false;
+const roots = '.md, .txt, .title-text, .todo-text, .table-cell-value, .spell-value, .visual-editor-mirror';
 
 async function scan() {
-  if (!active) return;
+  if (!active || composing) return;
   const turn = revision, dictionary = epoch;
   const viewport = document.querySelector('#viewport');
   const bounds = viewport.getBoundingClientRect();
   const visible = (element) => element.checkVisibility?.({ visibilityProperty: true }) !== false && element.getClientRects().length;
   const intersects = ({ left, right, top, bottom }) =>
     left < bounds.right && right > bounds.left && top < bounds.bottom && bottom > bounds.top;
-  const cardTypes = ':is([data-type="note"], [data-type="text"], [data-type="title"], [data-type="todo"], [data-type="quote"], [data-type="doc"])';
-  const focus = document.activeElement;
+  const cardTypes = ':is([data-type="note"], [data-type="text"], [data-type="title"], [data-type="todo"], [data-type="quote"], [data-type="doc"], [data-type="table"], [data-type="database"], [data-type="database-query"])';
+
   const candidates = [...viewport.querySelectorAll(`.card${cardTypes}`)]
-    .filter((card) => card.contains(focus) || intersects(card.getBoundingClientRect()))
+    .filter((card) => intersects(card.getBoundingClientRect()))
     .flatMap((card) => [...card.querySelectorAll(roots)]);
   document.querySelectorAll('.modal-box .visual-editor-mirror').forEach((element) => candidates.push(element));
-  const matches = [...new Set(candidates)].filter(visible).flatMap(occurrences);
-  const pending = [...new Set(matches.map(({ word }) => word))].filter((word) => !cache.has(word) && !ignored.has(word));
+  const next = [];
+  const batch = [];
+  const stale = () => turn !== revision || dictionary !== epoch || composing;
+  async function checkBatch() {
+    const pending = [...new Set(batch.map(hit => hit.word))].filter(word => !cache.has(word));
+    const errors = new Set(batch.filter(hit => cache.get(hit.word)).map(hit => hit.word));
+    for (let i = 0; i < pending.length; i += 512) {
+      const results = await api.spellCheckWords(pending.slice(i, i + 512));
+      if (stale()) return;
+      for (const word of results) errors.add(word);
+    }
+    for (const word of pending) {
+      if (cache.size >= 16000) cache.delete(cache.keys().next().value);
+      cache.set(word, errors.has(word));
+    }
+    for (const hit of batch) {
+      if (!errors.has(hit.word) || !hit.root.isConnected || ignored.has(hit.word)) continue;
+      const issue = materialize(hit);
+      if (issue) next.push(issue);
+      if (next.length >= 4096) break;
+    }
+    batch.length = 0;
+  }
+  let since = performance.now();
   try {
-    const chunks = [];
-    for (let i = 0; i < pending.length; i += 4096) chunks.push(pending.slice(i, i + 4096));
-    const batches = await Promise.all(chunks.map((words) => api.spellCheckWords(words)));
-    if (dictionary !== epoch) return;
-    if (cache.size + pending.length > 16000 && pending.length < 16000) cache.clear();
-    const errors = new Set(batches.flat());
-    for (const word of pending) cache.set(word, errors.has(word));
-  } catch { return; }
-  if (turn !== revision) return;
-  issues = matches.filter(({ word, root }) => root.isConnected && !ignored.has(word) && cache.get(word));
+    for (const root of new Set(candidates)) {
+      if (!visible(root) || (!root.closest('.modal-box') && !intersects(root.getBoundingClientRect()))) continue;
+      for (const hit of occurrences(root)) {
+        if (!ignored.has(hit.word)) batch.push(hit);
+        if (batch.length >= 1024) {
+          await checkBatch();
+          if (stale()) return;
+          if (next.length >= 4096) break;
+        }
+        if (performance.now() - since >= 8) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          if (stale()) return;
+          since = performance.now();
+        }
+      }
+      if (next.length >= 4096) break;
+    }
+    if (batch.length) await checkBatch();
+  } catch {
+    if (!stale()) {
+      issues = [];
+      showSpellRanges([]);
+    }
+    return;
+  }
+  if (stale()) return;
+  issues = next;
   showSpellRanges(issues.map(({ range }) => range));
 }
 
 const scheduled = debounce(scan, 300);
 function schedule() { revision++; if (active) scheduled(); }
 function update(status) {
+  if (state?.workspace !== status.workspace) ignored.clear();
   state = status;
+  document.dispatchEvent(new CustomEvent('spell-status', { detail: status }));
   active = enabled && !status.loading && !status.error && status.active.length > 0;
   epoch++;
   revision++;
@@ -127,7 +181,7 @@ function atPoint(root, x, y) {
 }
 
 async function context(event) {
-  if (!active || !event.target.closest) return;
+  if (!active || composing || !event.target.closest) return;
   const input = event.target.closest('textarea');
   const root = input?.parentElement.querySelector('.visual-editor-mirror') || event.target.closest(roots);
   if (!root) return;
@@ -137,11 +191,20 @@ async function context(event) {
   event.preventDefault();
   event.stopImmediatePropagation();
   const captured = epoch;
-  const edit = views.get(root) || views.get(root.closest('.title-content'));
+  const openCell = () => {
+    root.click();
+    const field = document.activeElement;
+    if (!field?.matches('.table-cell-editor, .db-inline-input') || field.value !== root.textContent) return;
+    field.setSelectionRange(hit.start, hit.end);
+    return field;
+  };
+  const edit = root.matches('.table-cell-value, .spell-value') ? openCell :
+    views.get(root) || views.get(root.closest('.title-content'));
   let suggestions;
   try { suggestions = await api.spellSuggest(hit.word, 5); } catch { suggestions = []; }
   if (captured !== epoch || !root.isConnected || hit.range.toString() !== hit.word) return;
   const replace = (value) => {
+    if (captured !== epoch || !root.isConnected || hit.range.toString() !== hit.word) return;
     let field = hit.input, { start, end } = hit;
     if (!field && edit) {
       field = edit({ ...hit.caret, clientX: point.x, clientY: point.y });
@@ -162,6 +225,7 @@ async function context(event) {
       catch (error) { toast(t('Não foi possível adicionar a palavra.') + ' ' + error, 'error'); }
     } },
     { label: t('Ignorar nesta sessão'), run: () => {
+      if (ignored.size >= 4096) ignored.delete(ignored.values().next().value);
       ignored.add(hit.word);
       issues = issues.filter(({ word }) => word !== hit.word);
       showSpellRanges(issues.map(({ range }) => range));
@@ -170,13 +234,21 @@ async function context(event) {
 }
 
 export function initSpell() {
-  if (!isTauri || !highlightSupported() || typeof Intl.Segmenter !== 'function') return;
+  if (!isTauri) return;
+  if (!highlightSupported() || typeof Intl.Segmenter !== 'function') {
+    if (enabled) toast(t('Destaque ortográfico indisponível neste sistema.'), 'warn');
+    return;
+  }
   const listener = window.__TAURI__?.event?.listen;
   Promise.all(['spell-loading', 'spell-ready'].map((event) => listener?.(event, ({ payload }) => update(payload))))
     .then(() => api.spellStatus()).then(update).catch(() => {});
   bus.on('view:changed', schedule);
   bus.on('board:opened', schedule);
-  document.addEventListener('input', schedule, true);
+  document.addEventListener('input', (event) => { if (!event.isComposing) schedule(); }, true);
+  document.addEventListener('compositionstart', () => { composing = true; revision++; }, true);
+  const resume = () => { composing = false; schedule(); };
+  document.addEventListener('compositionend', resume, true);
+  document.addEventListener('blur', () => { if (composing) resume(); }, true);
   document.addEventListener('scroll', schedule, true);
   document.addEventListener('contextmenu', context, true);
   const observer = new MutationObserver(schedule);

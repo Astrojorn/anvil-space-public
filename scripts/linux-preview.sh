@@ -30,6 +30,7 @@ smoke_test() {
 sudo apt-get install -y "./${deb[0]}"
 desktop=$(dpkg -L "$package" | grep -E '^/usr/share/applications/.+\.desktop$')
 desktop-file-validate "$desktop"
+python3 scripts/check-offline.py --run /usr/bin/anvil-space
 smoke_test /usr/bin/anvil-space
 sudo apt-get remove -y "$package"
 test ! -e /usr/bin/anvil-space
@@ -38,6 +39,7 @@ test ! -e /usr/bin/anvil-space-mcp
 # Test the portable package independently, without requiring kernel FUSE on CI.
 (cd "$work" && "$appimage" --appimage-extract >/dev/null)
 test -x "$work/squashfs-root/usr/bin/anvil-space-mcp"
+python3 scripts/check-offline.py --run --launcher "$work/squashfs-root/AppRun" "$work/squashfs-root/usr/bin/anvil-space"
 smoke_test "$work/squashfs-root/AppRun"
 
 mkdir -p dist-linux

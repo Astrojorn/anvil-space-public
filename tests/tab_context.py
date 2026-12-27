@@ -161,7 +161,7 @@ def check_tab_and_frame_colors(page):
     expect(row).not_to_have_attribute('data-tab-color', 'green')
     page.keyboard.press('Escape')
     expect(row).not_to_be_visible()
-    page.mouse.move(page.viewport_size['width'] - 12, page.viewport_size['height'] - 12)
+    page.mouse.move(720, 340)
     page.keyboard.press('f')
     page.mouse.click(720, 340)
     page.keyboard.press('Escape')
@@ -183,6 +183,53 @@ def check_tab_and_frame_colors(page):
     page.reload()
     expect(frame).to_have_attribute('data-color', '#00cc99')
     expect(frame).to_have_css('border-top-color', 'rgb(254, 34, 102)')
+
+
+def check_tall_stack(page):
+    page.evaluate("""async () => {
+      const W = await import('/js/core/workspace.js');
+      for (let i = 0; i < 11; i++) {
+        const path = ['Stack navigation example ' + i];
+        await W.openBoard(path);
+        if (i) await W.stackBoardTabs(path, ['Stack navigation example 0']);
+        if (i % 3 === 1) await W.toggleStackDivider(path);
+      }
+    }""")
+    stack = page.locator('.board-tab:has(.board-tab-count)')
+    popup = page.locator('.tab-stack-list')
+    page.keyboard.press('Escape')
+    stack.hover()
+    expect(popup).to_be_visible()
+    expect(popup.locator('.tab-stack-divider')).to_have_count(4)
+
+    def check_bounds(menu):
+        assert menu.evaluate("""el => {
+          const box = el.getBoundingClientRect();
+          const strip = document.querySelector('#tab-strip').getBoundingClientRect();
+          return box.top >= strip.bottom && box.bottom <= innerHeight - 7
+            && el.offsetWidth - el.clientWidth <= 9
+            && el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth;
+        }"""), menu.bounding_box()
+
+    check_bounds(popup)
+    page.set_viewport_size({'width': 890, 'height': 425})
+    page.wait_for_function("document.querySelector('.tab-stack-list').getBoundingClientRect().bottom <= innerHeight")
+    check_bounds(popup)
+    popup.locator('.tab-stack-page').first.click(button='right')
+    actions = page.locator('.menu-context')
+    expect(actions).to_be_visible()
+    assert actions.bounding_box()['y'] >= page.locator('#tab-strip').evaluate('el => el.getBoundingClientRect().bottom')
+    page.keyboard.press('Escape')
+    popup.locator('.menu-item').last.scroll_into_view_if_needed()
+    assert popup.evaluate('el => el.scrollTop > 0')
+    check_bounds(popup)
+    page.keyboard.press('Escape')
+    expect(popup).to_have_count(0)
+    stack.click(button='right')
+    expect(popup).to_be_visible()
+    check_bounds(popup)
+    page.locator('.board-tab:not(:has(.board-tab-count))').first.click()
+    expect(popup).to_have_count(0)
 
 
 def check_stack_dividers(page):

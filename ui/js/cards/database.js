@@ -45,7 +45,7 @@ function cell(row, property, actions) {
   const context = { onContextMenu: (event) => actions.cellMenu(event, row, property) };
   if (property.id === NAME.id) {
     return h('th', { scope: 'row', ...context }, h('div', { class: 'db-cell-actions' },
-      h('button', { class: 'db-cell db-record-link', type: 'button', ...focusKey, title: recordName,
+      h('button', { class: 'db-cell db-record-link spell-value', type: 'button', ...focusKey, title: recordName,
         onClick: (event) => actions.edit(event.currentTarget, row, NAME) }, recordName),
       button(t('Abrir registro {name}', { name: recordName }), () => actions.open(row), { glyph: 'external', compact: true, class: 'db-mini db-open-record' })));
   }
@@ -70,7 +70,7 @@ function cell(row, property, actions) {
   const isPicker = isChoiceField(field) || field.type === 'relation';
   const content = isPicker && tags.length
     ? h('span', { class: 'db-tags' }, tags.map((item) => choiceTag(field, item))) : display;
-  const editor = h('button', { class: `db-cell${isPicker && tags.length ? ' db-cell-tags' : ''}`, type: 'button', title: display, ...focusKey,
+  const editor = h('button', { class: `db-cell${field.type === 'text' ? ' spell-value' : ''}${isPicker && tags.length ? ' db-cell-tags' : ''}`, type: 'button', title: display, ...focusKey,
     'aria-expanded': isPicker ? 'false' : undefined,
     'aria-label': t('{field} · {record}: {value}', { field: field.name, record: recordName, value: display }),
     onClick: (event) => actions.edit(event.currentTarget, row, field),

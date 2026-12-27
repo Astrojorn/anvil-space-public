@@ -31,8 +31,8 @@ pub use bookmark::{fetch_bookmark, fetch_bookmark_icon, BookmarkPreview};
 pub use export::ExportEntry;
 pub use graph::{GraphOptions, WorkspaceGraph};
 
-/// Limite de tamanho de arquivo lido pela busca (2 MiB).
-const SEARCH_MAX_FILE: u64 = 2 * 1024 * 1024;
+/// Limite de tamanho de arquivo lido pela busca (8 MiB).
+const SEARCH_MAX_FILE: u64 = 8 * 1024 * 1024;
 /// Limite de arquivo aceito por read_text / read_base64 (64 MiB).
 const READ_MAX_FILE: u64 = 64 * 1024 * 1024;
 
@@ -101,6 +101,7 @@ pub struct Hit {
 }
 
 mod block_search;
+mod search_index;
 pub use block_search::BlockFilter;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
@@ -154,6 +155,7 @@ fn is_synced_directory(name: &str) -> bool {
 #[derive(Debug, Clone)]
 pub struct Workspace {
     root: PathBuf,
+    search_cache: std::sync::Arc<std::sync::Mutex<search_index::Cache>>,
 }
 
 fn mtime_ms(meta: &fs::Metadata) -> u64 {
@@ -169,7 +171,7 @@ impl Workspace {
     pub fn open(root: impl AsRef<Path>) -> Result<Self> {
         fs::create_dir_all(root.as_ref())?;
         let root = fs::canonicalize(root.as_ref())?;
-        Ok(Self { root })
+        Ok(Self { root, search_cache: Default::default() })
     }
 
     pub fn root(&self) -> &Path {
@@ -258,6 +260,15 @@ impl Workspace {
         rel: &str,
         write: impl FnOnce(&mut fs::File) -> io::Result<()>,
     ) -> Result<()> {
+        self.stage_file(rel, true, write)
+    }
+
+    fn write_activity(&self, rel: &str, content: &str) -> Result<()> {
+        // This transient UI signal may be lost on power failure. Keep atomic replacement.
+        self.stage_file(rel, false, |f| f.write_all(content.as_bytes()))
+    }
+
+    fn stage_file(&self, rel:&str, durable:bool, write:impl FnOnce(&mut fs::File)->io::Result<()>) -> Result<()> {
         let p = self.resolve(rel)?;
         if p == self.root {
             return Err(Error::InvalidPath(rel.into()));
@@ -268,7 +279,7 @@ impl Workspace {
             .prefix(".tela-")
             .tempfile_in(parent)?;
         write(staged.as_file_mut())?;
-        staged.as_file().sync_all()?;
+        if durable { staged.as_file().sync_all()?; }
         staged.persist(p).map_err(|error| error.error)?;
         Ok(())
     }
@@ -441,11 +452,10 @@ impl Workspace {
         limit: usize,
         options: &SearchOptions,
     ) -> Result<Vec<Hit>> {
+        if options.contextual && !options.suggestions {
+            return self.indexed_search(query,options,None,0,limit,false).map(|page|page.hits.into_iter().map(|h|h.hit).collect());
+        }
         self.scan_markdown(query, limit, options, false, false)
-    }
-
-    pub(crate) fn search_content(&self, query: &str, limit: usize, options: &SearchOptions) -> Result<Vec<Hit>> {
-        self.scan_markdown(query, limit, options, false, true)
     }
 
     pub fn link_sources(&self) -> Result<Vec<String>> {

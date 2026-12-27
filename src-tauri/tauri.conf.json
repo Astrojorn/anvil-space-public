@@ -3,6 +3,9 @@
   "productName": "Anvil Space",
   "mainBinaryName": "Anvil Space",
   "identifier": "dev.tela.app",
+  "plugins": {
+    "updater": { "pubkey": "", "endpoints": [] }
+  },
   "build": {
     "frontendDist": "../ui"
   },

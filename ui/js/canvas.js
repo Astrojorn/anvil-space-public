@@ -4,6 +4,7 @@ import { themeColors } from './core/palette.js';
 import { t } from './i18n.js';
 import { bus } from './core/bus.js';
 import { h, $, clamp, icon, toast, writeClipboardText } from './core/util.js';
+import { styleKeys } from './core/models.js';
 import { uid, isCardLocked } from './core/format.js';
 import { api, isTauri } from './core/api.js';
 import { mountCanvasColor } from './canvas-color.js';
@@ -1485,6 +1486,36 @@ export function setFormatTool(variant) {
 }
 
 const canCopyBorder = (card) => card.type === 'board' || supportsBlockBorder(card);
+
+export function applySavedPreset(kind, sample, ids) {
+  const targets = ids.map(W.findCard).filter(c => c && c.type !== 'arrow');
+  if (!targets.length) throw new Error(t('Selecione um bloco no canvas.'));
+  if (targets.some(isCardLocked)) throw new Error(t('O bloco está travado.'));
+  const size = kind === 'size';
+  const changes = targets.map(card => {
+    const def = cardTypes.get(card.type) || fallbackDef;
+    if (!size) return { card };
+    if (def.resizable === false) throw new Error(t('Este bloco não tem tamanho ajustável.'));
+    const min = nodes.get(card.id)?.ctrl?.minimumSize?.() || def.minSize;
+    return { card, w: clamp(sample.w, min.w, def.maxSize?.w ?? Infinity),
+      h: clamp(sample.h, min.h + imageFrameHeader(card), def.maxSize?.h ?? Infinity) };
+  });
+  for (const { card, w, h } of changes) {
+    if (size) {
+      Object.assign(card, { w, h });
+      if (card.type === 'doc') delete card.props.docSize;
+    } else {
+      for (const k of styleKeys) {
+        if (sample.props[k] != null) card.props[k] = sample.props[k];
+        else delete card.props[k];
+      }
+    }
+  }
+  W.commit('copiar formato');
+  if (size) for (const card of targets) {
+    if (!isImageCard(card) && card.type !== 'synced') nodes.get(card.id)?.ctrl?.resized?.(card);
+  }
+}
 
 function paintCardFormat(card) {
   const source = state.formatSource;
