@@ -439,7 +439,11 @@ def check_page_suggestions(page):
 
 
 def check_media_and_recovery(page):
-    result = page.evaluate("""async () => {
+    # This tests asset storage, not canvas encoding. Supply a deterministic PNG
+    # without an asynchronous toBlob callback on a detached canvas.
+    png = BytesIO()
+    Image.new('RGB', (2, 2), 'navy').save(png, format='PNG')
+    result = page.evaluate("""async bytes => {
       const W = await import('/js/core/workspace.js');
       const O = await import('/js/core/objects.js');
       const { api } = await import('/js/core/api.js');
@@ -448,7 +452,7 @@ def check_media_and_recovery(page):
       const origin = ['armazenamento'];
       const target = ['armazenamento-destino'];
       await W.openBoard(origin);
-      const blob = await new Promise(resolve => document.createElement('canvas').toBlob(resolve));
+      const blob = new Blob([new Uint8Array(bytes)], {type:'image/png'});
       const src = await W.saveAsset(new File([blob], 'original.png', {type:'image/png'}));
       W.addCard({id:'c_acervo', type:'image', props:{src}});
       W.commit();
@@ -470,7 +474,7 @@ def check_media_and_recovery(page):
       await api.writeText(journal, JSON.stringify({version:1, committed:false, steps:[{op:'restore',index:0,path:source}]}));
       await api.writeText(source, 'conteúdo incompleto');
       return { reused, packaged, kept, original, source, journal };
-    }""")
+    }""", list(png.getvalue()))
     check('cópia entre páginas reaproveita o original no acervo', result['reused'])
     check('o pacote de página inclui os bytes da mídia referenciada', result['packaged'])
     check('excluir uma cópia da lixeira preserva a imagem usada por outra página', result['kept'])
