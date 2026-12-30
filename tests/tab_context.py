@@ -248,12 +248,21 @@ def check_stack_dividers(page):
     page.get_by_text('Inserir separador abaixo', exact=True).click()
     expect(line).to_have_count(1)
     expect(rows).to_have_count(4)
-    # Check actual right-clicks on surfaces without an Anvil action.
+    # Activating a divider must neither delete it nor dismiss the stack.
+    line.click()
+    expect(line).to_be_visible()
+    line.press('Enter')
+    expect(line).to_be_visible()
+    delete = page.locator('.menu-context').get_by_role('menuitem', name='Excluir', exact=True)
     page.evaluate("""() => {
       window.menuEvents = [];
       window.addEventListener('contextmenu', event => window.menuEvents.push(event.defaultPrevented));
     }""")
     line.click(button='right')
+    expect(delete).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(delete).to_have_count(0)
+    expect(line).to_be_visible()
     page.locator('.tab-stack-list .menu-head').first.click(button='right')
     assert page.evaluate('window.menuEvents') == [True, True]
     expect(line).to_be_visible()
@@ -268,7 +277,10 @@ def check_stack_dividers(page):
     stack.hover()
     expect(page.locator('.tab-stack-divider + .tab-stack-page .ml')).to_have_text(['B', 'D'])
     line.last.click()
-    expect(line).to_have_count(1)
+    expect(line).to_have_count(2)
+    line.last.click(button='right')
+    delete.click()
+    expect(page.locator('.tab-stack-divider + .tab-stack-page .ml')).to_have_text('B')
     page.evaluate("""async () => {
       const W = await import('/js/core/workspace.js');
       await W.closeBoardTab(['B']);
@@ -276,6 +288,8 @@ def check_stack_dividers(page):
     page.keyboard.press('Escape')
     hover_visible_tab(page, stack)
     expect(page.locator('.tab-stack-divider + .tab-stack-page .ml')).to_have_text('C')
-    line.click()
+    line.press('Shift+F10')
+    expect(delete).to_be_focused()
+    page.keyboard.press('Enter')
     expect(line).to_have_count(0)
     expect(rows).to_have_count(3)
