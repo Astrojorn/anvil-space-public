@@ -1,6 +1,6 @@
 [package]
 name = "tela"
-version = "0.7.6"
+version = "0.7.7"
 autobins = false
 default-run = "anvil-space"
 edition = "2021"

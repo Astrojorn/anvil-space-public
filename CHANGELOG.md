@@ -8,6 +8,8 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 ## Unreleased
 
+## 0.7.7 — 2026-12-30
+
 - Clicking a tab stack divider now leaves it in place. Right-click it and choose **Delete** to remove it. You can still drag it to reorder it.
 
 ## 0.7.6 — 2026-12-30
@@ -522,6 +524,8 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lançar uma versão, mova essas entradas para uma seção com o número e a data do lançamento.
 
 ## Em desenvolvimento
+
+## 0.7.7 — 2026-12-30
 
 - Clicar em um separador da pilha de abas agora mantém a divisória no lugar. Para removê-la, clique com o botão direito e escolha **Excluir**. O arraste continua disponível.
 
