@@ -41,7 +41,11 @@ fn included(name: &str) -> bool {
         && !name.split('/').any(|part| part.starts_with(".tmp"))
         && !matches!(
             name,
-            ".tela/cache" | ".tela/transactions" | LOCK_PATH | GENERATION_PATH | ".tela/mcp-activity"
+            ".tela/cache"
+                | ".tela/transactions"
+                | LOCK_PATH
+                | GENERATION_PATH
+                | ".tela/mcp-activity"
         )
 }
 
@@ -160,7 +164,8 @@ fn snapshot(workspace: &Workspace) -> io::Result<NamedTempFile> {
             written += copied;
         }
         zip.finish().map_err(archive_error)?;
-        if written != size || index(root)? != files || snapshot_generation(workspace)? != generation {
+        if written != size || index(root)? != files || snapshot_generation(workspace)? != generation
+        {
             return Err(failure(
                 "O workspace mudou durante o backup. Tente novamente.",
             ));
@@ -399,7 +404,9 @@ mod tests {
         assert!(snapshot_generation(&workspace).is_err());
         {
             let _mutation = workspace.begin_mutation().unwrap();
-            workspace.remove_file(".tela/transactions/tx_test.json").unwrap();
+            workspace
+                .remove_file(".tela/transactions/tx_test.json")
+                .unwrap();
         }
         assert_eq!(index(workspace.root()).unwrap(), index_before);
         assert_ne!(snapshot_generation(&workspace).unwrap(), before);

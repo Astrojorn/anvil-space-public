@@ -409,6 +409,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ------------------------------------------------------------ cards */
 
+/* Export clones are outside #app and always include the complete board. */
+#app #cards-layer > .card.outside-canvas:not(.selected):not(:focus-within) { display: none; }
 .card {
   position: absolute; pointer-events: auto; cursor: default;
   background: var(--card-bg, var(--card));

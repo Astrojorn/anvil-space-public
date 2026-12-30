@@ -364,7 +364,7 @@ function placeSpaceReference(at) {
 const board = {
   type: 'board', label: t('Space'), icon: 'board', size: { w: 240, h: 96 }, minSize: { w: 120, h: 64 },
   // A pasta só nasce quando o nome é confirmado (ver ensureRef): evita "novo-board/" no disco.
-  create: () => ({ body: t('Novo Space'), props: {} }),
+  create: () => ({ body: t('Novo Space'), props: ws.syncedDraft ? { pendingChild: true } : {} }),
   mount(el, _c, ctx) {
     const ownIcon = (card) => {
       if (!card || card.props.followTitle === 'true') return null;
@@ -471,6 +471,7 @@ const board = {
         title.textContent = (followsTitle && resolvedTitle) || c.body || t('Space sem nome');
         sub.textContent = followsTitle ? t(missingTarget ? 'Space indisponível' : 'Space de referência')
           : c.props.target ? t('Atalho para Space · dois cliques para abrir')
+          : c.props.pendingChild ? t('Criar ao aplicar')
           : c.props.ref ? t('{path}/ · dois cliques para abrir', { path: c.props.ref }) : t('dois cliques para abrir');
         iconButton.setAttribute('aria-label', t('Alterar ícone da página {title}', { title: title.textContent }));
         iconButton.disabled = !key;
@@ -514,7 +515,7 @@ const board = {
               if (ctx.card.props.ref) ctx.workspace.trackBoardTask(ctx.workspace.renameChildBoard(ctx.card.props.ref, nv));
             }
             ctrl.paint();
-            if (!ctx.card.props.target) ctrl.ensureRef().catch((e) => ctx.toast(t('Não foi possível criar a página: {error}', { error: e }), 'error'));
+            if (!ws.syncedDraft && !ctx.card.props.target) ctrl.ensureRef().catch((e) => ctx.toast(t('Não foi possível criar a página: {error}', { error: e }), 'error'));
           },
         });
       },
@@ -523,6 +524,10 @@ const board = {
       if (state.tool !== 'select' || e.target.closest('textarea, [data-no-drag]')) return;
       e.stopPropagation();
       const reuseCurrentTab = e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey;
+      if (ws.syncedDraft) {
+        ctx.toast(t('Aplique ou cancele a edição do grupo primeiro.'), 'info');
+        return;
+      }
       const source = ctx.workspace.ws.path;
       try {
         if (!ctx.card.props.target) await ctrl.ensureRef();

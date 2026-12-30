@@ -150,7 +150,27 @@ function updateBannerViewport() {
 
 const gridPhase = (offset, step) => ((offset - step / 2) % step + step) % step - step;
 
+// Skip layout for distant plain text on large boards. Keep the model and the
+// complete scene for search, export and selection. Bounds use canvas units.
+const layoutThreshold = 240;
+let viewportWidth = 0, viewportHeight = 0;
+function updateTextVisibility() {
+  const candidates = activeScene?.textLayout;
+  if (!candidates?.length || !viewportWidth || !viewportHeight) return;
+  const { x, y, zoom } = view;
+  const left = (-x - 320) / zoom, top = (-y - 320) / zoom;
+  const right = (viewportWidth - x + 320) / zoom, bottom = (viewportHeight - y + 320) / zoom;
+  for (const [card, node] of candidates) {
+    const outside = card.x > right || card.y > bottom || card.x + card.w < left || card.y + card.h < top;
+    const hide = outside && !selection.has(card.id) && !node.ctrl?.editing;
+    if (node.offscreen === hide) continue;
+    node.el.classList.toggle('outside-canvas', hide);
+    node.offscreen = hide;
+  }
+}
+
 export function applyView() {
+  updateTextVisibility();
   if (wheelFrame) { cancelAnimationFrame(wheelFrame); wheelFrame = 0; }
   els.world.style.transform = `translate(${view.x}px, ${view.y}px)`;
   if (appliedZoom !== view.zoom) {
@@ -392,6 +412,7 @@ function makeCtx(id, band) {
     acquireBannerAsset: (src) => W.acquireBannerAsset(src, scene.path),
     requestAssetPoster: (src) => W.requestAssetPoster(src, scene.path),
     openUrl: (u) => api.openUrl(u),
+    copyLink,
     openBoard: (folder) => W.openBoard([...scene.path, folder]),
     openDoc: () => { if (active()) bus.emit('doc:open', { card: ctx.card, readonly: Boolean(ws.syncedDraft) }); },
     workspace: W,
@@ -504,6 +525,7 @@ function removeNode(n) {
 
 export function renderBoard() {
   activeScene.cards = new Map(ws.board.cards.map((card) => [card.id, card]));
+  activeScene.textLayout = [];
   bannerLimit = topBanner(ws.board.cards);
   hasInfiniteDivider = false;
   const seen = new Set();
@@ -521,6 +543,13 @@ export function renderBoard() {
       if (n.band) els.banners.append(n.band);
     }
     syncNode(n, c);
+    if (ws.board.cards.length >= layoutThreshold && (c.type === 'note' || c.type === 'text')
+        && n.def.plugin === 'core' && !n.body.querySelector('a,button,input,[tabindex]')) {
+      activeScene.textLayout.push([c, n]);
+    } else if (n.offscreen) {
+      n.el.classList.remove('outside-canvas');
+      n.offscreen = false;
+    }
     n.el.style.zIndex = c.type === 'frame' ? 0 : z++;
     if (n.band) n.band.style.zIndex = n.el.style.zIndex;
   }
@@ -609,6 +638,10 @@ export function revealDocument(id, options) {
 
 export function editCard(id) {
   const n = nodes.get(id);
+  if (n?.offscreen) {
+    n.el.classList.remove('outside-canvas');
+    n.offscreen = false;
+  }
   n?.ctrl?.edit?.();
 }
 
@@ -649,6 +682,7 @@ export function select(ids = [], { add = false, includeGroup = true } = {}) {
 }
 
 function markSelection() {
+  updateTextVisibility();
   const cutting = clipboard?.cut && clipboard.boardId === ws.board?.id ? clipboard.ids : [];
   for (const [id, n] of nodes) {
     n.el.classList.toggle('selected', selection.has(id));
@@ -926,10 +960,32 @@ async function copyCardImage(card) {
   }
 }
 
+function copyLink(url) {
+  return copyCardText(() => url, t('Link copiado.'));
+}
+
+async function copyCardText(source, message = t('Copiado.')) {
+  const previous = clipboard;
+  try {
+    const text = source();
+    if (!text?.trim()) throw new Error();
+    await writeClipboardText(text);
+    if (clipboard === previous) {
+      clipboard = null;
+      markSelection();
+    }
+    toast(message);
+  } catch {
+    toast(t('Não foi possível copiar.'), 'error');
+  }
+}
+
 function cardActions(anchor, up = false) {
   const cards = [...selection].map(W.findCard).filter(Boolean);
   const card = cards.length === 1 ? cards[0] : null;
   const folder = card?.type === 'board' ? card : null;
+  const bookmarkUrl = card?.type === 'bookmark' ? nodes.get(card.id)?.ctrl?.bookmarkUrl
+    : card?.type === 'button-mark' ? card.props.url : null;
   const pinnable = cards.filter(({ type }) => type !== 'arrow');
   const hasLocked = pinnable.some(isCardLocked);
   const unlock = pinnable.every(isCardLocked);
@@ -997,6 +1053,12 @@ function cardActions(anchor, up = false) {
       { label: isImageCard(card) && card.props.src ? t('Copiar card') : t('Copiar'),
         hint: isImageCard(card) && card.props.src ? undefined : 'Ctrl+C', icon: 'copy', run: () => setClipboard(false) },
     ] : []),
+    ...(bookmarkUrl ? [{ label: t('Copiar link'), icon: 'copy', run: () => copyLink(bookmarkUrl) }] : []),
+    ...(['note', 'text', 'doc'].includes(card?.type) ? [{
+      label: t('Copiar conteúdo em Markdown'), icon: 'copy',
+      disabled: card.type === 'doc' ? !nodes.get(card.id)?.ctrl?.canCopySource : !card.body?.trim(),
+      run: () => copyCardText(() => card.type === 'doc' ? nodes.get(card.id)?.ctrl?.copySource?.() : card.body),
+    }] : []),
     { label: t('Duplicar'), icon: 'copy', hint: 'Ctrl+D', run: duplicateSelection },
     ...(!ws.syncedDraft && clipboard && (folder?.props.ref || folder?.props.target) ? [{ label: t('Colar na página'), icon: 'folder', run: async () => {
       try { await pasteObjects((await W.resolveBoardReference(folder)).path); } catch (error) { showObjectError(error); }
@@ -2530,7 +2592,10 @@ function onWheel(e) {
     view.x -= (e.deltaX || e.deltaY) * factor;
   } else if (zoomMode) {
     const r = els.viewport.getBoundingClientRect();
-    changeZoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX - r.left, e.clientY - r.top);
+    // Keep fractional trackpad motion and cap a Ctrl+wheel event at one reversible step.
+    const unit = e.deltaMode === 1 ? 3 : e.deltaMode === 2 ? 1 : 100;
+    const factor = e.ctrlKey ? 1.05 ** clamp(-e.deltaY / unit, -1, 1) : Math.exp(-e.deltaY * 0.0016);
+    changeZoom(factor, e.clientX - r.left, e.clientY - r.top);
   } else {
     view.x -= e.deltaX;
     view.y = limitUpwardPan(view.y - e.deltaY);
@@ -2624,6 +2689,11 @@ function onPaste(e) {
 
 export function initCanvas() {
   els.viewport = $('#viewport');
+  new ResizeObserver(([entry]) => {
+    viewportWidth = entry.contentRect.width;
+    viewportHeight = entry.contentRect.height;
+    updateTextVisibility();
+  }).observe(els.viewport);
   els.grid = $('#canvas-grid');
   els.world = $('#world');
   els.worldScale = $('#world-scale');

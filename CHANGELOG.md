@@ -8,6 +8,15 @@ User-facing changes and fixes enter into **Unreleased**. When launching a versio
 
 ## Unreleased
 
+## 0.7.6 — 2026-12-30
+
+- Large Spaces skip layout for distant notes and text blocks. Ctrl + wheel zooms in reversible 5% steps.
+- Copy a page title, a bookmark URL or Markdown from notes, text and outlines.
+- Create Spaces or insert references inside synced blocks. New Spaces belong to the original parent.
+- Fixed intermittent Windows CPU limit checks for the spelling parser. The app and MCP report the same portable build version.
+
+- MCP activity uses the SFXMint Success 68 chime. Mute it per workspace in MCP settings without hiding the visual indicator.
+
 ## 0.7.5 — 2026-12-26
 
 - Check spelling offline in Brazilian Portuguese, US English, Spanish, French and Russian. Enable languages and choose a primary dictionary in Settings.
@@ -511,6 +520,15 @@ The tabs can be stacked by the context menu. Click on a stack to view the vertic
 As mudanças visíveis e as correções entram em **Em desenvolvimento**. Ao lançar uma versão, mova essas entradas para uma seção com o número e a data do lançamento.
 
 ## Em desenvolvimento
+
+## 0.7.6 — 2026-12-30
+
+- Spaces grandes pulam o cálculo de layout de notas e textos distantes. Ctrl + roda ajusta o zoom em passos reversíveis de 5%.
+- Copie o título da página, o link de um bookmark ou o conteúdo de notas, textos e tópicos em Markdown.
+- Crie Spaces ou insira referências em blocos sincronizados. Novos Spaces ficam sob o Space de origem.
+- Correção da verificação intermitente do limite de CPU do corretor no Windows. O app e o MCP informam a mesma versão portátil.
+
+- A atividade do MCP usa o som SFXMint Success 68. É possível silenciá-lo por workspace nas configurações do MCP e manter o aviso visual.
 
 ## 0.7.5 — 2026-12-26
 

@@ -104,12 +104,16 @@ export const bookmark = {
       type: 'button', class: 'bookmark-button', title: t('Editar link e título'), 'aria-label': t('Editar link e título'),
       html: icon('link', 15), 'data-no-drag': '', onClick: openEditor,
     });
-    for (const button of [edit, update]) button.addEventListener('keydown', (event) => {
+    const copy = h('button', {
+      type: 'button', class: 'bookmark-button', title: t('Copiar link'), 'aria-label': t('Copiar link'),
+      html: icon('copy', 15), 'data-no-drag': '', onClick: () => ctx.copyLink(originalUrl),
+    });
+    for (const button of [edit, update, copy]) button.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
     });
     const toolbar = h('div', { class: 'bookmark-toolbar' },
       h('span', { class: 'bookmark-label' }, h('span', { html: icon('bookmark', 15), 'aria-hidden': 'true' }), identity),
-      h('div', { class: 'bookmark-actions' }, update, edit));
+      h('div', { class: 'bookmark-actions' }, update, edit, copy));
     const status = h('p', { class: 'bookmark-status', role: 'status' });
     el.append(toolbar, preview, form, status);
 
@@ -128,7 +132,7 @@ export const bookmark = {
       form.hidden = !editing;
       preview.hidden = !address || editing;
       cancel.hidden = !address;
-      update.hidden = edit.hidden = !editable || !address || editing;
+      copy.hidden = update.hidden = edit.hidden = !editable || !address || editing;
       edit.disabled = load.disabled = input.disabled = titleInput.disabled = cancel.disabled = saving;
       update.disabled = saving || !!currentJob;
       load.textContent = saving ? t('Salvando…') : t('Salvar');
@@ -265,6 +269,7 @@ export const bookmark = {
     }
 
     const ctrl = {
+      get bookmarkUrl() { return address ? originalUrl : null; },
       edit: openEditor,
       resume() { return ctrl.update(); },
       destroy() {

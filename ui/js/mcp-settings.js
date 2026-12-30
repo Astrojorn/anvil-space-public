@@ -2,8 +2,8 @@ import { api, isTauri } from './core/api.js';
 import { h, writeClipboardText } from './core/util.js';
 import { t } from './i18n.js';
 
-export function mcpSettings() {
-  const section = h('section', {}, h('h3', {}, t('Integração MCP')));
+export function mcpSettings(soundRow) {
+  const section = h('section', {}, h('h3', {}, t('Integração MCP')), soundRow);
   if (!isTauri) {
     section.append(h('p', { class: 'muted' }, t('Disponível no Anvil Space desktop.')));
     return section;

@@ -10,9 +10,24 @@ struct Kind {
 }
 
 const KINDS: &[Kind] = &[
-    Kind { name: "rating", width: 234, height: 56, props: "" },
-    Kind { name: "tag", width: 266, height: 56, props: "" },
-    Kind { name: "audio", width: 360, height: 176, props: "src assetName audioTitle" },
+    Kind {
+        name: "rating",
+        width: 234,
+        height: 56,
+        props: "",
+    },
+    Kind {
+        name: "tag",
+        width: 266,
+        height: 56,
+        props: "",
+    },
+    Kind {
+        name: "audio",
+        width: 360,
+        height: 176,
+        props: "src assetName audioTitle",
+    },
     Kind {
         name: "note",
         width: 288,
@@ -403,7 +418,7 @@ impl<'a> Edit<'a> {
                     let checked = positioned(BTreeMap::new(), &args)?;
                     rendered = checked.get(key).cloned().unwrap_or_default();
                 }
-                "src" if def.name == "audio" => {},
+                "src" if def.name == "audio" => {}
                 "src" | "alarmImage" | "quoteImage" => self.media(&rendered)?,
                 "from" | "to" => rendered = self.cards[self.lookup(&rendered)?].get("id").into(),
                 "language" => {
@@ -628,7 +643,9 @@ impl<'a> Edit<'a> {
         let (emoji, image) = if value.is_null() {
             (String::new(), String::new())
         } else {
-            let icon = value.as_object().filter(|icon| icon.len() == 1)
+            let icon = value
+                .as_object()
+                .filter(|icon| icon.len() == 1)
                 .ok_or("Informe icon como {emoji}, {image} ou null.")?;
             if let Some(value) = icon.get("emoji") {
                 (name(value, "emoji")?, String::new())
@@ -648,7 +665,10 @@ impl<'a> Edit<'a> {
         let props = &op["props"];
         if card.get("type") == "banner" {
             if let Some(value) = props.get("bannerIcon") {
-                if !value.is_null() && !value.is_boolean() && !matches!(value.as_str(), Some("true" | "false")) {
+                if !value.is_null()
+                    && !value.is_boolean()
+                    && !matches!(value.as_str(), Some("true" | "false"))
+                {
                     return Err("bannerIcon deve ser true, false ou null.".into());
                 }
             }
@@ -1463,45 +1483,58 @@ pub(super) fn read_data(server: &Server, args: &Value) -> Outcome<Value> {
     Ok(json!({"space":space,"id":id,"type":typ,"revision":revision,"data":data,"nextOffset":next}))
 }
 
-
 fn check_audio(bytes: &[u8], ext: &str) -> Outcome<()> {
     let ok = match ext {
-        "wav" => bytes.starts_with(b"RIFF") && bytes.get(8..12)==Some(b"WAVE"),
+        "wav" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WAVE"),
         "mp3" => bytes.starts_with(b"ID3") || matches!(bytes, [255, 224..=255, ..]),
         "aac" => matches!(bytes, [255, 240..=255, ..]),
-        "ogg"|"oga"|"opus"=>bytes.starts_with(b"OggS"),
-        "m4a"=>bytes.get(4..8)==Some(b"ftyp"),
-        "flac"=>bytes.starts_with(b"fLaC"),
-        "webm"=>bytes.starts_with(&[26,69,223,163]),
-        _=>false,
+        "ogg" | "oga" | "opus" => bytes.starts_with(b"OggS"),
+        "m4a" => bytes.get(4..8) == Some(b"ftyp"),
+        "flac" => bytes.starts_with(b"fLaC"),
+        "webm" => bytes.starts_with(&[26, 69, 223, 163]),
+        _ => false,
     };
-    if !ok {return Err("Formato de áudio incompatível com a extensão.".into())}
+    if !ok {
+        return Err("Formato de áudio incompatível com a extensão.".into());
+    }
     Ok(())
 }
 
-pub(super) fn put_audio(server:&Server, args:&Value)->Outcome<Value>{
-    let ext=arg(args,"extension")?.to_ascii_lowercase();
-    let data=match (args["base64"].as_str(),args["file"].as_str()){
-        (Some(data),None) if data.len()<=1_400_000=>{
-            let bytes=STANDARD.decode(data).map_err(string)?;
-            if bytes.len()>1024*1024{return Err("Áudio base64 acima de 1 MiB.".into())}
+pub(super) fn put_audio(server: &Server, args: &Value) -> Outcome<Value> {
+    let ext = arg(args, "extension")?.to_ascii_lowercase();
+    let data = match (args["base64"].as_str(), args["file"].as_str()) {
+        (Some(data), None) if data.len() <= 1_400_000 => {
+            let bytes = STANDARD.decode(data).map_err(string)?;
+            if bytes.len() > 1024 * 1024 {
+                return Err("Áudio base64 acima de 1 MiB.".into());
+            }
             bytes
         }
-        (None,Some(name)) if safe_part(name) && name.to_ascii_lowercase().ends_with(&format!(".{ext}"))=>{
-            let dir=server.exchange.as_ref().ok_or("Configure --exchange.")?;
-            let path=dir.join(name).canonicalize().map_err(string)?;
-            if path.parent()!=Some(dir.as_path()) || !path.is_file(){return Err("Arquivo fora da pasta de troca.".into())}
-            let mut bytes=Vec::new();
-            const MAX:u64=24*1024*1024;
-            File::open(path).map_err(string)?.take(MAX+1).read_to_end(&mut bytes).map_err(string)?;
-            if bytes.len() as u64>MAX{return Err("Áudio acima de 24 MiB.".into())}
+        (None, Some(name))
+            if safe_part(name) && name.to_ascii_lowercase().ends_with(&format!(".{ext}")) =>
+        {
+            let dir = server.exchange.as_ref().ok_or("Configure --exchange.")?;
+            let path = dir.join(name).canonicalize().map_err(string)?;
+            if path.parent() != Some(dir.as_path()) || !path.is_file() {
+                return Err("Arquivo fora da pasta de troca.".into());
+            }
+            let mut bytes = Vec::new();
+            const MAX: u64 = 24 * 1024 * 1024;
+            File::open(path)
+                .map_err(string)?
+                .take(MAX + 1)
+                .read_to_end(&mut bytes)
+                .map_err(string)?;
+            if bytes.len() as u64 > MAX {
+                return Err("Áudio acima de 24 MiB.".into());
+            }
             bytes
         }
-        _=>return Err("Informe base64 até 1 MiB ou file na pasta de troca.".into()),
+        _ => return Err("Informe base64 até 1 MiB ou file na pasta de troca.".into()),
     };
-    check_audio(&data,&ext)?;
-    let _lock=server.mutation()?;
-    let reference=server.workspace.put_media(&data,&ext).map_err(string)?;
+    check_audio(&data, &ext)?;
+    let _lock = server.mutation()?;
+    let reference = server.workspace.put_media(&data, &ext).map_err(string)?;
     Ok(json!({"src":reference,"bytes":data.len()}))
 }
 
@@ -1534,13 +1567,27 @@ pub(super) fn place_created<'a>(
     args: &Value,
     existing: impl Iterator<Item = &'a str>,
 ) -> Outcome<BTreeMap<String, String>> {
-    let mut card = Card { attrs, body: String::new(), lines: None, changed: false, removed: false };
+    let mut card = Card {
+        attrs,
+        body: String::new(),
+        lines: None,
+        changed: false,
+        removed: false,
+    };
     if let Some(reference) = args.get("below") {
         let id = text(reference, "below", 120)?;
-        let neighbors: Vec<_> = existing.map(|attrs| Card {
-            attrs: fields(attrs), body: String::new(), lines: None, changed: false, removed: false,
-        }).collect();
-        let reference = neighbors.iter().find(|card| card.get("id") == id)
+        let neighbors: Vec<_> = existing
+            .map(|attrs| Card {
+                attrs: fields(attrs),
+                body: String::new(),
+                lines: None,
+                changed: false,
+                removed: false,
+            })
+            .collect();
+        let reference = neighbors
+            .iter()
+            .find(|card| card.get("id") == id)
             .ok_or("Bloco de referência não encontrado neste Space.")?;
         layout::below(&mut card, reference, &neighbors, args)?;
     } else {
@@ -1662,7 +1709,10 @@ pub(super) fn run(server: &Server, args: &Value) -> Outcome<Value> {
     if let Some((emoji, image)) = icon_update {
         let mut meta = String::new();
         for line in layout.frontmatter.lines() {
-            if !line.split_once(':').is_some_and(|(key, _)| matches!(key.trim(), "iconEmoji" | "iconImage")) {
+            if !line
+                .split_once(':')
+                .is_some_and(|(key, _)| matches!(key.trim(), "iconEmoji" | "iconImage"))
+            {
                 meta.push_str(line);
                 meta.push('\n');
             }
@@ -1749,20 +1799,42 @@ mod tests {
             {"op":"create","type":"banner","key":"b","props":{"src":image["src"],"bannerIcon":false,"crop":"0,0,1,0.5"}}
         ])).unwrap();
         let id = &result["keys"]["b"];
-        let read = || server.call("read_space", &json!({"space":"","summary":true})).unwrap();
+        let read = || {
+            server
+                .call("read_space", &json!({"space":"","summary":true}))
+                .unwrap()
+        };
         assert_eq!(read()["icon"]["emoji"], "🌙");
         let before = server.read("board.md").unwrap();
-        assert_eq!(read_one(&server, "", id.as_str().unwrap()).unwrap().1.get("bannerIcon"), "false");
-        assert!(batch(&server, json!([
-            {"op":"space_icon","icon":null},{"op":"update","id":id,"props":{"bannerIcon":123}}
-        ])).is_err());
+        assert_eq!(
+            read_one(&server, "", id.as_str().unwrap())
+                .unwrap()
+                .1
+                .get("bannerIcon"),
+            "false"
+        );
+        assert!(batch(
+            &server,
+            json!([
+                {"op":"space_icon","icon":null},{"op":"update","id":id,"props":{"bannerIcon":123}}
+            ])
+        )
+        .is_err());
         assert_eq!(before, server.read("board.md").unwrap());
         assert!(batch(&server, json!([{"op":"space_icon"}])).is_err());
-        assert!(batch(&server, json!([{"op":"space_icon","icon":{"image":"missing.png"}}])).is_err());
-        batch(&server, json!([
-            {"op":"space_icon","icon":{"image":image["src"]}},
-            {"op":"update","id":id,"props":{"bannerIcon":null}}
-        ])).unwrap();
+        assert!(batch(
+            &server,
+            json!([{"op":"space_icon","icon":{"image":"missing.png"}}])
+        )
+        .is_err());
+        batch(
+            &server,
+            json!([
+                {"op":"space_icon","icon":{"image":image["src"]}},
+                {"op":"update","id":id,"props":{"bannerIcon":null}}
+            ]),
+        )
+        .unwrap();
         assert_eq!(read()["icon"]["image"], image["src"]);
         let after = server.read("board.md").unwrap();
         assert!(after.contains("custom: preserved") && after.contains("crop="));
@@ -1776,8 +1848,12 @@ mod tests {
     #[test]
     fn shortcut_icon_round_trip_preserves_the_target_and_supports_removal() {
         let (root, server) = workspace();
-        let target = "---\ntela: 1\nkind: board\nid: b_target\ntitle: Destination\niconEmoji: 🏠\n---\n";
-        server.workspace.write_text("target/board.md", target).unwrap();
+        let target =
+            "---\ntela: 1\nkind: board\nid: b_target\ntitle: Destination\niconEmoji: 🏠\n---\n";
+        server
+            .workspace
+            .write_text("target/board.md", target)
+            .unwrap();
         let created = batch(&server, json!([
             {"op":"create","type":"board","key":"shortcut","props":{"target":"target"},"markdown":"Alias","icon":{"emoji":"🧭"}}
         ])).unwrap();
@@ -1786,9 +1862,17 @@ mod tests {
         assert_eq!(read(&server), json!({"emoji":"🧭"}));
         batch(&server, json!([{"op":"update","id":id,"x":50}])).unwrap();
         assert_eq!(read(&server), json!({"emoji":"🧭"}));
-        assert!(batch(&server, json!([{"op":"update","id":id,"icon":{"image":"missing.png"}}])).is_err());
+        assert!(batch(
+            &server,
+            json!([{"op":"update","id":id,"icon":{"image":"missing.png"}}])
+        )
+        .is_err());
         let image = put_image(&server, &json!({"base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2sAAAAASUVORK5CYII="})).unwrap();
-        batch(&server, json!([{"op":"update","id":id,"icon":{"image":image["src"]}}])).unwrap();
+        batch(
+            &server,
+            json!([{"op":"update","id":id,"icon":{"image":image["src"]}}]),
+        )
+        .unwrap();
         let reopened = Server::open(root.path(), true, None).unwrap();
         assert_eq!(read(&reopened), json!({"image":image["src"]}));
         let (_, card) = read_one(&reopened, "", id).unwrap();
@@ -1796,13 +1880,22 @@ mod tests {
         assert_eq!(card.get("target"), "target");
         assert_eq!(reopened.read("target/board.md").unwrap(), target);
         batch(&reopened, json!([{"op":"update","id":id,"icon":null}])).unwrap();
-        assert_eq!(read(&Server::open(root.path(), true, None).unwrap()), Value::Null);
+        assert_eq!(
+            read(&Server::open(root.path(), true, None).unwrap()),
+            Value::Null
+        );
     }
 
     #[test]
     fn aligned_creation_copies_geometry_and_skips_occupied_space() {
         let (_root, server) = workspace();
-        server.workspace.write_text("target/board.md", "---\ntela: 1\nkind: board\ntitle: Destination\n---\n").unwrap();
+        server
+            .workspace
+            .write_text(
+                "target/board.md",
+                "---\ntela: 1\nkind: board\ntitle: Destination\n---\n",
+            )
+            .unwrap();
         let output = batch(&server, json!([
             {"op":"create","type":"board","key":"first","props":{"target":"target"},"x":30,"y":40,"w":250,"h":100},
             {"op":"create","type":"note","key":"obstacle","x":38,"y":170,"w":112,"h":94},
@@ -1813,13 +1906,17 @@ mod tests {
         ])).unwrap();
         let rect = |key: &str| {
             let (_, card) = read_one(&server, "", output["keys"][key].as_str().unwrap()).unwrap();
-            ["x","y","w","h"].map(|field| card.number(field))
+            ["x", "y", "w", "h"].map(|field| card.number(field))
         };
-        assert_eq!(rect("obstacle"), [38.,170.,112.,94.]);
-        assert_eq!(rect("second"), [30.,288.,250.,100.]);
-        assert_eq!(rect("title"), [30.,412.,250.,112.]);
-        assert_eq!(rect("explicit"), [400.,15.,166.,70.]);
-        assert!(batch(&server, json!([{"op":"create","type":"note","below":"missing"}])).is_err());
+        assert_eq!(rect("obstacle"), [38., 170., 112., 94.]);
+        assert_eq!(rect("second"), [30., 288., 250., 100.]);
+        assert_eq!(rect("title"), [30., 412., 250., 112.]);
+        assert_eq!(rect("explicit"), [400., 15., 166., 70.]);
+        assert!(batch(
+            &server,
+            json!([{"op":"create","type":"note","below":"missing"}])
+        )
+        .is_err());
     }
 
     #[test]
@@ -1900,13 +1997,22 @@ mod tests {
     #[test]
     fn sync_accepts_a_single_block() {
         let (_root, server) = workspace();
-        let result = batch(&server, json!([
-            {"op":"create","type":"text","key":"original","markdown":"Um bloco"},
-            {"op":"sync","ids":["@original"],"key":"shared","title":"Shared"}
-        ])).unwrap();
+        let result = batch(
+            &server,
+            json!([
+                {"op":"create","type":"text","key":"original","markdown":"Um bloco"},
+                {"op":"sync","ids":["@original"],"key":"shared","title":"Shared"}
+            ]),
+        )
+        .unwrap();
         let (_, group) = read_one(&server, "", result["keys"]["shared"].as_str().unwrap()).unwrap();
         let hidden = format!(".{}", group.get("syncId"));
-        let (_, card) = read_one(&server, &hidden, result["keys"]["original"].as_str().unwrap()).unwrap();
+        let (_, card) = read_one(
+            &server,
+            &hidden,
+            result["keys"]["original"].as_str().unwrap(),
+        )
+        .unwrap();
         assert_eq!(card.body.trim(), "Um bloco");
     }
 

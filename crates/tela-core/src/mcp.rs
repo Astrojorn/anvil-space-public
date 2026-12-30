@@ -16,17 +16,17 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use tela_format::{assemble_board, normalize, scan_board};
 
-use crate::{backup, SearchOptions, Workspace};
 use crate::workspace_mutation::LOCK_BUSY;
+use crate::{backup, SearchOptions, Workspace};
 
 #[path = "mcp_canvas.rs"]
 pub(crate) mod canvas;
-#[path="mcp_query.rs"]
-mod query;
-#[path="mcp_view.rs"]
-mod view;
-#[path="mcp_models.rs"]
+#[path = "mcp_models.rs"]
 mod models;
+#[path = "mcp_query.rs"]
+mod query;
+#[path = "mcp_view.rs"]
+mod view;
 
 const MODERN: &str = "2026-07-28";
 const LEGACY: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -36,11 +36,20 @@ const MAX_BOARD: u64 = crate::SEARCH_MAX_FILE;
 
 fn validate_marker(kind: &str, body: &str) -> Outcome<()> {
     match kind {
-        "rating" if !matches!(body, "0" | "1" | "2" | "3" | "4" | "5") =>
-            Err("Use uma nota inteira entre 0 e 5.".into()),
-        "tag" if body.trim().is_empty() || body.lines().any(|line| !line.trim().strip_prefix(['#', '@'])
-            .is_some_and(|value| !value.trim().is_empty())) =>
-            Err("Use #tag ou @menção, uma por linha.".into()),
+        "rating" if !matches!(body, "0" | "1" | "2" | "3" | "4" | "5") => {
+            Err("Use uma nota inteira entre 0 e 5.".into())
+        }
+        "tag"
+            if body.trim().is_empty()
+                || body.lines().any(|line| {
+                    !line
+                        .trim()
+                        .strip_prefix(['#', '@'])
+                        .is_some_and(|value| !value.trim().is_empty())
+                }) =>
+        {
+            Err("Use #tag ou @menção, uma por linha.".into())
+        }
         _ => Ok(()),
     }
 }
@@ -68,12 +77,12 @@ pub fn workspace_access(workspace: &Workspace) -> Outcome<WorkspaceAccess> {
     let path = workspace.resolve(ACCESS_FILE).map_err(string)?;
     let file = match File::open(&path) {
         Ok(file) => file,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            match fs::symlink_metadata(path) {
-                Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(WorkspaceAccess::Allowed),
-                _ => return Err("Não foi possível confirmar a permissão MCP.".into()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => match fs::symlink_metadata(path) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Ok(WorkspaceAccess::Allowed)
             }
-        }
+            _ => return Err("Não foi possível confirmar a permissão MCP.".into()),
+        },
         Err(error) => return Err(format!("Não foi possível ler a permissão MCP: {error}")),
     };
     let mut state = String::new();
@@ -93,7 +102,14 @@ pub fn workspace_access_allowed(workspace: &Workspace) -> Outcome<bool> {
 }
 
 pub fn set_workspace_access(workspace: &Workspace, allowed: bool) -> Outcome<()> {
-    set_workspace_access_mode(workspace, if allowed { WorkspaceAccess::Allowed } else { WorkspaceAccess::Blocked })
+    set_workspace_access_mode(
+        workspace,
+        if allowed {
+            WorkspaceAccess::Allowed
+        } else {
+            WorkspaceAccess::Blocked
+        },
+    )
 }
 
 pub fn set_workspace_access_mode(workspace: &Workspace, mode: WorkspaceAccess) -> Outcome<()> {
@@ -479,7 +495,6 @@ const REVISION_CONFLICT: &str = "O conteúdo mudou. Leia novamente antes de grav
 const TRANSACTION_BUSY: &str =
     "O app está finalizando uma operação de armazenamento. Tente novamente.";
 
-
 fn required_revision(args: &Value, current: &str) -> Outcome<()> {
     if arg(args, "revision")? == revision(current) {
         Ok(())
@@ -616,7 +631,7 @@ pub struct Server {
     initialized: bool,
     client: String,
     request_number: u64,
-    history:view::History,
+    history: view::History,
 }
 
 impl Server {
@@ -642,7 +657,7 @@ impl Server {
             initialized: false,
             client: "MCP".into(),
             request_number: 0,
-            history:Default::default(),
+            history: Default::default(),
         })
     }
 
@@ -652,9 +667,16 @@ impl Server {
             .stat(file)
             .map_err(string)?
             .ok_or("Arquivo indisponível.")?;
-        let limit = if file == "board.md" || file.ends_with("/board.md") { MAX_BOARD } else { MAX_TEXT };
+        let limit = if file == "board.md" || file.ends_with("/board.md") {
+            MAX_BOARD
+        } else {
+            MAX_TEXT
+        };
         if stat.is_dir || stat.size > limit {
-            return Err(format!("Arquivo indisponível ou acima de {} MiB.", limit / 1048576));
+            return Err(format!(
+                "Arquivo indisponível ou acima de {} MiB.",
+                limit / 1048576
+            ));
         }
         self.workspace.read_text(file).map_err(string)
     }
@@ -750,15 +772,16 @@ impl Server {
 
     fn call(&self, name: &str, args: &Value) -> Outcome<Value> {
         match name {
-            "list_models"=>self.list_models(args),
-            "read_model"=>self.read_model(args),
-            "manage_model"=>self.manage_model(args),
+            "list_models" => self.list_models(args),
+            "read_model" => self.read_model(args),
+            "manage_model" => self.manage_model(args),
             "read_workspace" | "rename_workspace" => {
                 let rename = name == "rename_workspace";
                 let _lock = if rename { Some(self.mutation()?) } else { None };
                 let before = self.read("workspace.md")?;
                 let source = normalize(&before);
-                let (meta, body) = source.strip_prefix("---\n")
+                let (meta, body) = source
+                    .strip_prefix("---\n")
                     .and_then(|s| s.split_once("\n---"))
                     .filter(|(_, body)| body.is_empty() || body.starts_with('\n'))
                     .ok_or("Cabeçalho do workspace inválido.")?;
@@ -786,7 +809,9 @@ impl Server {
                         replaced = true;
                         if line.trim_end().strip_prefix("# ") == old.as_deref() && old.is_some() {
                             after.push_str(&format!("# {new}"));
-                            if line.ends_with('\n') { after.push('\n'); }
+                            if line.ends_with('\n') {
+                                after.push('\n');
+                            }
                             continue;
                         }
                     }
@@ -795,7 +820,9 @@ impl Server {
                 if after.len() as u64 > MAX_TEXT {
                     return Err("Configuração de workspace grande demais.".into());
                 }
-                self.workspace.write_text("workspace.md", &after).map_err(string)?;
+                self.workspace
+                    .write_text("workspace.md", &after)
+                    .map_err(string)?;
                 Ok(json!({"name":new,"revision":revision(&after)}))
             }
             "count_spaces" => Ok(json!({"spaces": count_spaces(&self.workspace)?})),
@@ -823,7 +850,9 @@ impl Server {
                     .collect();
                 Ok(json!({"parent":parent,"spaces":spaces,"nextOffset":next}))
             }
-            "read_image"|"render_space"|"read_region"|"read_connections"|"read_changes"=>self.inspect_board(name,args),
+            "read_image" | "render_space" | "read_region" | "read_connections" | "read_changes" => {
+                self.inspect_board(name, args)
+            }
             "read_space" | "read_card" | "read_audio" | "export_space" => {
                 let space = canvas::canvas_space(arg(args, "space")?)?;
                 let md = self.read(&board_file(&space))?;
@@ -843,11 +872,14 @@ impl Server {
                                     return Err("Este bloco não é de áudio.".into());
                                 }
                                 let reference = attrs.get("src").ok_or("Áudio indisponível.")?;
-                                let mime = crate::media::audio_mime(reference).ok_or("Formato de áudio inválido.")?;
+                                let mime = crate::media::audio_mime(reference)
+                                    .ok_or("Formato de áudio inválido.")?;
                                 let bytes = self.workspace.read_audio(reference).map_err(string)?;
-                                return Ok(json!({"space":space,"id":id,"revision":rev,"markdown":card.body,
+                                return Ok(
+                                    json!({"space":space,"id":id,"revision":rev,"markdown":card.body,
                                     "name":attrs.get("audioTitle").filter(|s| !s.is_empty()).or_else(||attrs.get("assetName")),"bytes":bytes.len(),
-                                    "audio":{"type":"audio","mimeType":mime,"data":STANDARD.encode(&bytes)}}));
+                                    "audio":{"type":"audio","mimeType":mime,"data":STANDARD.encode(&bytes)}}),
+                                );
                             }
                             let mut result = json!({"space":space,"revision":rev,"attributes":attrs,"markdown":card.body});
                             if attrs.get("type").is_some_and(|kind| kind == "board") {
@@ -858,9 +890,13 @@ impl Server {
                     }
                     return Err("Bloco indisponível.".into());
                 }
-                if args["track"]==true{self.track(&space,&rev,&board,args)?;}
+                if args["track"] == true {
+                    self.track(&space, &rev, &board, args)?;
+                }
                 if args["summary"] == true {
-                    return Ok(json!({"space":space,"revision":rev,"icon":canvas::space_icon(board.frontmatter),"cardCount":board.cards.len()}));
+                    return Ok(
+                        json!({"space":space,"revision":rev,"icon":canvas::space_icon(board.frontmatter),"cardCount":board.cards.len()}),
+                    );
                 }
                 let compact = args["compact"] == true;
                 let mut page_args = args.clone();
@@ -898,7 +934,7 @@ impl Server {
                     json!({"space":space,"title":title(board.frontmatter, &space),"icon":canvas::space_icon(board.frontmatter),"revision":rev,"cards":cards,"nextOffset":next}),
                 )
             }
-            "search" | "find_objects" => self.find(args, name=="find_objects"),
+            "search" | "find_objects" => self.find(args, name == "find_objects"),
             "list_documents" => {
                 let dir = if args["shared"].as_bool().unwrap_or(true) {
                     "topics".into()
@@ -965,9 +1001,17 @@ impl Server {
             "create_space" | "import_space" => self.write_space(name, args),
             "export_workspace" => {
                 let target = self.exchange.as_ref().ok_or("Configure --exchange.")?;
-                let result = backup::backup_with_commit(&self.workspace, std::slice::from_ref(target), None, ||
-                    self.authorize_commit(false).map(Some).map_err(io::Error::other))
-                    .map_err(string)?;
+                let result = backup::backup_with_commit(
+                    &self.workspace,
+                    std::slice::from_ref(target),
+                    None,
+                    || {
+                        self.authorize_commit(false)
+                            .map(Some)
+                            .map_err(io::Error::other)
+                    },
+                )
+                .map_err(string)?;
                 let created = &result[0];
                 let path = created
                     .path
@@ -989,8 +1033,12 @@ impl Server {
                     return Err("Arquivo fora da pasta de troca.".into());
                 }
                 let output =
-                    backup::restore_with_commit(File::open(input).map_err(string)?, target, ||
-                        self.authorize_commit(true).map(Some).map_err(io::Error::other)).map_err(string)?;
+                    backup::restore_with_commit(File::open(input).map_err(string)?, target, || {
+                        self.authorize_commit(true)
+                            .map(Some)
+                            .map_err(io::Error::other)
+                    })
+                    .map_err(string)?;
                 Ok(json!({"path":backup::display_path(&output)}))
             }
             _ => Err("Ferramenta desconhecida.".into()),
@@ -1095,7 +1143,11 @@ impl Server {
             ("w".into(), "240".into()),
             ("h".into(), "96".into()),
         ]);
-        let link = canvas::place_created(positioned(link, args)?, args, parent.cards.iter().map(|card| card.attrs))?;
+        let link = canvas::place_created(
+            positioned(link, args)?,
+            args,
+            parent.cards.iter().map(|card| card.attrs),
+        )?;
         let link = serialize_attrs(&link);
         let updated = format!(
             "{}\n\n{}",
@@ -1227,7 +1279,8 @@ impl Server {
                 }
                 attrs.insert("level".into(), level.into());
             }
-            let attrs = canvas::place_created(attrs, args, board.cards.iter().map(|card| card.attrs))?;
+            let attrs =
+                canvas::place_created(attrs, args, board.cards.iter().map(|card| card.attrs))?;
             validate_marker(kind, body(args)?)?;
             let content = card_source(&serialize_attrs(&attrs), body(args)?);
             let updated = format!("{}\n\n{content}", normalized.trim_end_matches('\n'));
@@ -1251,7 +1304,9 @@ impl Server {
             let markdown = if args["markdown"].is_null() {
                 card.body
             } else {
-                if !attrs.get("type").is_some_and(|kind| is_text_card(kind) || matches!(kind.as_str(), "audio" | "rating" | "tag")) {
+                if !attrs.get("type").is_some_and(|kind| {
+                    is_text_card(kind) || matches!(kind.as_str(), "audio" | "rating" | "tag")
+                }) {
                     return Err("O conteúdo deste tipo de bloco exige edição no app.".into());
                 }
                 validate_marker(&attrs["type"], body(args)?)?;
@@ -1613,13 +1668,17 @@ impl Server {
                     activity.started();
                 }
                 let mut output = self.call(name, &args);
-                let denied = output.as_ref().err().filter(|message| {
-                    matches!(message.as_str(), ACCESS_BLOCKED | ACCESS_READ_ONLY)
-                }).map(|message| access_error(id, message));
+                let denied = output
+                    .as_ref()
+                    .err()
+                    .filter(|message| matches!(message.as_str(), ACCESS_BLOCKED | ACCESS_READ_ONLY))
+                    .map(|message| access_error(id, message));
                 if let Some(activity) = activity {
                     activity.finish(&output, started);
                 }
-                if denied.is_some() { return denied; }
+                if denied.is_some() {
+                    return denied;
+                }
                 // A read that overlaps revocation must not return workspace data.
                 // Completed mutations keep their success response so callers do not retry a committed change.
                 if !write {
@@ -1633,15 +1692,19 @@ impl Server {
                     }
                 }
                 match output {
-                    Ok(Value::Object(mut output)) if matches!(name,"read_image"|"render_space")=>{
-                        let image=output.remove("image").expect("image result");
+                    Ok(Value::Object(mut output))
+                        if matches!(name, "read_image" | "render_space") =>
+                    {
+                        let image = output.remove("image").expect("image result");
                         json!({"content":[image],"structuredContent":output})
                     }
                     Ok(Value::Object(mut output)) if name == "read_audio" => {
                         let audio = output.remove("audio").expect("read_audio returned audio");
                         json!({"content":[audio],"structuredContent":output})
                     }
-                    Ok(output) if modern || params["_meta"]["anvil/structuredOnly"]==true => json!({"content":[],"structuredContent":output}),
+                    Ok(output) if modern || params["_meta"]["anvil/structuredOnly"] == true => {
+                        json!({"content":[],"structuredContent":output})
+                    }
                     Ok(output) => {
                         json!({"content":[{"type":"text","text":output.to_string()}],"structuredContent":output})
                     }
@@ -1729,7 +1792,11 @@ mod tests {
     fn workspace_rename_keeps_other_settings_and_checks_revision() {
         let (root, server) = setup();
         let file = root.path().join("workspace.md");
-        fs::write(&file, "---\ntela: 1\nkind: workspace\nname: Test\ncustom: true\n---\n\n# Test\n\nNotes\n").unwrap();
+        fs::write(
+            &file,
+            "---\ntela: 1\nkind: workspace\nname: Test\ncustom: true\n---\n\n# Test\n\nNotes\n",
+        )
+        .unwrap();
         let current = server.call("read_workspace", &json!({})).unwrap();
         assert_eq!(current["name"], "Test");
         let args = json!({"revision":current["revision"],"name":"  Livros: 2026  "});
@@ -1740,7 +1807,12 @@ mod tests {
         let text = fs::read_to_string(&file).unwrap();
         assert!(text.contains("custom: true\n") && text.ends_with("# Livros: 2026\n\nNotes\n"));
         set_workspace_access_mode(&server.workspace, WorkspaceAccess::ReadOnly).unwrap();
-        assert!(server.call("rename_workspace", &json!({"name":"invalid","revision":result["revision"]})).is_err());
+        assert!(server
+            .call(
+                "rename_workspace",
+                &json!({"name":"invalid","revision":result["revision"]})
+            )
+            .is_err());
         assert_eq!(text, fs::read_to_string(file).unwrap());
     }
 
@@ -1749,9 +1821,18 @@ mod tests {
         let (_root, mut server) = setup();
         server.initialized = false;
         let tools = server.tools();
-        for (method, required) in [("server/discover", "supportedVersions"), ("tools/list", "tools")] {
-            let response = server.response(json!({"jsonrpc":"2.0","id":1,"method":method,
-                "params":{"_meta":{(VERSION_KEY):MODERN}}}), "test", &tools).unwrap();
+        for (method, required) in [
+            ("server/discover", "supportedVersions"),
+            ("tools/list", "tools"),
+        ] {
+            let response = server
+                .response(
+                    json!({"jsonrpc":"2.0","id":1,"method":method,
+                "params":{"_meta":{(VERSION_KEY):MODERN}}}),
+                    "test",
+                    &tools,
+                )
+                .unwrap();
             let result = &response["result"];
             assert_eq!(result["resultType"], "complete");
             assert_eq!(result["ttlMs"], 0);
@@ -1799,23 +1880,35 @@ mod tests {
         let current = server.workspace.read_text("board.md").unwrap();
         let board = format!("{current}\n::: card id=c_audio type=audio src={reference} assetName=sample.wav bytes=12\nManual\n:::\n");
         server.workspace.write_text("board.md", &board).unwrap();
-        let read = call(&mut server, "read_audio", json!({"space":"","id":"c_audio"}));
+        let read = call(
+            &mut server,
+            "read_audio",
+            json!({"space":"","id":"c_audio"}),
+        );
         let result = &read["result"];
         assert_eq!(result["content"][0]["type"], "audio");
         assert_eq!(result["content"][0]["mimeType"], "audio/wav");
         assert_eq!(result["content"][0]["data"], STANDARD.encode(bytes));
         assert_eq!(result["structuredContent"]["markdown"], "Manual");
         let revision = &result["structuredContent"]["revision"];
-        let edited = call(&mut server, "update_card", json!({
-            "space":"","id":"c_audio","revision":revision,"markdown":"Descrição da gravação"
-        }));
+        let edited = call(
+            &mut server,
+            "update_card",
+            json!({
+                "space":"","id":"c_audio","revision":revision,"markdown":"Descrição da gravação"
+            }),
+        );
         assert_eq!(edited["result"]["structuredContent"]["type"], "audio");
         let next = server.workspace.read_text("board.md").unwrap();
         assert!(next.contains(&reference));
         assert!(next.contains("Descrição da gravação"));
         assert_eq!(server.workspace.read_audio(&reference).unwrap(), bytes);
 
-        let note = call(&mut server, "read_audio", json!({"space":"","id":"c_start"}));
+        let note = call(
+            &mut server,
+            "read_audio",
+            json!({"space":"","id":"c_start"}),
+        );
         assert_eq!(note["result"]["isError"], true);
     }
 
@@ -1984,27 +2077,49 @@ mod tests {
         let (_root, mut server) = setup();
         let (_other_root, mut other) = setup();
         let current = server.read("board.md").unwrap();
-        let write = |revision| json!({"space":"","revision":revision,"type":"note","markdown":"fixture"});
-        assert_eq!(call(&mut server, "count_spaces", json!({}))["result"]["structuredContent"]["spaces"], 1);
-        assert_eq!(call(&mut server, "create_card", write(revision(&current)))["result"]["structuredContent"]["type"], "note");
+        let write =
+            |revision| json!({"space":"","revision":revision,"type":"note","markdown":"fixture"});
+        assert_eq!(
+            call(&mut server, "count_spaces", json!({}))["result"]["structuredContent"]["spaces"],
+            1
+        );
+        assert_eq!(
+            call(&mut server, "create_card", write(revision(&current)))["result"]
+                ["structuredContent"]["type"],
+            "note"
+        );
         let saved = server.read("board.md").unwrap();
         set_workspace_access_mode(&server.workspace, WorkspaceAccess::ReadOnly).unwrap();
-        assert_eq!(call(&mut server, "count_spaces", json!({}))["result"]["structuredContent"]["spaces"], 1);
+        assert_eq!(
+            call(&mut server, "count_spaces", json!({}))["result"]["structuredContent"]["spaces"],
+            1
+        );
         let denied = call(&mut server, "create_card", write(revision(&saved)));
-        assert_eq!(denied["error"]["data"]["reason"], "workspace_access_read_only");
+        assert_eq!(
+            denied["error"]["data"]["reason"],
+            "workspace_access_read_only"
+        );
         assert_eq!(server.read("board.md").unwrap(), saved);
         assert_eq!(server.mutation().unwrap_err(), ACCESS_READ_ONLY);
         let other_revision = revision(&other.read("board.md").unwrap());
-        assert_eq!(call(&mut other, "create_card", write(other_revision))["result"]["structuredContent"]["type"], "note");
+        assert_eq!(
+            call(&mut other, "create_card", write(other_revision))["result"]["structuredContent"]
+                ["type"],
+            "note"
+        );
         set_workspace_access_mode(&server.workspace, WorkspaceAccess::Blocked).unwrap();
-        assert_eq!(call(&mut server, "count_spaces", json!({}))["error"]["data"]["reason"], "workspace_access_blocked");
+        assert_eq!(
+            call(&mut server, "count_spaces", json!({}))["error"]["data"]["reason"],
+            "workspace_access_blocked"
+        );
     }
 
     #[test]
     fn a_write_that_waits_for_the_workspace_lock_rechecks_access_before_saving() {
         let (_root, server) = setup();
         let initial = server.read("board.md").unwrap();
-        let request = json!({"space":"","revision":revision(&initial),"type":"note","markdown":"pending"});
+        let request =
+            json!({"space":"","revision":revision(&initial),"type":"note","markdown":"pending"});
         let lock = server.workspace.lock_mutations().unwrap();
         std::thread::scope(|scope| {
             let (entered, ready) = std::sync::mpsc::channel();
@@ -2015,7 +2130,10 @@ mod tests {
             });
             ready.recv().unwrap();
             // Publish revocation while holding the same lock used by the desktop setter.
-            server.workspace.write_text(ACCESS_FILE, "read-only").unwrap();
+            server
+                .workspace
+                .write_text(ACCESS_FILE, "read-only")
+                .unwrap();
             drop(lock);
             assert_eq!(write.join().unwrap().unwrap_err(), ACCESS_READ_ONLY);
         });

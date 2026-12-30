@@ -2,7 +2,7 @@ import { t, interfaceLanguage } from './i18n.js';
 import { h, $, icon, nowParts, toast } from './core/util.js';
 import { bus } from './core/bus.js';
 import { checkExternalChange, readRecents, workspaceLabel, ws } from './core/workspace.js';
-import { activityState, activityPage, activityAlarms, alarmSource, toggleFavorite, moveFavorite, readNotifications, dateLabel } from './core/activity.js';
+import { signalMcp, activityState, activityPage, activityAlarms, alarmSource, toggleFavorite, moveFavorite, readNotifications, dateLabel } from './core/activity.js';
 import { modal } from './dialogs.js';
 import { api } from './core/api.js';
 
@@ -188,6 +188,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
   async function pollMcp() {
     pollTimer = undefined;
     let changed = false;
+    let notify = false;
     const root = ws.root;
     try {
       if (!root) return;
@@ -206,7 +207,13 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
       if (snapshot) {
         if (full) lastFullRead = Date.now();
         changed = snapshot.cursor !== cursor && !!snapshot.cursor;
+        const initial = cursor === undefined;
         cursor = snapshot.cursor;
+        // Fast tools can start and finish between polls. Announce each new
+        // batch once, never replay completed history on open or workspace switch.
+        const previousIds = new Set(events.map(event => event.id));
+        notify = snapshot.events.some(event => !previousIds.has(event.id) &&
+          (event.status === 'running' || (!initial && event.ended > Date.now() - 2200)));
         const known = new Set(events.filter(event => event.status === 'done').map(event => event.id));
         if (!full || known.size) {
           for (const event of snapshot.events) {
@@ -227,6 +234,7 @@ export function initWorkspacePanel(toolbar, { openPage, renameSpace, workspaces 
         if ((changed || full) && mcpMode && open) requestRender();
       }
       showMcpStatus();
+      if (notify && !mcpStatus.hidden) signalMcp().catch(() => {});
       if (refreshPending && ws.board && !ws.dirty && ws.saveState === 'saved' && !ws.syncedDraft) {
         await checkExternalChange(true);
         refreshPending = ws.dirty || ws.saveState !== 'saved';

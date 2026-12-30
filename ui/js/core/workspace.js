@@ -23,6 +23,7 @@ export const DEFAULTS = {
   theme: 'auto',
   tabWidth: 160,
   scrollZoom: false,
+  mcpSound: true,
   showMarkdownSource: false,
   contrastTextSelection: true,
   showBannerIcon: true,
@@ -648,6 +649,36 @@ export function beginSyncedDraft(syncId, instanceId) {
   });
 }
 
+// Resolve the original parent by ID even when editing a copy in another Space.
+// Only the staged copy receives targets, so failed saves leave a retryable draft.
+async function applySyncedChildren(board, file, current) {
+  const sourceId = board.meta.syncSourceId;
+  const parents = sourceId ? (await listBoards()).filter(({ id }) => id === sourceId) : [];
+  if (parents.length !== 1 || parents[0].path.some(part => part.startsWith('.'))) {
+    throw new Error(t('Não foi possível identificar o Space de origem do grupo.'));
+  }
+  const parent = parents[0].path;
+  const staged = structuredClone(board);
+  await storageTransaction(async (tx) => {
+    for (const card of staged.cards) {
+      if (card.type !== 'board' || card.props.pendingChild !== true) continue;
+      const title = card.body.trim() || t('Novo Space');
+      const folder = await uniqueName(boardDir(parent), slugify(title));
+      const child = newBoard(title);
+      const path = [...parent, folder];
+      await tx.create(boardFile(path), serializeBoard(child));
+      delete card.props.pendingChild;
+      card.props.target = boardDir(path);
+      card.props.targetId = child.id;
+    }
+    if ((await readBoardInfo(parent)).id !== sourceId || await api.readText(file) !== current) {
+      throw new Error(t('O grupo foi alterado fora do editor. Cancele e abra a edição novamente.'));
+    }
+    await tx.write(file, serializeBoard(staged), current);
+  });
+  return staged;
+}
+
 export function finishSyncedDraft(apply) {
   return queueNavigation(async () => {
     const draft = ws.syncedDraft;
@@ -665,7 +696,9 @@ export function finishSyncedDraft(apply) {
         else if (next !== current) {
           if (current !== draft.source) throw new Error(t('O grupo foi alterado fora do editor. Cancele e abra a edição novamente.'));
           assertStorageReady();
-          await api.writeText(file, next, current);
+          if (board.cards.some(card => card.type === 'board' && card.props.pendingChild === true)) {
+            board = await applySyncedChildren(board, file, current);
+          } else await api.writeText(file, next, current);
         }
       }
       ws.board = draft.origin;

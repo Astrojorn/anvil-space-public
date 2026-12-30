@@ -3,7 +3,7 @@
 import { themeColors } from './core/palette.js';
 import { t } from './i18n.js';
 import { bus } from './core/bus.js';
-import { downloadFile, h, $, icon, toast, debounce, nowParts } from './core/util.js';
+import { downloadFile, h, $, icon, toast, debounce, nowParts, writeClipboardText } from './core/util.js';
 import { api, isTauri, searchLocation } from './core/api.js';
 import { renderMarkdown } from './core/markdown.js';
 import { parseBoard, serializeBoard, slugify } from './core/format.js';
@@ -58,8 +58,8 @@ export function applyTheme() {
 // =============================================================== ferramentas
 
 function availableInDraft(tool) {
-  return tool.plugin === 'core' && tool.id !== 'scratchpad' && !tool.action
-    && !['board', 'doc', 'database', 'database-query'].includes(tool.create?.cardType);
+  return tool.plugin === 'core' && tool.id !== 'scratchpad' && (!tool.action || tool.id === 'space-reference')
+    && !['doc', 'database', 'database-query'].includes(tool.create?.cardType);
 }
 
 export function activateTool(id) {
@@ -357,12 +357,20 @@ function favoriteAction(path, anchor) {
   };
 }
 
-function openPageActions(anchor, path, { title, rename = false } = {}) {
+function openPageActions(anchor, path, { rename = false } = {}) {
+  const title = ws.titles[path.length];
   menu(anchor, [
-    ...(title ? [{ header: title }] : []),
     favoriteAction(path, anchor),
+    { label: t('Copiar título'), icon: 'copy', disabled: !title, async run() {
+      try {
+        await writeClipboardText(title);
+        toast(t('Título copiado.'));
+      } catch {
+        toast(t('Não foi possível copiar.'), 'error');
+      }
+    } },
     { label: t('Alterar ícone da página…'), icon: 'image', run() {
-      editBoardIcon({ path, title: ws.titles[path.length], icon: ws.icons[path.length] }, anchor);
+      editBoardIcon({ path, title, icon: ws.icons[path.length] }, anchor);
     } },
     ...(rename ? [{ label: t('Renomear página…'), icon: 'edit', run: renameCurrentBoard }] : []),
   ], { keyboard: true });
@@ -1238,7 +1246,8 @@ function openSettings() {
   );
   const spelling = spellingSettings();
   const backup = backupSettings(switchWorkspace);
-  content.append(backup.panel, mcpSettings(), spelling.panel,
+  content.append(backup.panel, mcpSettings(row(t('Som de atividade do MCP'),
+    t('Tocar um som quando uma operação do MCP começar.'), toggle('mcpSound'))), spelling.panel,
     h('section', {}, h('h3', {}, t('Sobre')), aboutVersion, appUpdateSettings(),
       row(t('Feedback'), t('O formulário público abre no GitHub. Use dados de exemplo.'),
         h('button', { class: 'btn', type: 'button',

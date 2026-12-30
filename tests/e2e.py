@@ -1327,6 +1327,55 @@ def check_inline_emoji(page):
     expect(page.locator('.card[data-type=note]').first).to_contain_text('Antes 🚀 depois ❤️')
 
 
+def check_large_note_layout(page):
+    result = page.evaluate("""async () => {
+        const W = await import('/js/core/workspace.js');
+        const C = await import('/js/canvas.js');
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const cards = W.ws.board.cards = Array.from({length: 500}, (_, i) => ({
+            id: 'c_' + String(i).padStart(8, '0'), type: i % 2 ? 'note' : 'text',
+            props: {}, x: i * 320, y: 40, w: 240, h: 120, body: 'Nota ' + i
+        }));
+        Object.assign(C.view, {x: 0, y: 0, zoom: 1});
+        C.renderBoard();
+        C.applyView();
+        const el = i => document.querySelector('.card[data-id="' + cards[i].id + '"]');
+        const visible = i => el(i).getBoundingClientRect().width > 0;
+        const before = visible(0) && !visible(499);
+        C.view.x = -cards[499].x;
+        C.applyView();
+        const after = !visible(0) && visible(499);
+        const count = document.querySelectorAll('#cards-layer > .card:not(.outside-canvas)').length;
+        W.ws.board.cards = cards.slice(0, 2);
+        C.renderBoard();
+        return [before, after, count, visible(0), visible(1)];
+    }""")
+    assert result[0] and result[1] and 0 < result[2] < 20 and all(result[3:]), result
+
+
+def check_ctrl_wheel_zoom(page):
+    result = page.evaluate("""async () => {
+        const {ws} = await import('/js/core/workspace.js');
+        const {view} = await import('/js/canvas.js');
+        const viewport = document.querySelector('#viewport');
+        const wheel = (deltaY, ctrlKey = true, deltaMode = 0) => {
+            viewport.dispatchEvent(new WheelEvent('wheel', {
+                bubbles: true, cancelable: true, clientX: 400, clientY: 300, deltaY, ctrlKey, deltaMode
+            }));
+            return view.zoom;
+        };
+        view.zoom = 1;
+        ws.settings.scrollZoom = false;
+        const steps = [wheel(-100), wheel(100), wheel(-120), wheel(3, true, 1), wheel(-50), wheel(-50)];
+        ws.settings.scrollZoom = true;
+        return [...steps, wheel(100), wheel(-100, false)];
+    }""")
+    import math
+    expected = [1.05, 1, 1.05, 1, math.sqrt(1.05), 1.05, 1.05, 1.05 * math.exp(0.16)]
+    check('Ctrl+scroll usa passos reversíveis de 5% e preserva a rolagem invertida',
+          all(math.isclose(a, b) for a, b in zip(result, expected, strict=True)))
+
+
 def check_note_shortcuts_and_zoom(page):
     page.evaluate("""async () => {
         const W = await import('/js/core/workspace.js');
@@ -3034,6 +3083,190 @@ def check_code_sizes_case_and_image_clipboard(page):
     check('presets, capitalização com estilos e copia binária de imagem com recorte', True)
 
 
+def check_synced_spaces(page):
+    page.evaluate("""async () => {
+      const W = await import('/js/core/workspace.js');
+      const O = await import('/js/core/objects.js');
+      const {api} = await import('/js/core/api.js');
+      await W.createChildBoard('Destino');
+      await W.createChildBoard('Origem');
+      await W.createChildBoard('Copia');
+      await W.openBoard(['origem']);
+      const note = W.addCard({x:120,y:120,body:'Grupo'});
+      W.commit();
+      await O.createSyncedGroup(W.ws.path, [note.id]);
+      const id = W.ws.board.cards.find(c => c.type === 'synced').props.syncId;
+      await W.openBoard(['copia']);
+      await O.pasteSyncedGroup(W.ws.path, id, {x:120,y:120});
+      window.qa = {W,api,id};
+    }""")
+    group = page.locator('#cards-layer > .card[data-type=synced]')
+    bar = page.locator('.synced-editor-bar')
+    tool = page.locator('#toolbar [data-tool=board]')
+
+    def edit_group():
+        group.locator('.synced-header').hover()
+        group.get_by_role('button', name='Editar blocos').click()
+        expect(bar).to_be_visible()
+
+    def add_space(name):
+        tool.click()
+        page.get_by_role('menuitem', name='Novo Space').click()
+        page.mouse.click(500, 410)
+        field = page.locator('.ref-edit')
+        field.fill(name)
+        field.press('Enter')
+        expect(field).to_have_count(0)
+
+    edit_group()
+    add_space('Descartar')
+    bar.get_by_role('button', name='Cancelar').click()
+    expect(bar).to_have_count(0)
+    assert not page.evaluate("async () => (await qa.W.listBoards()).some(b => b.title === 'Descartar')")
+    edit_group()
+    tool.click()
+    page.get_by_role('menuitem', name='Space de referência').click()
+    page.mouse.click(500, 240)
+    query = page.locator('.board-picker input')
+    query.fill('Destino')
+    expect(page.locator('.board-picker-item')).to_have_count(1)
+    query.press('Enter')
+    expect(page.locator('#cards-layer > .card[data-type=board]')).to_have_count(1)
+    add_space('Filho')
+    assert not page.evaluate("async () => (await qa.W.listBoards()).some(b => b.title === 'Filho')")
+    bar.get_by_role('button', name='Aplicar').click()
+    expect(bar).to_have_count(0)
+    expect(group.locator('.ref-title')).to_have_text(['Destino', 'Filho'])
+    assert page.evaluate("""async () => {
+      const {W, id} = qa;
+      const {readSyncedBoard} = await import('/js/core/synced-blocks.js');
+      const cards = (await readSyncedBoard(id)).cards.filter(c => c.type === 'board');
+      const targets = await Promise.all(cards.map(c => W.resolveBoardReference(c)));
+      return targets.map((b,i) => [b.path.join('/'), b.id === cards[i].props.targetId]);
+    }""") == [['destino', True], ['origem/filho', True]]
+    page.evaluate("() => qa.W.openBoard(['origem'])")
+    expect(group.locator('.ref-title')).to_have_text(['Destino', 'Filho'])
+    group.locator('.ref-title').last.dblclick()
+    expect(page.locator('.crumb.current .crumb-title')).to_have_text('Filho')
+    page.evaluate("() => qa.W.openBoard(['copia'])")
+    # An external edit just before the final write must survive rollback.
+    edit_group()
+    add_space('Falha')
+    page.evaluate("""async () => {
+      const {api, id} = qa;
+      const file = '.' + id + '/board.md';
+      const write = api.writeText;
+      const original = await api.readText(file);
+      api.writeText = async (path, text, previous) => {
+        if (path !== file) return write(path, text, previous);
+        api.writeText = write;
+        if (previous !== original) throw Error('Missing revision');
+        qa.external = original.replace('Grupo sincronizado', 'Alterado fora') + '\\n';
+        await write(file, qa.external);
+        throw Error('Conflito de teste');
+      };
+    }""")
+    bar.get_by_role('button', name='Aplicar').click()
+    expect(page.locator('#toasts')).to_contain_text('Conflito de teste')
+    assert page.evaluate("""async () => {
+      const {api, id, external, W} = qa;
+      return (await api.readText('.' + id + '/board.md')) === external &&
+        !(await W.listBoards()).some(b => b.title === 'Falha');
+    }""")
+    bar.get_by_role('button', name='Cancelar').click()
+    expect(bar).to_have_count(0)
+    edit_group()
+    add_space('Filho')
+    page.evaluate("""async () => {
+      const {api} = qa;
+      await api.rename('origem', 'movido');
+      qa.parent = await api.readText('movido/board.md');
+      await api.removeFile('movido/board.md');
+    }""")
+    bar.get_by_role('button', name='Aplicar').click()
+    expect(page.locator('#toasts')).to_contain_text('Não foi possível identificar o Space de origem')
+    expect(bar).to_be_visible()
+    page.evaluate("() => qa.api.writeText('movido/board.md', qa.parent)")
+    bar.get_by_role('button', name='Aplicar').click()
+    expect(bar).to_have_count(0)
+    assert page.evaluate("""async () => {
+      const {W} = qa;
+      return (await W.listBoards()).filter(b => b.title === 'Filho').map(b => b.path.join('/')).sort();
+    }""") == ['movido/filho', 'movido/filho-2']
+
+
+def check_copy_title(page):
+    page.evaluate('''async () => {
+      const W = await import('/js/core/workspace.js');
+      await W.openBoard(['titulo-de-teste']);
+      W.renameBoardTitle('Deadlock é o futuro — edição 2');
+      window.copies = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true,
+        value: { writeText: async text => { window.copies.push(text); } } });
+    }''')
+    current = page.locator('.crumb.current')
+    parent = page.locator('.crumb').first
+    expect(current.locator('.crumb-title')).to_have_text('Deadlock é o futuro — edição 2')
+    action = page.get_by_role('menuitem', name='Copiar título', exact=True)
+    current.click()
+    action.click()
+    expect(page.locator('#toasts')).to_contain_text('Título copiado.')
+    parent.click(button='right')
+    action.click()
+    assert page.evaluate('window.copies') == ['Deadlock é o futuro — edição 2', parent.locator('.crumb-title').inner_text()]
+    expect(current.locator('.crumb-title')).to_have_text('Deadlock é o futuro — edição 2')
+
+
+def check_copy_markdown(page):
+    ids = page.evaluate(r"""async () => {
+      const W = await import('/js/core/workspace.js');
+      await W.openBoard(['copy-markdown']);
+      window.copies = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true,
+        value: { writeText: async text => { window.copies.push(text); } } });
+      const topicId = await W.createTopic('Projeto', '- **Item**\n  <!-- tela:highlight -->\n  - Filho\n    <!-- tela:layout align=center width=50 -->');
+      const cards = [
+        W.addCard({type:'note',x:120,y:96,body:'**Nota**\n\n- [x] tarefa'}),
+        W.addCard({type:'text',x:120,y:320,body:'1. [Link](https://example.org)',props:{locked:true}}),
+        W.addCard({type:'doc',x:440,y:96,w:420,h:300,body:'Título antigo',props:{topicId}}),
+        W.addCard({type:'frame',x:440,y:420,w:240,h:96,body:'Quadro'}),
+      ];
+      W.commit();
+      return cards.map(card => card.id);
+    }""")
+    item = page.get_by_role('menuitem', name='Copiar conteúdo em Markdown', exact=True)
+    expected = ['**Nota**\n\n- [x] tarefa', '1. [Link](https://example.org)', '# Projeto\n\n- **Item**\n  - Filho']
+    for index, card_id in enumerate(ids):
+        card = page.locator(f'.card[data-id="{card_id}"]')
+        target = card.locator('.outline-card-grip') if index == 2 else card
+        target.click(button='right', timeout=4000)
+        expect(page.get_by_role('menuitem', name='Copiar Ctrl+C', exact=True)).to_be_visible()
+        if index == 3:
+            expect(item).to_have_count(0)
+            page.keyboard.press('Escape')
+        else:
+            item.click(timeout=3000)
+            assert page.evaluate('window.copies') == expected[:index+1], page.evaluate('window.copies')
+    note = page.locator(f'.card[data-id="{ids[0]}"]')
+    page.evaluate("""() => {
+      navigator.clipboard.writeText = async () => { throw new Error('denied'); };
+      document.execCommand = () => false;
+    }""")
+    note.click(button='right')
+    item.click()
+    expect(page.locator('#toasts')).to_contain_text('Não foi possível copiar.')
+    assert page.evaluate('window.copies') == expected
+    page.evaluate("""async id => {
+      const W = await import('/js/core/workspace.js');
+      W.findCard(id).body = '';
+      W.commit();
+    }""", ids[0])
+    note.click(button='right')
+    expect(item).to_be_disabled()
+    page.keyboard.press('Escape')
+    check('menu de cópia em Markdown para nota, texto travado e tópicos', True)
+
+
 def check_sidebar_motion(page):
     panel = page.locator('#activity-panel')
     handle = page.get_by_role('button',name='Painel do workspace')
@@ -3072,6 +3305,90 @@ def check_sidebar_motion(page):
     assert abs(panel.bounding_box()['y'] - page.locator('#board-path').bounding_box()['y']) < 1
     collapsed=sample(False)
     print(f'OK: painel deslizou com {expanded} posições intermediárias ao abrir e {collapsed} ao fechar.')
+
+
+def check_mcp_notice(page):
+    from browser import UI
+    source = (UI / 'js/core/api.js').read_text(encoding='utf-8')
+    mock = """
+    window.signals = [];
+    window.feed = [{id:'old', tool:'search', status:'done', ended:Date.now()-5000}];
+    api.mcpActivity = async () => {
+      window.polls = (window.polls || 0) + 1;
+      return {cursor:String(window.polls), events:structuredClone(window.feed)};
+    };
+    api.signalActivity = async (audible, mcp) => {
+      window.signals.push([audible, mcp, !document.querySelector('.mcp-status').hidden]);
+      return true;
+    };
+    """
+    page.route('**/js/core/api.js', lambda route: route.fulfill(content_type='text/javascript', body=source + mock))
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    page.wait_for_function('window.polls >= 1')
+    notice = page.locator('.mcp-status')
+    expect(notice).to_be_hidden()
+    assert page.evaluate('window.signals') == []
+    page.evaluate("feed.push({id:'read', tool:'read_space', status:'running', started:Date.now()})")
+    expect(notice).to_have_text('MCP em atividade')
+    expect(notice).to_be_visible()
+    assert page.evaluate('window.signals') == [[True, True, True]]
+    scale = notice.evaluate("""el => {
+      const rect = el.getBoundingClientRect();
+      return [rect.width / el.offsetWidth, rect.height / el.offsetHeight];
+    }""")
+    assert all(abs(x - 1.2) < .03 for x in scale), scale
+    color = notice.evaluate('el => getComputedStyle(el).backgroundColor')
+    notice.evaluate("el => el.style.setProperty('--accent', '#00bb77')")
+    assert color != notice.evaluate('el => getComputedStyle(el).backgroundColor')
+    page.evaluate("Object.assign(feed.at(-1), {status:'done', ended:Date.now()})")
+    expect(notice).to_have_text('Operação MCP concluída')
+    assert page.evaluate('window.signals.length') == 1
+    page.evaluate("feed.push({id:'fast', tool:'count_spaces', status:'done', ended:Date.now()})")
+    page.wait_for_function('window.signals.length === 2')
+    page.evaluate("feed.push({id:'edit', tool:'update_card', write:true, status:'running', started:Date.now()})")
+    expect(notice).to_have_text('MCP em atividade')
+    page.evaluate("Object.assign(feed.at(-1), {status:'error', ended:Date.now()})")
+    expect(notice).to_have_text('Operação MCP falhou')
+    expect(notice).to_be_hidden()
+    assert page.evaluate('window.signals') == [[True, True, True]] * 3
+
+    def sound_control():
+        page.get_by_role('button', name='Configurações', exact=True).click()
+        settings = page.get_by_role('dialog', name='Configurações')
+        settings.get_by_role('navigation').get_by_role('button', name='Integração MCP').click()
+        return settings.get_by_role('switch', name='Som de atividade do MCP')
+
+    sound = sound_control()
+    expect(sound).to_have_attribute('aria-checked', 'true')
+    sound.click()
+    expect(sound).to_have_attribute('aria-checked', 'false')
+    page.reload()
+    page.wait_for_selector('#app.ready')
+    page.wait_for_function('window.polls >= 1')
+    page.evaluate("feed.push({id:'quiet', tool:'search', status:'running', started:Date.now()})")
+    expect(notice).to_be_visible()
+    assert page.evaluate('window.signals') == []
+    sound = sound_control()
+    expect(sound).to_have_attribute('aria-checked', 'false')
+    sound.click()
+    expect(sound).to_have_attribute('aria-checked', 'true')
+    page.keyboard.press('Escape')
+    page.evaluate("""async () => {
+        const {api} = await import('/js/core/api.js');
+        api.signalActivity = async () => false;
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = async function () {
+            await play.call(this);
+            window.clip = this.currentSrc;
+        };
+        try {
+            await (await import('/js/core/activity.js')).signalMcp();
+        } finally {
+            HTMLMediaElement.prototype.play = play;
+        }
+    }""")
+    page.wait_for_function("window.clip?.endsWith('/data/sfxmint-feedback-success-68.wav')")
 
 
 def check_workspace_activity(page):
@@ -4466,6 +4783,8 @@ def run():
         (check_objects,),
         (check_workspace_screens_and_trash_policy,),
         (check_inline_emoji,),
+        (check_large_note_layout,),
+        (check_ctrl_wheel_zoom,),
         (check_note_shortcuts_and_zoom,),
         (check_note_list_layout,),
         (check_text_and_note_lists,),
@@ -4497,6 +4816,7 @@ def run():
         (check_banner_colors,),
         (check_page_suggestions,),
         (check_media_and_recovery,),
+        (check_mcp_notice,),
         (check_right_pan_with_clipboard,),
         (check_pan_frame_batching,),
         (check_databases,),
@@ -4520,7 +4840,7 @@ if __name__ == '__main__':
         page.locator('#app.ready').wait_for()
         check_plugin_trust(page)
     run()
-    for scenario in (check_metadata, check_contact_blocks, check_save_revision, check_rename_revision, check_trash_management, check_trash_retention, check_point_graph, check_graph_presentation, check_dense_graph, check_graph_transitions, check_settings_navigation, check_framed_image, check_spell_browser, check_workspace_audio, check_individual_card_drag, check_scratchpad, check_presets):
+    for scenario in (check_synced_spaces, check_copy_title, check_copy_markdown, check_metadata, check_contact_blocks, check_save_revision, check_rename_revision, check_trash_management, check_trash_retention, check_point_graph, check_graph_presentation, check_dense_graph, check_graph_transitions, check_settings_navigation, check_framed_image, check_spell_browser, check_workspace_audio, check_individual_card_drag, check_scratchpad, check_presets):
         with open_page() as page:
             page.goto(APP_URL)
             page.locator('#app.ready').wait_for()

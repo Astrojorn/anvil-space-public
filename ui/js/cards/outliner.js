@@ -1053,6 +1053,15 @@ export const doc = {
         title.select();
       },
       reveal,
+      get canCopySource() { return Boolean(record) && !loading && !loadError; },
+      copySource() {
+        if (!this.canCopySource) return;
+        // Include folded branches and pending edits, without canvas layout markers.
+        const body = serializeOutline(rows.map((row) => ({
+          ...row, text: outlineLayout(row.text).text, highlight: false,
+        })));
+        return '# ' + getName() + (body ? '\n\n' + body : '');
+      },
       finishEditing: () => current?.finish(),
       pasteImages,
       get editing() { return Boolean(current) || document.activeElement === title || Boolean(reading); },

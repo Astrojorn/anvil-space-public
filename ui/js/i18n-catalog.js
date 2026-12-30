@@ -342,6 +342,13 @@ Exportar página com mídias (.zip)|Export page with media (.zip)|Exportar pági
 Compartilhar página por código|Share page as a code|Compartir página por código|Partager la page par code|使用代码分享页面|Поделиться страницей кодом
 Importar página por código|Import page from a code|Importar página por código|Importer la page par code|从代码导入页面|Импортировать страницу по коду
 Baixar esta página (.md)|Download this page (.md)|Descargar esta página (.md)|Télécharger cette page (.md)|下载此页面（.md）|Скачать эту страницу (.md)
+Criar ao aplicar|Create on apply|Crear al aplicar|Créer à l’application|应用时创建|Создать при применении
+Não foi possível identificar o Space de origem do grupo.|Could not identify the group's original Space.|No se pudo identificar el Space de origen del grupo.|Impossible d’identifier le Space d’origine du groupe.|无法确定该组的原始 Space。|Не удалось определить исходный Space группы.
+Copiar link|Copy link|Copiar enlace|Copier le lien|复制链接|Копировать ссылку
+Link copiado.|Link copied.|Enlace copiado.|Lien copié.|链接已复制。|Ссылка скопирована.
+Copiar título|Copy title|Copiar título|Copier le titre|复制标题|Копировать заголовок
+Título copiado.|Title copied.|Título copiado.|Titre copié.|标题已复制。|Заголовок скопирован.
+Copiar conteúdo em Markdown|Copy content as Markdown|Copiar contenido en Markdown|Copier le contenu au format Markdown|复制内容为 Markdown|Копировать содержимое в формате Markdown
 Copiar página como Markdown|Copy page as Markdown|Copiar página como Markdown|Copier la page en Markdown|复制页面为 Markdown|Копировать страницу в Markdown
 Ver log de hoje|View today’s log|Ver registro de hoy|Afficher le journal du jour|查看今天的日志|Открыть журнал за сегодня
 Log de hoje|Today’s log|Registro de hoy|Journal du jour|今日日志|Журнал за сегодня
@@ -456,6 +463,8 @@ Copiar configuração Codex|Copy Codex configuration||||
 Copiar configuração Claude / Gemini|Copy Claude / Gemini configuration||||
 Permissão MCP atualizada.|MCP permission updated.||||
 Conecte o workspace aberto a clientes MCP. O servidor usa a pasta deste workspace.|Connect the open workspace to MCP clients. The server uses this workspace folder.||||
+Som de atividade do MCP|MCP activity sound|Sonido de actividad de MCP|Son d’activité MCP|MCP 活动提示音|Звук активности MCP
+Tocar um som quando uma operação do MCP começar.|Play a sound when an MCP operation starts.|Reproducir un sonido al iniciar una operación de MCP.|Jouer un son au début d’une opération MCP.|在 MCP 操作开始时播放声音。|Воспроизводить звук при начале операции MCP.
 Acesso MCP neste workspace|MCP access in this workspace||||
 A permissão se aplica também a conexões MCP já abertas.|The permission also applies to MCP connections that are already open.||||
 Incluir permissão de edição na configuração copiada|Include edit permission in the copied configuration||||

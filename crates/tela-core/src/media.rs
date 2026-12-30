@@ -393,7 +393,9 @@ mod tests {
             .write_text(".tela/scratchpad/modelo_abcdefgh/board.md", &image)
             .unwrap();
         assert_eq!(workspace.collect_media(&[image.clone()], &[]).unwrap(), 0);
-        workspace.remove_file(".tela/scratchpad/modelo_abcdefgh/board.md").unwrap();
+        workspace
+            .remove_file(".tela/scratchpad/modelo_abcdefgh/board.md")
+            .unwrap();
         assert_eq!(workspace.collect_media(&[image], &[]).unwrap(), 1);
     }
 

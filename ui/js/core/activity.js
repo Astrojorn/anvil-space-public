@@ -117,15 +117,28 @@ function prepareAudio() {
   if (audio.state === 'suspended') audio.resume().catch(() => {});
 }
 
-async function signal(audible) {
+let mcpClip;
+export async function signalMcp() {
+  if (!W.ws.settings.mcpSound) return;
+  return signal(true, true);
+}
+
+async function signal(audible, mcp = false) {
   try {
-    if (api.signalActivity && await api.signalActivity(audible)) return;
+    if (api.signalActivity && await api.signalActivity(audible, mcp)) return;
   } catch (error) {
-    W.log('warn', 'Falha ao sinalizar lembrete: ' + (error.message || error));
+    W.log('warn', 'Falha ao emitir notificação: ' + (error.message || error));
+  }
+  if (mcp) {
+    if (!W.ws.settings.mcpSound) return;
+    mcpClip ||= new Audio(new URL('../../data/sfxmint-feedback-success-68.wav', import.meta.url).href);
+    if (mcpClip.paused) await mcpClip.play();
+    return;
   }
   if (!audible || audio?.state !== 'running') return;
   const start = audio.currentTime;
-  [660, 880, 660].forEach((frequency, i) => {
+  const tones = [660, 880, 660];
+  tones.forEach((frequency, i) => {
     const at = start + i * .22;
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();

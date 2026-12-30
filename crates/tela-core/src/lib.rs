@@ -21,15 +21,15 @@ mod bookmark;
 mod export;
 mod graph;
 mod graph_spatial;
-mod media;
 pub mod mcp;
+mod media;
 pub mod spell;
-mod workspace_mutation;
 mod storage;
-pub use storage::WorkspaceStorage;
+mod workspace_mutation;
 pub use bookmark::{fetch_bookmark, fetch_bookmark_icon, BookmarkPreview};
 pub use export::ExportEntry;
 pub use graph::{GraphOptions, WorkspaceGraph};
+pub use storage::WorkspaceStorage;
 
 /// Limite de tamanho de arquivo lido pela busca (8 MiB).
 const SEARCH_MAX_FILE: u64 = 8 * 1024 * 1024;
@@ -130,8 +130,17 @@ fn search_location(path: &str) -> (SearchKind, &str) {
         (SearchKind::Log, dir)
     } else if name == "board.md" {
         (SearchKind::Page, dir)
-    } else if dir == "topics" && name.strip_prefix("topic_").and_then(|value| value.strip_suffix(".md"))
-        .is_some_and(|id| id.len() == 8 && id.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())) {
+    } else if dir == "topics"
+        && name
+            .strip_prefix("topic_")
+            .and_then(|value| value.strip_suffix(".md"))
+            .is_some_and(|id| {
+                id.len() == 8
+                    && id
+                        .bytes()
+                        .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+            })
+    {
         (SearchKind::Document, dir)
     } else if dir == "docs" {
         (SearchKind::Document, "")
@@ -171,7 +180,10 @@ impl Workspace {
     pub fn open(root: impl AsRef<Path>) -> Result<Self> {
         fs::create_dir_all(root.as_ref())?;
         let root = fs::canonicalize(root.as_ref())?;
-        Ok(Self { root, search_cache: Default::default() })
+        Ok(Self {
+            root,
+            search_cache: Default::default(),
+        })
     }
 
     pub fn root(&self) -> &Path {
@@ -268,7 +280,12 @@ impl Workspace {
         self.stage_file(rel, false, |f| f.write_all(content.as_bytes()))
     }
 
-    fn stage_file(&self, rel:&str, durable:bool, write:impl FnOnce(&mut fs::File)->io::Result<()>) -> Result<()> {
+    fn stage_file(
+        &self,
+        rel: &str,
+        durable: bool,
+        write: impl FnOnce(&mut fs::File) -> io::Result<()>,
+    ) -> Result<()> {
         let p = self.resolve(rel)?;
         if p == self.root {
             return Err(Error::InvalidPath(rel.into()));
@@ -279,7 +296,9 @@ impl Workspace {
             .prefix(".tela-")
             .tempfile_in(parent)?;
         write(staged.as_file_mut())?;
-        if durable { staged.as_file().sync_all()?; }
+        if durable {
+            staged.as_file().sync_all()?;
+        }
         staged.persist(p).map_err(|error| error.error)?;
         Ok(())
     }
@@ -453,7 +472,9 @@ impl Workspace {
         options: &SearchOptions,
     ) -> Result<Vec<Hit>> {
         if options.contextual && !options.suggestions {
-            return self.indexed_search(query,options,None,0,limit,false).map(|page|page.hits.into_iter().map(|h|h.hit).collect());
+            return self
+                .indexed_search(query, options, None, 0, limit, false)
+                .map(|page| page.hits.into_iter().map(|h| h.hit).collect());
         }
         self.scan_markdown(query, limit, options, false, false)
     }
@@ -493,7 +514,8 @@ impl Workspace {
                 let name = ent.file_name().to_string_lossy().into_owned();
                 if name.starts_with('.')
                     && !((links_only || options.contextual || options.block.is_some())
-                        && dir == self.root && is_synced_directory(&name))
+                        && dir == self.root
+                        && is_synced_directory(&name))
                 {
                     continue;
                 }
@@ -536,15 +558,26 @@ impl Workspace {
                 let synced = rel.split('/').next().is_some_and(is_synced_directory);
                 if kind == SearchKind::Page
                     && (options.block.is_some()
-                        || (options.contextual && (synced || ["type=tag", "type=rating", "context=true", "groupId=", "contactId="]
-                            .iter().any(|marker| text.contains(marker)))))
+                        || (options.contextual
+                            && (synced
+                                || [
+                                    "type=tag",
+                                    "type=rating",
+                                    "context=true",
+                                    "groupId=",
+                                    "contactId=",
+                                ]
+                                .iter()
+                                .any(|marker| text.contains(marker)))))
                 {
                     let board = block_search::Index::new(&text, synced, options.suggestions);
                     if let Some(filter) = options.block {
                         for hit in board.filtered(&rel, &q, filter, options.suggestions) {
                             if !options.suggestions || seen.insert(hit.text.to_lowercase()) {
                                 hits.push(hit);
-                                if hits.len() >= limit { return Ok(hits); }
+                                if hits.len() >= limit {
+                                    return Ok(hits);
+                                }
                             }
                         }
                         continue;
@@ -553,7 +586,9 @@ impl Workspace {
                         hit.path.clone_from(&rel);
                         hits.push(hit);
                     }
-                    if hits.len() >= limit { return Ok(hits); }
+                    if hits.len() >= limit {
+                        return Ok(hits);
+                    }
                     continue;
                 }
                 for (i, line) in text.lines().enumerate() {
@@ -619,7 +654,10 @@ mod tests {
             .unwrap()
             .set_len(READ_MAX_FILE + 1)
             .unwrap();
-        assert!(matches!(workspace.read_text("oversized.md"), Err(Error::TooLarge(_))));
+        assert!(matches!(
+            workspace.read_text("oversized.md"),
+            Err(Error::TooLarge(_))
+        ));
     }
 
     use super::*;
