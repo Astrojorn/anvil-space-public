@@ -25,6 +25,23 @@ def check_bookmark_offline(page):
         await W.openBoard(['bookmark-offline'], { existingOnly: true });
     }''')
     expect(card.get_by_role('link')).to_have_attribute('href', url)
+    page.evaluate('''async () => {
+        const { api } = await import('/js/core/api.js');
+        window.copiedUrls = [];
+        window.openedUrls = [];
+        api.openUrl = url => window.openedUrls.push(url);
+        Object.defineProperty(navigator, 'clipboard', { configurable: true,
+            value: { writeText: async text => window.copiedUrls.push(text) } });
+    }''')
+    card.hover()
+    copy = card.get_by_role('button', name='Copiar link', exact=True)
+    copy.click()
+    expect(page.locator('#toasts')).to_contain_text('Link copiado.')
+    card.get_by_role('link').click(button='right')
+    expect(page.get_by_role('menuitem', name='Copiar Ctrl+C', exact=True)).to_be_visible()
+    page.get_by_role('menuitem', name='Copiar link', exact=True).click()
+    assert page.evaluate('window.copiedUrls') == [url, url]
+    assert page.evaluate('window.openedUrls') == []
     assert page.evaluate('window.previewRequests') == 0
 
     page.evaluate('''() => {
@@ -53,6 +70,9 @@ def check_bookmark_offline(page):
     expect(card.locator('.bookmark-description')).to_have_text('Descrição em cache')
     expect(card.get_by_role('link')).to_have_attribute('href', url)
 
+    card.hover()
+    copy.press('Enter')
+    assert page.evaluate('window.copiedUrls') == [url, url, url]
     page.reload()
     page.wait_for_selector('#app.ready')
     expect(card.locator('.bookmark-title')).to_have_text('Capítulo para ler')

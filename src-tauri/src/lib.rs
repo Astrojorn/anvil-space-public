@@ -266,7 +266,9 @@ fn mcp_configuration(state: State<AppState>) -> Result<serde_json::Value, String
     if !executable.is_file() {
         return Err("O executável MCP não está ao lado do Anvil Space.".into());
     }
-    let cwd = executable.parent().ok_or("Pasta do servidor MCP inválida.")?;
+    let cwd = executable
+        .parent()
+        .ok_or("Pasta do servidor MCP inválida.")?;
     Ok(serde_json::json!({
         "command": tela_core::backup::display_path(&executable),
         "cwd": tela_core::backup::display_path(cwd),
@@ -310,9 +312,11 @@ async fn set_mcp_workspace_access_mode(
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     let workspace = with_ws(&state, |workspace| Ok(workspace.clone()))?;
-    tauri::async_runtime::spawn_blocking(move || tela_core::mcp::set_workspace_access_mode(&workspace, mode))
-        .await
-        .map_err(err)?
+    tauri::async_runtime::spawn_blocking(move || {
+        tela_core::mcp::set_workspace_access_mode(&workspace, mode)
+    })
+    .await
+    .map_err(err)?
 }
 
 #[tauri::command]
@@ -606,7 +610,9 @@ async fn save_page_image(window: WebviewWindow, request: Request<'_>) -> Result<
 }
 
 #[tauri::command]
-async fn workspace_storage(state: State<'_, AppState>) -> Result<tela_core::WorkspaceStorage, String> {
+async fn workspace_storage(
+    state: State<'_, AppState>,
+) -> Result<tela_core::WorkspaceStorage, String> {
     workspace_io(&state, |workspace| workspace.storage()).await
 }
 
@@ -763,6 +769,12 @@ extern "system" {
     fn Beep(frequency: u32, duration: u32) -> i32;
 }
 
+#[cfg(target_os = "windows")]
+#[link(name = "winmm")]
+extern "system" {
+    fn PlaySoundW(sound: *const u8, module: *mut std::ffi::c_void, flags: u32) -> i32;
+}
+
 // Let active alarms wake a minimized WebView without depending on its JS timers.
 #[tauri::command]
 async fn wait_activity(delay: u32) -> Result<(), String> {
@@ -776,15 +788,33 @@ async fn wait_activity(delay: u32) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn signal_activity(window: WebviewWindow, audible: bool) -> Result<bool, String> {
-    if !window.is_focused().unwrap_or(true) {
+async fn signal_activity(
+    window: WebviewWindow,
+    audible: bool,
+    mcp: Option<bool>,
+) -> Result<bool, String> {
+    let short = mcp.unwrap_or(false);
+    if !short && !window.is_focused().unwrap_or(true) {
         let _ = window.request_user_attention(Some(UserAttentionType::Informational));
     }
     if !audible {
         return Ok(true);
     }
     #[cfg(target_os = "windows")]
-    return tauri::async_runtime::spawn_blocking(|| {
+    return tauri::async_runtime::spawn_blocking(move || {
+        if short {
+            // Skip overlapping notifications without blocking the WebView.
+            static PLAYING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            let Ok(_guard) = PLAYING.try_lock() else {
+                return true;
+            };
+            const SND_NODEFAULT: u32 = 2;
+            const SND_MEMORY: u32 = 4;
+            let flags = SND_NODEFAULT | SND_MEMORY;
+            let clip = include_bytes!("../../ui/data/sfxmint-feedback-success-68.wav");
+            // SAFETY: SND_MEMORY reads a static PCM WAV during the synchronous call.
+            return unsafe { PlaySoundW(clip.as_ptr(), std::ptr::null_mut(), flags) } != 0;
+        }
         let mut played = false;
         for frequency in [660, 880, 660] {
             played |= unsafe { Beep(frequency, 165) } != 0;
@@ -936,24 +966,29 @@ mod workspace_mutation_tests {
         });
         let requests = format!("{initialize}\n{call}\n");
         let mut output = Vec::new();
-        server.serve(requests.as_bytes(), &mut output, "test").unwrap();
+        server
+            .serve(requests.as_bytes(), &mut output, "test")
+            .unwrap();
         let output = String::from_utf8(output).unwrap();
         let answer: Value = serde_json::from_str(output.lines().last().unwrap()).unwrap();
         assert_eq!(answer["id"], 2);
         answer["result"].clone()
     }
 
-    fn check_space_move_against_mcp(
-        desktop: impl FnOnce(&Workspace) -> tela_core::Result<String>,
-    ) {
+    fn check_space_move_against_mcp(desktop: impl FnOnce(&Workspace) -> tela_core::Result<String>) {
         let root = tempfile::tempdir().unwrap();
         let ws = Workspace::open(root.path()).unwrap();
-        ws.write_text("workspace.md", "---\ntela: 1\n---\n").unwrap();
+        ws.write_text("workspace.md", "---\ntela: 1\n---\n")
+            .unwrap();
         let board = "---\ntela: 1\nkind: board\ntitle: Fixture\n---\n\n\
                      ::: card id=c_note type=note x=0 y=0 w=120 h=72\nBefore\n:::\n";
         ws.write_text("board.md", board).unwrap();
         ws.write_text("before/board.md", board).unwrap();
-        let read = mcp_request(&ws, "read_space", json!({"space": "before", "summary": true}));
+        let read = mcp_request(
+            &ws,
+            "read_space",
+            json!({"space": "before", "summary": true}),
+        );
         let revision = read["structuredContent"]["revision"].as_str().unwrap();
         let edit = json!({
             "space": "before", "id": "c_note", "revision": revision, "markdown": "MCP edit",
@@ -967,7 +1002,10 @@ mod workspace_mutation_tests {
                     .unwrap()
             });
             assert_eq!(result["isError"], true);
-            assert!(result["content"][0]["text"].as_str().unwrap().contains("ocupado"));
+            assert!(result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("ocupado"));
             assert_eq!(workspace.read_text("before/board.md").unwrap(), board);
             desktop(workspace)
         })
@@ -976,7 +1014,10 @@ mod workspace_mutation_tests {
         let result = mcp_request(&ws, "update_card", edit);
         assert_eq!(result["isError"], true);
         assert!(ws.stat("before").unwrap().is_none());
-        assert_eq!(ws.read_text(&format!("{destination}/board.md")).unwrap(), board);
+        assert_eq!(
+            ws.read_text(&format!("{destination}/board.md")).unwrap(),
+            board
+        );
     }
 
     #[test]

@@ -41,7 +41,10 @@ pub(super) fn below(
     if args.get("y").is_some() || !args["placement"].is_null() {
         return Err("Use below sem y nem placement.".into());
     }
-    if args.get("copyHeight").is_some_and(|value| !value.is_boolean()) {
+    if args
+        .get("copyHeight")
+        .is_some_and(|value| !value.is_boolean())
+    {
         return Err("Informe copyHeight como true ou false.".into());
     }
     for (field, copy) in [("x", true), ("w", true), ("h", args["copyHeight"] == true)] {
@@ -55,8 +58,12 @@ pub(super) fn below(
     if rect.w <= 0.0 || rect.h <= 0.0 || reference.w <= 0.0 || reference.h <= 0.0 {
         return Err("Use blocos com dimensões válidas para o alinhamento.".into());
     }
-    let mut obstacles: Vec<_> = neighbors.iter().filter(|card| card.stackable())
-        .map(Rect::from).filter(|target| rect.overlaps_x(*target)).collect();
+    let mut obstacles: Vec<_> = neighbors
+        .iter()
+        .filter(|card| card.stackable())
+        .map(Rect::from)
+        .filter(|target| rect.overlaps_x(*target))
+        .collect();
     obstacles.sort_unstable_by(|a, b| a.y.total_cmp(&b.y));
     let mut y = reference.y + reference.h + BLOCK_GAP;
     for obstacle in obstacles {
@@ -67,7 +74,8 @@ pub(super) fn below(
     }
     if !(-1_000_000.0..=1_000_000.0).contains(&y)
         || !(-1_000_000.0..=1_000_000.0).contains(&rect.x)
-        || rect.w > 1_000_000.0 || rect.h > 1_000_000.0
+        || rect.w > 1_000_000.0
+        || rect.h > 1_000_000.0
     {
         return Err("O alinhamento ultrapassaria os limites do canvas.".into());
     }

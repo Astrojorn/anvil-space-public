@@ -220,13 +220,24 @@ impl Index {
         Self { blocks, edges }
     }
 
-    pub(crate) fn context_for(&self,line:usize)->Vec<String>{
-        let i=self.blocks.partition_point(|b| b.first < line);
-        if !self.blocks.get(i).is_some_and(|b|b.first==line){return vec![];}
-        self.hit(i,"",line,String::new(),false).context
+    pub(crate) fn context_for(&self, line: usize) -> Vec<String> {
+        let i = self.blocks.partition_point(|b| b.first < line);
+        if !self.blocks.get(i).is_some_and(|b| b.first == line) {
+            return vec![];
+        }
+        self.hit(i, "", line, String::new(), false).context
     }
-    pub(crate) fn neighbors(&self,id:&str)->Vec<&str>{
-        self.blocks.iter().position(|b| b.id==id).map(|i| self.edges[i].iter().map(|&n| self.blocks[n].id.as_str()).collect()).unwrap_or_default()
+    pub(crate) fn neighbors(&self, id: &str) -> Vec<&str> {
+        self.blocks
+            .iter()
+            .position(|b| b.id == id)
+            .map(|i| {
+                self.edges[i]
+                    .iter()
+                    .map(|&n| self.blocks[n].id.as_str())
+                    .collect()
+            })
+            .unwrap_or_default()
     }
     fn hit(&self, index: usize, path: &str, line: usize, text: String, suggestions: bool) -> Hit {
         let mut context = Vec::new();

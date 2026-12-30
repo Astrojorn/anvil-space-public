@@ -107,9 +107,14 @@ export async function storageTransaction(run, { trash, log = console.error } = {
       await protect({ op: 'rename', from, to });
       await api.rename(from, to);
     },
-    async write(path, text) {
+    async write(path, text, previous) {
       await backup(path);
-      await api.writeText(path, text);
+      try { await api.writeText(path, text, previous); }
+      catch (error) {
+        // A rejected conditional write must not roll back another writer's revision.
+        if (previous !== undefined && await api.readText(path) !== text) state.steps.pop();
+        throw error;
+      }
     },
     async remove(path) {
       if (!await api.stat(path)) return;

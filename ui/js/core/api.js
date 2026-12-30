@@ -84,7 +84,7 @@ function tauriApi(invoke) {
     graph: (current, options) => invoke('workspace_graph', { current, options }),
     fetchBookmark: (url, { iconOnly = false } = {}) => invoke('bookmark_fetch', { url, iconOnly }),
     waitActivity: (delay) => invoke('wait_activity', { delay }),
-    signalActivity: (audible) => invoke('signal_activity', { audible }),
+    signalActivity: (audible, mcp = false) => invoke('signal_activity', { audible, mcp }),
     sampleCanvasColor: () => invoke('sample_canvas_color'),
     spellStatus: () => invoke('spell_status'),
     spellCatalog: () => invoke('spell_catalog'),

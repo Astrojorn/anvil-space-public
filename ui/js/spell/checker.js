@@ -100,7 +100,7 @@ async function scan() {
     left < bounds.right && right > bounds.left && top < bounds.bottom && bottom > bounds.top;
   const cardTypes = ':is([data-type="note"], [data-type="text"], [data-type="title"], [data-type="todo"], [data-type="quote"], [data-type="doc"], [data-type="table"], [data-type="database"], [data-type="database-query"])';
 
-  const candidates = [...viewport.querySelectorAll(`.card${cardTypes}`)]
+  const candidates = [...viewport.querySelectorAll(`.card:not(.outside-canvas)${cardTypes}`)]
     .filter((card) => intersects(card.getBoundingClientRect()))
     .flatMap((card) => [...card.querySelectorAll(roots)]);
   document.querySelectorAll('.modal-box .visual-editor-mirror').forEach((element) => candidates.push(element));

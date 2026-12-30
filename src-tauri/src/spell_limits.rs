@@ -4,25 +4,81 @@ pub const MEMORY: usize = 256 * 1024 * 1024;
 pub const CPU_SECONDS: u64 = 5;
 
 #[cfg(windows)]
-pub struct Limits(std::os::windows::io::OwnedHandle);
+pub struct Limits {
+    handle: std::os::windows::io::OwnedHandle,
+    stop: std::sync::mpsc::SyncSender<()>,
+}
+
+#[cfg(windows)]
+pub const CPU_LIMIT_EXIT: i32 = 124;
+
+#[cfg(windows)]
+fn check_cpu() -> io::Result<()> {
+    use windows_sys::Win32::{
+        Foundation::FILETIME,
+        System::Threading::{GetCurrentProcess, GetProcessTimes},
+    };
+    let [mut start, mut end, mut kernel, mut user] = [FILETIME::default(); 4];
+    // SAFETY: the pseudo-handle is valid and all four outputs are distinct.
+    if unsafe {
+        GetProcessTimes(
+            GetCurrentProcess(),
+            &mut start,
+            &mut end,
+            &mut kernel,
+            &mut user,
+        )
+    } == 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    let ticks = (u64::from(user.dwHighDateTime) << 32) | u64::from(user.dwLowDateTime);
+    if ticks >= CPU_SECONDS * 10_000_000 {
+        return Err(io::ErrorKind::TimedOut.into());
+    }
+    Ok(())
+}
+
 #[cfg(windows)]
 impl Limits {
     pub fn install() -> io::Result<Self> {
         use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
         use windows_sys::Win32::System::{JobObjects::*, Threading::GetCurrentProcess};
         // SAFETY: unnamed private job, owned for the lifetime of this child.
-        unsafe {
-            let raw = CreateJobObjectW(std::ptr::null(), std::ptr::null());
-            if raw.is_null() {
-                return Err(io::Error::last_os_error());
-            }
-            let job = Self(OwnedHandle::from_raw_handle(raw));
-            job.configure(true)?;
-            if AssignProcessToJobObject(job.0.as_raw_handle(), GetCurrentProcess()) == 0 {
-                return Err(io::Error::last_os_error());
-            }
-            Ok(job)
+        let raw = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+        if raw.is_null() {
+            return Err(io::Error::last_os_error());
         }
+        // SAFETY: raw is a fresh non-null handle with no other owner.
+        let handle = unsafe { OwnedHandle::from_raw_handle(raw) };
+        let (stop, rx) = std::sync::mpsc::sync_channel(0);
+        let job = Self { handle, stop };
+        job.configure(true)?;
+        // SAFETY: the job is owned here and the pseudo-handle identifies this worker.
+        if unsafe { AssignProcessToJobObject(job.handle.as_raw_handle(), GetCurrentProcess()) } == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        // Windows checks job CPU quotas periodically. Also sample user CPU
+        // during parsing so a late OS check cannot let a costly parse finish.
+        check_cpu()?;
+        std::thread::Builder::new()
+            .name("spell-cpu".into())
+            .spawn(move || {
+                use std::sync::mpsc::RecvTimeoutError;
+                while let Err(RecvTimeoutError::Timeout) =
+                    rx.recv_timeout(std::time::Duration::from_millis(25))
+                {
+                    if let Err(error) = check_cpu() {
+                        std::process::exit(if error.kind() == io::ErrorKind::TimedOut {
+                            CPU_LIMIT_EXIT
+                        } else {
+                            2
+                        });
+                    }
+                }
+            })?;
+        Ok(job)
     }
     fn configure(&self, parsing: bool) -> io::Result<()> {
         use std::os::windows::io::AsRawHandle;
@@ -37,7 +93,7 @@ impl Limits {
         // SAFETY: the buffer and the class have matching size and layout.
         let ok = unsafe {
             SetInformationJobObject(
-                self.0.as_raw_handle(),
+                self.handle.as_raw_handle(),
                 JobObjectExtendedLimitInformation,
                 (&info as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
                 std::mem::size_of_val(&info) as u32,
@@ -49,6 +105,10 @@ impl Limits {
         Ok(())
     }
     pub fn loaded(&self) -> io::Result<()> {
+        // Rendezvous with the monitor and close the last sampling gap before
+        // allowing Ready. Keep the job and its memory limit for all queries.
+        self.stop.send(()).map_err(|_| io::ErrorKind::BrokenPipe)?;
+        check_cpu()?;
         self.configure(false)
     }
 }

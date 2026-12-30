@@ -7,7 +7,11 @@ fn main() {
     let version = config
         .as_ref()
         .and_then(|cfg| cfg["version"].as_str())
-        .filter(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric() || b".-+".contains(&b)))
+        .filter(|v| {
+            !v.is_empty()
+                && v.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b".-+".contains(&b))
+        })
         .unwrap_or(env!("CARGO_PKG_VERSION"));
     println!("cargo:rustc-env=ANVIL_MCP_VERSION={version}");
     tauri_build::build()

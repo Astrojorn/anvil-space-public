@@ -10,22 +10,17 @@ use std::{
 // Measure user CPU, which is what the Windows job actually limits.
 #[cfg(windows)]
 fn user_cpu() -> Duration {
-    use windows_sys::Win32::{
-        Foundation::FILETIME,
-        System::Threading::{GetCurrentProcess, GetProcessTimes},
-    };
+    // SAFETY: valid pseudo-handle of this process.
+    process_cpu(unsafe { windows_sys::Win32::System::Threading::GetCurrentProcess() })
+}
+
+#[cfg(windows)]
+fn process_cpu(handle: windows_sys::Win32::Foundation::HANDLE) -> Duration {
+    use windows_sys::Win32::{Foundation::FILETIME, System::Threading::GetProcessTimes};
     let [mut start, mut end, mut kernel, mut user] = [FILETIME::default(); 4];
-    // SAFETY: current process pseudo-handle and four distinct writable outputs.
+    // SAFETY: live process handle and four distinct writable outputs.
     assert_ne!(
-        unsafe {
-            GetProcessTimes(
-                GetCurrentProcess(),
-                &mut start,
-                &mut end,
-                &mut kernel,
-                &mut user,
-            )
-        },
+        unsafe { GetProcessTimes(handle, &mut start, &mut end, &mut kernel, &mut user,) },
         0
     );
     Duration::from_nanos((((user.dwHighDateTime as u64) << 32) | user.dwLowDateTime as u64) * 100)
@@ -120,6 +115,20 @@ fn cpu_only_during_parse_and_memory_throughout() {
         } else {
             assert!(start.elapsed() >= Duration::from_secs(CPU_SECONDS - 1));
             assert!(!status.success() && status.code() != Some(42) && status.code() != Some(101));
+            #[cfg(windows)]
+            {
+                use std::os::windows::io::AsRawHandle;
+                let cpu = process_cpu(child.as_raw_handle());
+                println!("parser user CPU: {cpu:?}");
+                // Native STATUS_QUOTA_EXCEEDED or our independent monitor.
+                assert!(matches!(
+                    status.code(),
+                    Some(spell_limits::CPU_LIMIT_EXIT)
+                        | Some(windows_sys::Win32::Foundation::STATUS_QUOTA_EXCEEDED)
+                ));
+                assert!(cpu >= Duration::from_secs(CPU_SECONDS - 1));
+                assert!(cpu <= Duration::from_secs(CPU_SECONDS + 1));
+            }
             #[cfg(unix)]
             {
                 use std::os::unix::process::ExitStatusExt;
