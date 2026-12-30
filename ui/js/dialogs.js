@@ -202,6 +202,7 @@ export function menu(anchor, items, { align = 'left', up = false, side, keyboard
       class: ['menu-item', it.disabled && 'disabled', it.active && 'active', it.className].filter(Boolean).join(' '), role: 'menuitem', disabled: it.disabled,
       'aria-expanded': it.panel ? 'false' : undefined, 'aria-controls': it.panel?.id,
       onClick: (event) => {
+        if (it.context && !it.run && !it.panel) return;
         if (!it.panel) { runItem(it); return; }
         it.panel.hidden = !it.panel.hidden;
         event.currentTarget.setAttribute('aria-expanded', String(!it.panel.hidden));

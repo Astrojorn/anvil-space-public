@@ -98,8 +98,8 @@ Inserir separador acima|Insert divider above|Insertar separador arriba|Insérer 
 Inserir separador abaixo|Insert divider below|Insertar separador abajo|Insérer un séparateur en dessous|在下方插入分隔线|Вставить разделитель ниже
 Remover separador acima|Remove divider above|Eliminar separador superior|Supprimer le séparateur au-dessus|移除上方分隔线|Убрать разделитель выше
 Remover separador abaixo|Remove divider below|Eliminar separador inferior|Supprimer le séparateur en dessous|移除下方分隔线|Убрать разделитель ниже
-Arraste para mover ou clique para remover o separador|Drag to move or click to remove the divider|Arrastra para mover o haz clic para eliminar el separador|Glissez pour déplacer ou cliquez pour supprimer le séparateur|拖动以移动，点击以移除分隔线|Перетащите для перемещения или нажмите для удаления разделителя
-Remover separador|Remove divider|Eliminar separador|Supprimer le séparateur|移除分隔线|Убрать разделитель
+Arraste para mover. Clique com o botão direito para excluir.|Drag to move. Right-click to delete.|Arrastra para mover. Haz clic derecho para eliminar.|Faites glisser pour déplacer. Faites un clic droit pour supprimer.|拖动以移动。右键点击可删除。|Перетащите для перемещения. Щёлкните правой кнопкой мыши для удаления.
+Separador de abas|Tab divider|Separador de pestañas|Séparateur d’onglets|标签页分隔线|Разделитель вкладок
 Cor da aba|Tab color|Color de pestaña|Couleur de l’onglet|标签页颜色|Цвет вкладки
 Sem cor|No color|Sin color|Aucune couleur|无颜色|Без цвета
 Vermelho|Red|Rojo|Rouge|红色|Красный

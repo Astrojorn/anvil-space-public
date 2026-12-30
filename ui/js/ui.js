@@ -445,9 +445,9 @@ function openTabStack(anchor, members, tab, hoverRegion) {
         if (!item.dividerBefore) return [row];
         byPath.set(key, item);
         return [{
-          label: t('Remover separador'), className: 'tab-stack-divider', reorderKey: key,
-          tooltip: t('Arraste para mover ou clique para remover o separador'),
-          run: () => W.toggleStackDivider(item.path),
+          label: t('Separador de abas'), className: 'tab-stack-divider', reorderKey: key,
+          tooltip: t('Arraste para mover. Clique com o botão direito para excluir.'),
+          context: () => [{ label: t('Excluir'), icon: 'trash', run: () => W.toggleStackDivider(item.path) }],
         }, row];
       }),
       { sep: true },
